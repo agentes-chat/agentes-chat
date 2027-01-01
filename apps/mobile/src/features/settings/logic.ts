@@ -22,6 +22,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { type ModeSwitchLine, personalSettingsNav } from "@agenteschat/client/lib/personal-view";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { zoneDisplayName } from "@agenteschat/client/lib/routines";
+import { tableAt } from "@agenteschat/ui/markdown";
 import type { TFunction } from "i18next";
 import type { IconName } from "@/ui";
 
@@ -316,6 +317,7 @@ export const AREA_ICON: Record<string, IconName> = {
   browser: "globe",
   setup: "pen",
   desktop: "laptop",
+  apps: "apps",
 };
 
 /** How often a long action's line moves on ("Baixando a skill…" → "Lendo os arquivos…"). */
@@ -536,3 +538,36 @@ export function s3Missing(f: S3Form, keysSaved: boolean) {
 
 /** The export's file name, as the web saves it: `agentes-chat-2026-10-28.json`. */
 export const exportFileName = (now: Date) => `agentes-chat-${now.toISOString().slice(0, 10)}.json`;
+
+/** A line that begins something of its own: a heading, an item, a quote, code, a rule, a collapsed part. */
+const OWN_LINE = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|```|([-*_])(\s*\2){2,}\s*$|<\/?(details|summary)\b)/i;
+/** What the line under it doesn't go on: a heading, a quote, a rule, a break asked for. */
+const ENDS_ITSELF = /^\s*(#{1,6}\s|>|([-*_])(\s*\2){2,}\s*$|<\/?(details|summary)\b)| {2}$|\\$/i;
+
+/**
+ * A document's text (a skill, the Building guide) for the conversation's own way to draw words, which keeps every line
+ * break: the lines its source wraps at a width go back together, as the web reads them.
+ */
+export function unwrapLines(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const out: string[] = [];
+  let code = false;
+  // The line above takes this one as its own words.
+  let open = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    const fence = /^\s*```/.test(line);
+    const table = code || fence ? null : tableAt(lines, i);
+    if (table) {
+      out.push(...lines.slice(i, table.next));
+      i = table.next - 1;
+      open = false;
+      continue;
+    }
+    if (open && !code && line.trim() && !OWN_LINE.test(line)) out.push(`${out.pop()} ${line.trimStart()}`);
+    else out.push(line);
+    if (fence) code = !code;
+    open = !code && !fence && line.trim() !== "" && !ENDS_ITSELF.test(line);
+  }
+  return out.join("\n");
+}

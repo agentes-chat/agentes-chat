@@ -1,8 +1,10 @@
 import type { OfficePreview } from "@agenteschat/client";
 import { isolatedPage } from "@agenteschat/client/lib/isolated-page";
+import { escapeHtml } from "@agenteschat/client/lib/text";
 import { Button, EmptyState, Icon, Notice, SkeletonList } from "@agenteschat/ui";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PageFrame } from "@/components/PageFrame";
 import "./public-drive.css";
 
 const Workbook = lazy(async () => ({
@@ -83,6 +85,20 @@ function Loading() {
   const { t } = useTranslation();
   return <SkeletonList label={t("common.loading")} count={4} />;
 }
+
+/** A document in which nothing runs: in a frame of its own with no scripts, inside the sealed one (ADR 0410 §1). */
+function StillPage({ html, title }: { html: string; title: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const page = useMemo(
+    () =>
+      isolatedPage(
+        `<style>html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0}</style><iframe sandbox="" srcdoc="${escapeHtml(isolatedPage(html))}"></iframe>`,
+      ),
+    [html],
+  );
+  return <PageFrame ref={frame} page={page} className="public-drive__document" title={title} />;
+}
+
 function FileView({ entry, url }: { entry: Entry; url: string }) {
   const { t } = useTranslation();
   const data = usePublicData<Preview>(entry.preview ? `${url}/preview` : null);
@@ -125,9 +141,7 @@ function FileView({ entry, url }: { entry: Entry; url: string }) {
         </div>
       );
     case "document":
-      return (
-        <iframe className="public-drive__document" sandbox="" title={entry.title} srcDoc={isolatedPage(data.html)} />
-      );
+      return <StillPage html={data.html} title={entry.title} />;
     case "text":
       return <pre className="public-drive__text">{data.text}</pre>;
     case "table":

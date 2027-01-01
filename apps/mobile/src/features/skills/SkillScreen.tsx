@@ -52,6 +52,7 @@ import { MessageText } from "../chat/MessageText";
 import { madeFrom, sendCopy } from "../files/source";
 import { openLink } from "../links/open-link";
 import { useFailed } from "../routines/hooks";
+import { unwrapLines } from "../settings/logic";
 import { moreAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, usePullRefresh } from "../shared/hooks";
@@ -357,7 +358,7 @@ function Inside({
       ) : (
         <View style={[styles.words, styles.text]}>
           <Folds id={s.body} height={STEPS}>
-            <MessageText body={skillBodyToRead(s.body, title)} />
+            <MessageText body={unwrapLines(skillBodyToRead(s.body, title))} />
           </Folds>
         </View>
       )}

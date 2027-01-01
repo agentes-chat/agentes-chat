@@ -31,7 +31,13 @@ export type KeyPurpose =
   | "connector-media"
   | "drive-public-link"
   | "surface-sign-up"
+  | "apps-database-login"
+  | "apps-database-login-salt"
+  | "app-watches"
+  | "app-webhooks"
+  | "app-file-refs"
   | "app-files"
+  | "notifications"
   | "access-records"
   | "access-records-iv"
   | "home-widget";
@@ -214,6 +220,29 @@ export function invitationMailProof(masterSecret: string, invitationId: string):
 export function routineHookToken(masterSecret: string, keyId: string): string {
   return createHmac("sha256", deriveKey(masterSecret, "routine-hooks")).update(keyId).digest("base64url");
 }
+
+/**
+ * The token in an App webhook's address (ADR 0406 §3): its key id, and what only this server makes of it. So one that isn't
+ * ours is told without looking anything up, and a new `AGENTES_SECRET` makes every address another.
+ */
+export function appWebhookToken(masterSecret: string, keyId: string): string {
+  return Buffer.concat([idBytes(keyId), appWebhookMac(masterSecret, keyId)]).toString("base64url");
+}
+const idBytes = (uuid: string) => Buffer.from(uuid.replaceAll("-", ""), "hex");
+const appWebhookMac = (masterSecret: string, keyId: string) =>
+  createHmac("sha256", deriveKey(masterSecret, "app-webhooks")).update(keyId).digest();
+
+/** The key id of a token this server made, or null. */
+export function appWebhookKey(masterSecret: string, token: string): string | null {
+  if (!/^[A-Za-z0-9_-]{64}$/.test(token)) return null;
+  const bytes = Buffer.from(token, "base64url");
+  const keyId = bytes.toString("hex", 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  return timingSafeEqual(bytes.subarray(16), appWebhookMac(masterSecret, keyId)) ? keyId : null;
+}
+
+/** What only this server makes of a file that an app hands one person, or of a folder they may add to (ADR 0415 §5). */
+export const appFileRefMac = (masterSecret: string, what: string) =>
+  createHmac("sha256", deriveKey(masterSecret, "app-file-refs")).update(what).digest();
 
 /**
  * What stands for a tool call's input in the operator API (ADR 0056): an HMAC of a hash of the input, keyed by this

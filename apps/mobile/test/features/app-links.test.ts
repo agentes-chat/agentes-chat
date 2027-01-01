@@ -90,6 +90,12 @@ describe("web addresses → the app's screens", () => {
     expect(to("/drive")).toBe("/drive");
     expect(to("/wiki")).toBe("/wiki");
     expect(to("/wiki/onboarding")).toBe("/wiki/onboarding");
+    // A Workspace app on a route of its own, which its page reads as it was written.
+    expect(to("/apps/orders")).toBe("/apps/orders");
+    expect(to("/apps/orders/v/1%2F2?tab=a%26b")).toBe(`/apps/orders?route=${encodeURIComponent("/v/1%2F2?tab=a%26b")}`);
+    expect(to("/apps/orders/../../settings")).toBe("/apps/orders");
+    expect(to("/apps")).toBe("/apps");
+    expect(to(`/apps/${"a".repeat(201)}`)).toBeUndefined();
     expect(to("/members")).toBe("/me/members");
     expect(to("/settings")).toBe("/settings");
     expect(to("/settings/connectors")).toBe("/connectors");
@@ -124,6 +130,11 @@ describe("web addresses → the app's screens", () => {
     expect(to("/settings/links?link=asked")).toBe("/me/linked-accounts?link=asked");
     expect(to("/settings/links?surface=social&result=denied")).toBe("/me/linked-accounts?surface=social&result=denied");
     expect(to("/settings/links?surface=social&result=bogus")).toBe("/me/linked-accounts?surface=social");
+    // What each Workspace app holds of the person's, and one app's.
+    expect(to("/settings/lent")).toBe("/me/lent-apps");
+    expect(to("/settings/lent/orders")).toBe("/lent-app/orders");
+    // The web's list of several accounts of one kind: the app's own screen, whose row for them opens it.
+    expect(to("/settings/lent/orders/mailbox")).toBe("/lent-app/orders");
     expect(to("/settings/approvals")).toBe("/me/approvals");
     expect(to("/settings/right_hand")).toBe("/settings/right-hand");
     expect(to("/settings/roles")).toBe("/settings/roles");
@@ -219,6 +230,7 @@ describe("web addresses → the app's screens", () => {
     const real: Record<string, string> = {
       "/org/*/dm/*": "/org/*/dm/agent/x1",
       "/org/*/issues/*": "/org/*/issues/7",
+      "/org/*/app-tests/*": "/org/*/app-tests/x1/8",
     };
     const sample = (pattern: string) =>
       `${W}${(real[pattern] ?? pattern).replace("/org/*", `/org/${O}`).replace(/\*/g, "x1")}`;

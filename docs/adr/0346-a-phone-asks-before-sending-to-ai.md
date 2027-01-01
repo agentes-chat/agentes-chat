@@ -48,6 +48,8 @@ moment it happens.
 | A live file opened to edit | its socket reads only; the bar over it says why, with Allow |
 | A call | an agent's call isn't placed or answered, and nobody without a yes comes into one that has an agent. An agent asked into a call where somebody's phone asked and they said no yet is refused with `call.sharing_held`, in words |
 | A task, a routine, an agent, a skill, a wiki page, an answer to an agent's question, a note on an approval, a mission | `HELD`, the gate's list of routes |
+| What is typed or sent on a Workspace app's page | the engine, `requireAppSharing`: a call that isn't a read, and a file, where an agent works for the app or has its tools, the app posts in a channel an agent is in, or it makes files, pages or tasks. An app no agent has to do with never asks. After a no the page is told `denied` and stays open |
+| Asking the agent that builds an app to fix it; an App package imported | `HELD`: the first is a message as well |
 | The watch | the same header and refusals; it says to allow it on the iPhone |
 | A notification's actions | none of them takes words: they open the app, or answer or decline a call |
 

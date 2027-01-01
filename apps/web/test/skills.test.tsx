@@ -21,7 +21,7 @@ import {
 } from "./fake-api";
 import { notification } from "./fakes/notifications";
 import { type FakeSkillChanges, teamAccess } from "./fakes/skill-changes";
-import { SEVERAL_SKILLS } from "./fakes/skills";
+import { fakeBuildingGuide, SEVERAL_SKILLS } from "./fakes/skills";
 import { proceed, startAs } from "./new-agent-flow";
 import { renderApp, screen, settle } from "./render";
 
@@ -1635,6 +1635,33 @@ describe("agent skills", () => {
     expect(calls(state, "skills.setForAgent")).toEqual([[ADA_ID, [{ skillId: weekly.id, enabled: true }]]]);
     expect(screen().getByText("A Ada agora sabe Relatório semanal.")).toBeTruthy();
     expect(row("Relatório semanal").textContent).toContain("Já sabe");
+  });
+
+  test("the Building guide: with the team's skills, read on a page nobody changes, and for one agent only where it may build", async () => {
+    const { state, api } = await seeded();
+    api.skills.guide = async () => fakeBuildingGuide([ADA_ID]);
+    const { router } = await page("", state, api);
+    expect(shown().at(-1)).toBe("Guia de construção");
+    expect(within(row("Guia de construção")).getByRole("img", { name: "Ada" })).toBeTruthy();
+    expect(within(views()).getByRole("radio", { name: /^Todas/ }).textContent).toBe("Todas4");
+    await click(within(list()).getByRole("link", { name: "Guia de construção" }));
+    await settle(6);
+    expect(one().querySelector("h1")?.textContent).toBe("Guia de construção");
+    expect(one().querySelector(".sk-one__side")?.textContent).toContain("Ada");
+    expect(one().textContent).toContain("Know what the person wants the app to do for them.");
+    await click(within(one()).getByText("Tools"));
+    expect(one().textContent).toContain("A tool is what an app does.");
+
+    await act(async () =>
+      router.navigate({ to: "/org/$orgId/skills", params: { orgId: ORG_ID }, search: { for: ADA_ID } }),
+    );
+    await settle(8);
+    expect(row("Guia de construção").textContent).toContain("Já sabe");
+    await act(async () =>
+      router.navigate({ to: "/org/$orgId/skills", params: { orgId: ORG_ID }, search: { for: ATLAS_ID } }),
+    );
+    await settle(8);
+    expect(shown()).not.toContain("Guia de construção");
   });
 
   test("Criar agente: optional Skills under the tools, the ones on for new agents already checked", async () => {

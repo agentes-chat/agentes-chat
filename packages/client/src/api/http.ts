@@ -387,6 +387,35 @@ export function createFileRequester(options: TransportOptions = {}) {
     /** `POST` a form; the platform sets the multipart boundary. With `onProgress`, by `XMLHttpRequest` where there is one. */
     upload: <T>(path: string, form: FormData, upload?: UploadOptions): Promise<T> =>
       settling(options.onRefused, () => sendForm<T>(path, form, upload)),
+    /** `POST`s a form whose answer is JSON a line at a time, each handed to `onLine` as it comes. The web's alone. */
+    async lines<T>(path: string, form: FormData, onLine: (line: T) => void, signal?: AbortSignal): Promise<void> {
+      writing++;
+      try {
+        const res = await t.fetch(t.base + path, {
+          method: "POST",
+          headers: { ...(t.headers ? await t.headers() : {}), accept: "application/x-ndjson" },
+          credentials: t.credentials,
+          body: form,
+          ...(signal ? { signal } : {}),
+        });
+        if (!res.ok || !res.body) return await parseResponse(res);
+        const reader = res.body.getReader();
+        const text = new TextDecoder();
+        let rest = "";
+        while (true) {
+          const { done, value } = await reader.read().catch((error: unknown) => {
+            // The connection went away in the middle of the answer.
+            throw signal?.aborted ? error : new NetworkError(error);
+          });
+          if (done) return;
+          const lines = (rest + text.decode(value, { stream: true })).split("\n");
+          rest = lines.pop() ?? "";
+          for (const line of lines) if (line) onLine(JSON.parse(line));
+        }
+      } finally {
+        writing--;
+      }
+    },
     /** `run` counted as one write from its start to its end (`writesInFlight`): an upload of many requests. */
     async asOneWrite<T>(run: () => Promise<T>): Promise<T> {
       writing++;
@@ -438,6 +467,16 @@ export function createFileRequester(options: TransportOptions = {}) {
     /** The same for the phone too, where a Blob gives no bytes back. */
     async bytes(path: string): Promise<Uint8Array<ArrayBuffer>> {
       return new Uint8Array(await (await download(path)).arrayBuffer());
+    },
+    /** A file of text, as it is. */
+    async text(path: string): Promise<string> {
+      const res = await t.fetch(t.base + path, {
+        method: "GET",
+        headers: t.headers ? await t.headers() : {},
+        credentials: t.credentials,
+      });
+      if (!res.ok) await parseResponse<never>(res);
+      return res.text();
     },
   };
 }

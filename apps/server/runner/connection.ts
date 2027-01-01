@@ -95,6 +95,8 @@ export interface ConnectionOutcome {
   exitCode: number;
   reason: "invalid_token" | "revoked" | "outdated" | "replaced" | "stopped";
   message: string;
+  /** The server said that the workspace let this computer go, which a token that was revoked alone doesn't say. */
+  letGo?: true;
 }
 
 /** `start`'s exit code when the server refuses the token (unknown or revoked): only a new token helps. */
@@ -146,6 +148,8 @@ export interface ConnectionOptions {
     name: string;
     heartbeatMs: number;
     observeEgress: boolean;
+    /** The workspace's managed computer: its tools are fixed, with no switch for apps' browsers (ADR 0411 §2). */
+    managed: boolean;
     /** `EGRESS_SHARE_PROTOCOL`: the workspace's own computer offers its guard the lent connections' socket. */
     egressRelay: boolean;
     /** `EGRESS_PROXY_PROTOCOL`: this computer borrows a person's internet through its loopback proxy. */
@@ -425,6 +429,7 @@ export class RunnerConnection {
               name: frame.name,
               heartbeatMs,
               observeEgress,
+              managed: frame.managed === true,
               egressRelay: frame.egressRelay === true,
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,
@@ -481,6 +486,7 @@ export class RunnerConnection {
           case "refused": {
             const reason = frame.reason in REFUSED_EXIT ? frame.reason : "invalid_token";
             outcome = { exitCode: REFUSED_EXIT[reason], reason, message: frame.message || reason };
+            if (reason === "revoked" && frame.letGo === true) outcome.letGo = true;
             end();
             return;
           }

@@ -82,13 +82,14 @@ import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { needsYesForAddress } from "./send-file-tools";
 import { accountInUse, agentsOn } from "./standing";
-import { fileConversationReaderSql, taskReaderSql } from "./task-access";
+import { conversationReaderSql } from "./task-access";
 import { redactCredentials, shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
 import { REQUEST_PERMISSION_TOOL } from "./tools/permission";
 import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail } from "./tools/run-policy";
 import { quotedName, quotedUntrusted } from "./untrusted";
+import { WORKSPACE_APP } from "./workspace-apps/offers";
 
 const {
   agentMailItems,
@@ -109,6 +110,7 @@ const {
   notifications,
   routines,
   users,
+  workspaceApps,
 } = schema;
 
 /** The email a mail approval would write (a draft, a send, a reply or a forward), as its card shows it. */
@@ -166,7 +168,10 @@ export interface ApprovalView {
    * asked before it on its card (that id) was refused or expired after it was approved (`approval-order.ts`).
    */
   result: { ok: boolean; text: string; notRunAfter?: string } | null;
-  /** The connector the action goes through (`github`), and its account (`acme`); null for built-in tools. */
+  /**
+   * The connector the action goes through (`github`), and its account (`acme`); null for built-in tools. A Workspace
+   * app is `workspace_app`, and its account the app's name.
+   */
   connector: string | null;
   connectorAccount: string | null;
   /** The email itself (From, To, Subject, text), for mail drafts and sends; null for every other action. */
@@ -410,7 +415,16 @@ async function answeredEmail(db: Database, a: Approval): Promise<ApprovalTrigger
     : null;
 }
 
-const NO_CONTEXT = { connections: [], mailboxes: [], trails: [], runIssues: [], cards: [], tools: [], held: [] };
+const NO_CONTEXT = {
+  connections: [],
+  mailboxes: [],
+  apps: [],
+  trails: [],
+  runIssues: [],
+  cards: [],
+  tools: [],
+  held: [],
+};
 
 /**
  * What a list of approvals shows besides their rows, in one read: their connections and mailboxes, the runs' issues,
@@ -438,6 +452,11 @@ async function contextRows(db: Database, rows: Approval[], trail: boolean) {
         })
         .from(mailAccounts)
         .where(isAnyOf(mailAccounts.id, connectionIds)),
+      // A Workspace app's tool names its app (ADR 0409).
+      apps: db
+        .select({ id: workspaceApps.id, name: workspaceApps.name })
+        .from(workspaceApps)
+        .where(isAnyOf(workspaceApps.id, connectionIds)),
       trails: trailsRead(trail ? rows.map((r) => r.id) : []),
       // A card reaches approvers outside its conversation, and its realtime event has no one viewer: a task tied to a DM
       // or a private channel stays off every card.
@@ -478,18 +497,20 @@ function approvalContexts(
   const out = new Map<string, ApprovalContext>();
   const connectionOf = new Map(read.connections.map((c) => [c.id, c]));
   const mailboxOf = new Map(read.mailboxes.map((m) => [m.id, m]));
+  const appOf = new Map(read.apps.map((a) => [a.id, a.name]));
   const issueOfRun = new Map(read.runIssues.map((r) => [r.runId, r.issue]));
   const trails = trailsOf(read.trails);
   for (const row of rows) {
     const connection = row.connectionId ? connectionOf.get(row.connectionId) : undefined;
     const mailbox = row.connectionId ? mailboxOf.get(row.connectionId) : ownMailboxOf(row);
+    const app = row.connectionId ? appOf.get(row.connectionId) : undefined;
     // A person's own connection: its tools named the card as others read it (`auditLabel`), and so does the card.
     const others = connection?.ownerUserId
       ? { ...connection, label: auditLabel({ ...connection, accountLabel: connection.account }), account: null }
       : connection;
     out.set(row.id, {
-      connector: connection?.connector ?? (mailbox ? "email" : null),
-      connectorAccount: others ? accountNote(others) : (mailbox?.address ?? null),
+      connector: connection?.connector ?? (mailbox ? "email" : app ? WORKSPACE_APP : null),
+      connectorAccount: others ? accountNote(others) : (mailbox?.address ?? app ?? null),
       ...(connection?.ownerUserId && others
         ? {
             own: {
@@ -1638,6 +1659,9 @@ export async function decideApproval(
       .where(eq(approvals.id, approvalId))
       .returning();
     await enqueueResume(tx, row);
+    // Withdrawn since the card was read: what it is of can't be kept any more (a Workspace app's tool, ADR 0409).
+    if (kind && !expired && !alwaysKindOf(row))
+      throw new ConflictError("This request can't be approved for good", "approval.always_unavailable");
     const always = !expired && kind ? { connectionId: row.connectionId, ...kind } : null;
     if (always) {
       // The agent changed hands since it asked: what its old owner approves for good is dropped with the handover
@@ -2423,10 +2447,9 @@ const seenBy = (db: Database, orgId: string, actorId: string) =>
         .from(channelMembers)
         .where(and(eq(channelMembers.orgId, orgId), eq(channelMembers.userId, actorId))),
     ),
-    // A task's conversation (ADR 0145): people are never its members; whoever sees the task sees its cards. A live
-    // file's (ADR 0199): whoever reads the file.
-    taskReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
-    fileConversationReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
+    // A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412): people are never its members;
+    // whoever reads what it stands for sees its cards.
+    conversationReaderSql(sql`${approvals.channelId}`, sql`${actorId}::text`),
   );
 
 /** One in someone's own connection (`approvers.personal`): only they and who is in its conversation list it. */

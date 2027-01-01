@@ -73,6 +73,61 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} schlägt eine Verbesserung vor`,
   dashboardProposalTitle: (a) => `${a} möchte ein Dashboard veröffentlichen`,
   dashboardProposalBody: (d) => (d ? `„${d}“ · Tippe, um zu entscheiden.` : "Tippe, um zu entscheiden."),
+  appRequestTitle: (app) => `${app} braucht deine Zustimmung`,
+  appRequestBody: "Tippe, um zu entscheiden.",
+  appDecidedTitle: (app) => `Die Anfrage für ${app} wurde beantwortet`,
+  appDecidedBody: "Tippe, um zu sehen, was genehmigt wurde.",
+  appPausedTitles: {
+    killed: (app) => `${app} wurde pausiert, weil ihr Code immer wieder beendet wurde`,
+    outdated: (app) => `${app} ist pausiert, bis sie neu gebaut wird`,
+    database: (app) => `${app} wurde pausiert, weil ihre Daten eine Sicherheitsprüfung nicht bestanden haben`,
+    files: (app) => `${app} wurde pausiert, weil im Speicher Dateien von ihr fehlen`,
+    owner_left: (app) => `${app} wurde pausiert, weil die Person, der sie gehörte, gegangen ist`,
+  },
+  appPausedTitle: (app) => `${app} wurde pausiert`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} hat ${app} archiviert` : `${by} hat ${app} pausiert`),
+  appPausedBody: "Tippe, um zu sehen, was du tun kannst.",
+  appsComputingTitle: "Die Apps des Workspace haben das heutige Rechenlimit erreicht",
+  appsComputingBody: "Sie sind bis morgen pausiert.",
+  appPassedTitle: (app) => `Du kümmerst dich jetzt um ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready
+      ? `${app} hat ein Update, das live gehen kann`
+      : `${app} braucht eine Korrektur, bevor ein Update möglich ist`,
+  appNotLiveTitle: (app, version) => `Version ${version} von ${app} ging nicht live`,
+  appHaltedTitle: (app, n) =>
+    n === 1
+      ? `${n} angehaltene Ausführung von ${app} wartet auf dich`
+      : `${n} angehaltene Ausführungen von ${app} warten auf dich`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    n === 1
+      ? `${n} angehaltener Aufruf an ${webhook} von ${app} wartet auf dich`
+      : `${n} angehaltene Aufrufe an ${webhook} von ${app} warten auf dich`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} konnte ${n} ${n === 1 ? "Änderung" : "Änderungen"} am Konto ${account} nicht verarbeiten`,
+  appWebhookPausedTitle: (webhook, app) => `Der Webhook ${webhook} von ${app} wurde pausiert`,
+  appSchedulePausedTitle: (schedule, app) => `Der Zeitplan ${schedule} von ${app} wurde pausiert`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `Der Listener ${listener} von ${app} wurde angehalten` : `Die Listener von ${app} wurden angehalten`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `Der Zeitplan ${schedule} von ${app} ist fehlgeschlagen`
+      : `Der Zeitplan ${schedule} von ${app} ist ${n}-mal in Folge fehlgeschlagen`,
+  appMessagesPausedTitle: (app) => `${app} hört keine Nachrichten mehr`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app} hat eine Nachricht übersprungen` : `${app} hat ${n} Nachrichten in Folge übersprungen`,
+  appPlaceLostTitle: (app) => `${app} hat vielleicht noch Kopien von einem entzogenen Ort`,
+  appWaitsForComputerTitle: (app, computer) => `${app} wartet auf ${computer}, der Computer ist offline`,
+  appAccountTitle: (account, app) => `Das Konto ${account} von ${app} muss neu verbunden werden`,
+  appHandOffTitle: (app) => `${app} braucht einen Menschen im Browser`,
+  appAccountsTitle: (app, n) => `${n} Konten von ${app} müssen neu verbunden werden`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Ein Zertifikat in ${app} läuft bald ab` : `${n} Zertifikate in ${app} laufen bald ab`,
+  appAccountHostTitle: (account, app) => `${app} möchte dein Konto ${account} an einer neuen Adresse nutzen`,
+  appAccountFieldTitle: (account, app) => `${app} möchte mehr von deinem Konto ${account} lesen`,
+  appAccountNewTitle: (account, app) => `${app} möchte auch dein Konto ${account} nutzen`,
+  appViewTitle: (app) => `${app} möchte in deinem Namen lesen`,
+  appNoticesWait: (n) => `${n} Sachen warten auf dich`,
   joinRequestTitle: (name, org) => `${name} möchte ${org} beitreten`,
   joinSuggestionTitle: (by, name, org) => `${by} hat ${name} für ${org} vorgeschlagen`,
   joinRequestBody: "Tippe, um freizugeben oder abzulehnen.",

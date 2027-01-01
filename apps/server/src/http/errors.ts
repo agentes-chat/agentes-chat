@@ -14,6 +14,7 @@ import {
   SignatureError,
   TooManyError,
   UnauthorizedError,
+  UnavailableError,
   ValidationError,
 } from "@agenteschat/engine";
 import { ProviderError, providerCause } from "@agenteschat/providers";
@@ -98,6 +99,7 @@ function domainError(error: unknown): [ContentfulStatusCode, string, string, Rec
   if (error instanceof GoneError) return [410, error.code, error.message];
   if (error instanceof ValidationError) return [400, error.code, error.message, error.params];
   if (error instanceof TooManyError) return [429, error.code, error.message, error.params];
+  if (error instanceof UnavailableError) return [503, error.code, error.message, error.params];
   if (error instanceof BudgetExceededError) return [402, "budget_exceeded", error.message, { agentId: error.agentId }];
   // A person's own monthly AI limit (ADR 0141), reached by a call made for them (pictures on a canvas, ADR 0197).
   if (error instanceof PersonLimitError) return [402, "person_limit", error.message];

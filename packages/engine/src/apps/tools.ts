@@ -33,6 +33,7 @@ import { listDms, openDm } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "../errors";
 import { withForwarded } from "../forwarded";
 import { type IntegrationPrincipal, isIntegrationPrincipal } from "../integrations/apps";
+import { appAuthorOf } from "../integrations/author";
 import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
@@ -1049,7 +1050,10 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
         const via = m.meta?.via as { name?: unknown } | undefined;
         return {
           id: m.id,
-          author: { kind: m.author.type, name: (m.author.id && names.get(m.author.id)) || "unknown" },
+          author: {
+            kind: m.author.type,
+            name: (m.author.id && names.get(m.author.id)) || appAuthorOf(m.meta)?.name || "unknown",
+          },
           sent_at: m.createdAt,
           untrusted_text: text,
           truncated: truncated || (i > 0 && words.length > OLDER_MESSAGE_CHARS),

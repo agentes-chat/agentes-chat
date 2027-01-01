@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
+  MACHINE_CLOSE,
   MACHINE_PROTOCOL_VERSION,
   type RunnerReportParts,
   type ServerFrame,
@@ -23,6 +24,8 @@ import type { FetchFn } from "../../runner/pairing";
 import { PhoneManager } from "../../runner/phones";
 import { askStandby, standbyAcked, standbyAnswer } from "../../runner/standby";
 import { Terminals } from "../../runner/terminal";
+import { VisitApps } from "../../runner/visit-apps";
+import { VisitProfiles } from "../../runner/visit-profiles";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
@@ -781,6 +784,7 @@ test("reconnect after a refusal: the same token dials again (the server may have
   await waitFor(() => c.events("status").some((e) => e.kind === "status" && e.status.connection === "refused"));
 
   expect(await c.data({ type: "reconnect" })).toEqual({ reconnecting: true });
+  await waitFor(() => c.sockets.length === 2);
   const second = await c.connect();
   expect(second).not.toBe(first);
   expect(second.of("hello")[0]).toMatchObject({ type: "hello", token: TOKEN });
@@ -1595,6 +1599,77 @@ test("reconnect after the server refused this Mac: pair.start sends the previous
   const second = await c.connect();
   expect(second).not.toBe(first);
   expect(second.of("hello")[0]).toMatchObject({ token: NEW_TOKEN });
+});
+
+const LET_GO = { type: "refused", reason: "revoked", message: "This computer was removed.", letGo: true } as const;
+
+/** A computer with what its last Visits kept: an app's of the workspace it is connected to, and one's of another. */
+async function keptProfiles() {
+  const { home } = pairedHome();
+  const folder = path.join(home, "visit-profiles");
+  for (const [app, machineId] of Object.entries({ ours: "m1", theirs: "m-before" })) {
+    new VisitApps(home, machineId).note(app);
+    const profiles = new VisitProfiles({ folder, log: () => {}, now: Date.now });
+    await profiles.load();
+    const its = await profiles.take(app, app);
+    if (its) await profiles.free(its);
+  }
+  const kept = async () => {
+    const profiles = new VisitProfiles({ folder, log: () => {}, now: Date.now });
+    await profiles.load();
+    return ["ours", "theirs"].filter((app) => profiles.of(app).length > 0);
+  };
+  expect(await kept()).toEqual(["ours", "theirs"]);
+  return { home, kept };
+}
+
+test("told that it was let go, a computer drops the browser profiles of that workspace's apps alone", async () => {
+  const { home, kept } = await keptProfiles();
+  const c = control(home);
+  await c.connect().then((s) => s.frame(LET_GO));
+  await waitFor(() => c.events("status").some((e) => e.kind === "status" && e.status.connection === "refused"));
+  c.input.end();
+  await c.done;
+  expect(await kept()).toEqual(["theirs"]);
+});
+
+test("a runner in a terminal has let go of them by the time it ends", async () => {
+  const { home, kept } = await keptProfiles();
+  const sockets: FakeSocket[] = [];
+  const daemon = new RunnerDaemon({
+    ...{ home, mode: "start", watch: false, self: SELF, caffeinate: false, phones: false },
+    ...{ log: () => {}, print: () => {}, executors: () => ({}), toolchains: () => undefined },
+    device: async () => ({ model: "" }),
+    fetch: async () => new Response(null, { status: 404 }),
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+  });
+  const ended = daemon.runStart();
+  await waitFor(() => sockets.length === 1);
+  sockets[0]?.handlers.onOpen();
+  sockets[0]?.frame(LET_GO);
+  expect(await ended).toMatchObject({ reason: "revoked" });
+  expect(await kept()).toEqual(["theirs"]);
+  await daemon.stop();
+});
+
+test("a token the server doesn't know or replaced, a newer runner or a lost connection takes no browser profile away", async () => {
+  // Paired again, a computer hears that its old token was revoked: it is the workspace's still.
+  for (const reason of ["invalid_token", "revoked", "replaced", "outdated", null] as const) {
+    const { home, kept } = await keptProfiles();
+    const c = control(home);
+    const s = await c.connect();
+    if (reason) s.frame({ type: "refused", reason, message: "No." });
+    // The code of a computer that was removed, with nothing said: what is between here and the server may close so too.
+    else s.handlers.onClose(MACHINE_CLOSE.revoked, "revoked");
+    await waitFor(() => c.events("status").some((e) => e.kind === "status" && e.status.connection !== "online"));
+    c.input.end();
+    await c.done;
+    expect(await kept()).toEqual(["ours", "theirs"]);
+  }
 });
 
 test("unpair keeps the machine id, so pairing again with the same server asks to come back as it", async () => {

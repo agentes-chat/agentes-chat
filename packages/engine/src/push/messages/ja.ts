@@ -72,6 +72,53 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} が改善を提案しています`,
   dashboardProposalTitle: (a) => `${a} がダッシュボードの公開を提案しています`,
   dashboardProposalBody: (d) => (d ? `「${d}」 · タップして判断` : "タップして判断"),
+  appRequestTitle: (app) => `${app} が承認を求めています`,
+  appRequestBody: "タップして判断",
+  appDecidedTitle: (app) => `${app} のリクエストに回答がありました`,
+  appDecidedBody: "タップして承認内容を確認",
+  appPausedTitles: {
+    killed: (app) => `${app} はコードが繰り返し終了されたため、一時停止しました`,
+    outdated: (app) => `${app} は作り直されるまで一時停止しています`,
+    database: (app) => `${app} はデータが安全性チェックに通らなかったため、一時停止しました`,
+    files: (app) => `${app}はファイルの一部がストレージにないため、一時停止しました`,
+    owner_left: (app) => `${app} は所有者が退出したため、一時停止しました`,
+  },
+  appPausedTitle: (app) => `${app} を一時停止しました`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}さんが${app}をアーカイブしました` : `${by}さんが${app}を一時停止しました`,
+  appPausedBody: "タップして、できることを確認してください。",
+  appsComputingTitle: "ワークスペースのアプリが今日の処理量の上限に達しました",
+  appsComputingBody: "明日まで一時停止します。",
+  appPassedTitle: (app) => `${app} はあなたが管理することになりました`,
+  appUpdateTitle: (app, ready) => (ready ? `${app}の更新を稼働できます` : `${app}は更新の前に修正が必要です`),
+  appNotLiveTitle: (app, version) => `${app}のバージョン${version}は稼働しませんでした`,
+  appHaltedTitle: (app, n) => `${app} で停止中の実行 ${n} 件があなたの判断を待っています`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
+  appHaltedChangesTitle: (app, account, n) => `${app} がアカウント ${account} の変更 ${n} 件を処理できませんでした`,
+  appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
+  appSchedulePausedTitle: (schedule, app) => `${app} のスケジュール ${schedule} が一時停止されました`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `${app} の Listener ${listener} は停止中です` : `${app} の Listener はすべて停止中です`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `${app} のスケジュール ${schedule} が失敗しました`
+      : `${app} のスケジュール ${schedule} が ${n} 回続けて失敗しました`,
+  appMessagesPausedTitle: (app) => `${app} はメッセージを受け取らなくなりました`,
+  appMessagesSkippedTitle: (app, n) => `${app} はメッセージ ${n} 件をスキップしました`,
+  appPlaceLostTitle: (app) => `${app} は取り上げられた場所のコピーをまだ持っている可能性があります`,
+  appWaitsForComputerTitle: (app, computer) => `${app}はオフラインの${computer}を待っています`,
+  appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
+  appHandOffTitle: (app) => `${app} のブラウザで人の操作が必要です`,
+  appAccountsTitle: (app, n) => `${app} のアカウント ${n} 件は再接続が必要です`,
+  appCertificatesTitle: (app, n) => `${app}の証明書${n}件の期限が近づいています`,
+  appAccountHostTitle: (account, app) =>
+    `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
+  appAccountFieldTitle: (account, app) =>
+    `${app} があなたのアカウント ${account} のさらに多くの内容を読み取る許可を求めています`,
+  appAccountNewTitle: (account, app) => `${app} があなたのアカウント ${account} も使うことを求めています`,
+  appViewTitle: (app) => `${app}があなたの名義での読み取りを求めています`,
+  appNoticesWait: (n) => `${n}件があなたを待っています`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,
   joinSuggestionTitle: (by, name, org) => `${by} が ${name} を ${org} に推薦しました`,
   joinRequestBody: "タップして承認または却下",

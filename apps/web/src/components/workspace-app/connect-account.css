@@ -1,0 +1,68 @@
+/* The dialog an app's account is connected in (ADR 0408 §7). */
+/* A field and the Vault beside it: the field takes the room, and the two stack where it would be too narrow to type in. */
+.wa-account__box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wa-account__box > :first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.wa-account__box > :not(:first-child) {
+  flex: 0 1 auto;
+}
+.wa-account__opt {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.wa-account__reads {
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+/* Many of a kind: their search over their list. */
+.wa-account__many {
+  display: grid;
+  gap: var(--space-4);
+}
+.wa-account__more {
+  margin-top: var(--space-2);
+}
+.wa-account__count {
+  margin: 0;
+  color: var(--ink2);
+}
+/* Several from a file: its columns, and what came of it. */
+.wa-several__columns,
+.wa-several__counts {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-several__columns {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.wa-several__columns > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wa-several__counts {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+/* What the app's check or its service answered, in its own words. */
+.wa-account__said {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .wa-account__box > * {
+    flex: 1 1 100%;
+  }
+}

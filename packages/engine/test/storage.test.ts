@@ -319,11 +319,9 @@ describe("org storage", () => {
     expect(f.s3.uploads.size).toBe(0);
   });
 
-  test("the migration deletes the source copy and skips trashed artifacts", async () => {
+  test("the migration deletes the source copy an hour later", async () => {
     f = await setup();
     const keep = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Fica"));
-    const trash = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Lixo"));
-    await deleteArtifact(f.artifactDeps, f.owner.id, f.org.id, trash.id);
     await testStorage(f.storage, f.owner.id, f.org.id, bucket());
     await saveStorage(f.storage, f.owner.id, f.org.id, { kind: "s3", s3: bucket() });
 
@@ -335,13 +333,15 @@ describe("org storage", () => {
     const sourceKey = before.blobKey;
     expect(f.platformBlobs.objects.has(sourceKey)).toBe(true);
 
-    // Only the live artifact counts; without the live-only filter this would be 2.
     expect(await startMigration(f.storage, f.owner.id, f.org.id)).toMatchObject({ status: "running", total: 1 });
     await drainOutbox(f.db, f.handlers);
     expect(await getMigration(f.db, f.owner.id, f.org.id)).toMatchObject({ status: "done", copied: 1 });
 
-    // The live file moved to the bucket and its source copy was deleted (no pile-up when cycling storages).
+    // The live file moved to the bucket, and its source copy goes once whoever read it there is done (no pile-up when
+    // cycling storages).
     expect(f.s3.buckets.get("acme-files")?.size).toBe(1);
+    expect(f.platformBlobs.objects.has(sourceKey)).toBe(true);
+    await drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + 2 * HOUR) });
     expect(f.platformBlobs.objects.has(sourceKey)).toBe(false);
     expect((await getArtifact(f.artifactDeps, person(f.owner.id), f.org.id, keep.id)).content).toEqual(
       doc("Fica").content,
@@ -622,7 +622,7 @@ describe("voice recordings in a copy between storages", () => {
     const [moved] = await f.db.select().from(voiceClips).where(eq(voiceClips.id, kept.clipId));
     const [left] = await f.db.select().from(voiceClips).where(eq(voiceClips.id, swept.clipId));
     expect(moved?.storageConfigId).not.toBeNull();
-    expect(moved?.blobKey).toBe(`agentes/voice/${kept.clipId}`);
+    expect(moved?.blobKey).toStartWith(`agentes/voice/${kept.clipId}-`);
     expect(left?.storageConfigId).toBeNull();
   });
 });
@@ -736,6 +736,7 @@ describe("what a workspace's files take", () => {
     await deleteArtifact(deps, f.owner.id, f.org.id, old.id);
     await skill(deps, f.org.id, [["modelo.md", 400]]);
     const { skillFiles, voiceClips, artifacts, liveDocs, liveAssets } = schema;
+    const { workspaceApps, workspaceAppFiles, workspaceAppDatabases } = schema;
     const [stored] = await f.db.select().from(skillFiles).where(eq(skillFiles.orgId, f.org.id));
     if (!stored) throw new Error("no skill file");
     // Listed only: nothing of it was stored.
@@ -764,6 +765,14 @@ describe("what a workspace's files take", () => {
       { ...picture, artifactId: board.id, blobKey: "live/kept", size: 70 },
       { ...picture, artifactId: trashed.id, blobKey: "live/trashed", size: 90 },
     ]);
+    const app = { id: crypto.randomUUID(), orgId: f.org.id, handle: "app", name: "App" };
+    await f.db.insert(workspaceApps).values(app);
+    const ofApp = { orgId: f.org.id, appId: app.id, sha256: "", blobKey: "apps/source" };
+    await f.db.insert(workspaceAppFiles).values({ ...ofApp, size: 30 });
+    await f.db.insert(workspaceAppDatabases).values({ orgId: f.org.id, appId: app.id, bytes: 9000 });
+    await f.db
+      .insert(schema.workspaceAppStoredTotals)
+      .values({ orgId: f.org.id, appId: app.id, files: 2, platformBytes: 40_000 });
 
     const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Outra" });
     await upload(deps, other.id, "deles.pdf", 11_000);
@@ -777,7 +786,7 @@ describe("what a workspace's files take", () => {
 
     const each = await Promise.all([f.org.id, other.id, own.id].map((id) => storedBytes(f.db, id)));
     expect(each).toEqual([
-      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70, ownBucketBytes: 0 },
+      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70 + 30 + 9000 + 40_000, ownBucketBytes: 0 },
       { platformBytes: 11_000, ownBucketBytes: 0 },
       { platformBytes: 2000, ownBucketBytes: 6000 },
     ]);

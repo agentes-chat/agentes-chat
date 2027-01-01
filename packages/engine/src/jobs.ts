@@ -162,7 +162,19 @@ import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers"
 import { followPostedOffer, OFFER_CARD_FOLLOW_JOB, postDueOffers } from "./offer-cards";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
-import { completeJob, enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
+import {
+  ACCOUNT_CHANGE_JOB,
+  completeJob,
+  EXECUTION_JOB,
+  enqueue,
+  FIRING_JOB,
+  isHandback,
+  type JobHandlers,
+  MESSAGE_JOB,
+  type OutboxJob,
+  PermanentJobError,
+  WEBHOOK_CALL_JOB,
+} from "./outbox";
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
@@ -204,7 +216,16 @@ import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
 import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
-import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
+import {
+  dropOldCopy,
+  lookAgain,
+  MOVE_LOOK_JOB,
+  purgeOrgFiles,
+  purgeUserFiles,
+  runMigration,
+  type StorageDeps,
+} from "./storage";
+import { DROP_OLD_COPY_JOB } from "./storage-kinds";
 import { forgetReplyWords } from "./support-requests";
 import {
   fallBack,
@@ -233,6 +254,25 @@ import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
+import type { AppAccountChanges } from "./workspace-apps/account-changes";
+import { type AppAssignments, ASSIGNMENT_JOB } from "./workspace-apps/assignments";
+import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
+import { APP_DELETE_JOB, type AppErasureDeps, runAppDeletion } from "./workspace-apps/deletion";
+import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
+import type { AppExecutions } from "./workspace-apps/executions";
+import { APP_HALTED_JOB, tellOfHaltedNow } from "./workspace-apps/executions/halted";
+import { APP_FILES_JOB } from "./workspace-apps/files";
+import { type AppHandOffs, HAND_OFF_JOB } from "./workspace-apps/hand-offs";
+import type { AppMessages } from "./workspace-apps/messages";
+import { deliverAppNotice } from "./workspace-apps/notices/deliver";
+import { APP_NOTICE_JOB } from "./workspace-apps/notices/push";
+import type { AppSchedules } from "./workspace-apps/schedules";
+import { appChanged } from "./workspace-apps/states";
+import { APP_REBUILD_JOB } from "./workspace-apps/upgrades/rebuild";
+import { APP_LIMIT_JOB } from "./workspace-apps/usage/store";
+import { tellOfLimit } from "./workspace-apps/usage/told";
+import type { AppVisits } from "./workspace-apps/visits/service";
+import type { AppWebhooks } from "./workspace-apps/webhooks";
 import {
   ACCOUNT_DELETE_JOB,
   type DeletionDeps,
@@ -263,6 +303,27 @@ async function maybeEnqueueReflection(deps: JobDeps, orgId: string, threadId: st
 
 export interface JobDeps extends RunExecutorDeps {
   maxHops: number;
+  /** Workspace apps' Durable executions (job `EXECUTION_JOB`); null or absent where apps are off. */
+  appExecutions?: Pick<AppExecutions, "run" | "goOn"> | null;
+  /** The work they give agents; null or absent as above. */
+  appAssignments?: Pick<AppAssignments, "run" | "goOn"> | null;
+  /** The pages of their browsers that wait for a person; null or absent as above. */
+  appHandOffs?: Pick<AppHandOffs, "run"> | null;
+  /** What ends the code of an app that was deleted. Null: this server runs none. */
+  appSandbox?: AppErasureDeps["appSandbox"];
+  /** The calls kept for their webhooks (job `WEBHOOK_CALL_JOB`); null or absent where apps are off. */
+  appWebhooks?: Pick<AppWebhooks, "run" | "goOn"> | null;
+  /** The firings of their schedules (job `FIRING_JOB`); null or absent where apps are off. */
+  appSchedules?: Pick<AppSchedules, "run" | "goOn"> | null;
+  appVisits?: Pick<AppVisits, "tick"> | null;
+  /** The messages their code is told of (job `MESSAGE_JOB`); null or absent where apps are off. */
+  appMessages?: Pick<AppMessages, "run" | "goOn"> | null;
+  /** What their code is told became of their accounts (job `ACCOUNT_CHANGE_JOB`); null or absent where apps are off. */
+  appAccountChanges?: Pick<AppAccountChanges, "run" | "goOn"> | null;
+  /** Looks at a Workspace app's files again, and builds what is lost (job `APP_FILES_JOB`); null or absent as above. */
+  appFiles?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
+  /** Builds a Workspace app again for a newer App kit or protocol number (job `APP_REBUILD_JOB`); null or absent as above. */
+  appRebuilds?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
   search?: SearchIndexResolver;
   /** Transactional email (job `email.send`). */
@@ -770,10 +831,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!message || message.deletedAt) return;
       if (deps.context && message.threadId) await maybeEnqueueReflection(deps, message.orgId, message.threadId);
       // An issue's work card, its start (the run is already started) and the "took issue #N" line route to nobody.
-      // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file:
-      // nobody is routed either.
+      // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file,
+      // an App conversation's (ADR 0412 §12) for the app: nobody is routed either.
       if (message.meta.issueWork || message.meta.issueWorkStart || message.meta.issueTaken) return;
-      if (message.meta.taskConversation || message.meta.fileConversation) return;
+      if (message.meta.taskConversation || message.meta.fileConversation || message.meta.appConversation) return;
       // A fast reply while the task works (talker.ts): its task reads it; it starts nobody, not even by mention.
       // Nor does the line an agent says before slow work (`say_now`, ADR 0207): its reply comes after it.
       if (message.meta.talker || message.meta.sayNow) return;
@@ -1296,9 +1357,64 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
       await hashStoredFile(deps.artifacts, String(job.payload.artifactId), Number(job.payload.version));
     },
+    [APP_CHANGED_JOB]: ({ payload, orgId }) =>
+      appChanged(
+        deps,
+        { id: String(payload.appId), orgId: String(orgId) },
+        { state: payload.state === true, passed: payload.passed === true },
+      ),
+    [APP_DELETE_JOB]: ({ payload, orgId }) => runAppDeletion(deps, { id: String(payload.appId), orgId: String(orgId) }),
+    [APP_NOTICE_JOB]: ({ payload, orgId }) =>
+      deliverAppNotice(deps, { id: String(payload.appId), orgId: String(orgId) }, String(payload.key)),
+    [APP_LIMIT_JOB]: ({ payload, orgId }) =>
+      tellOfLimit(deps, { id: String(payload.appId), orgId: String(orgId) }, payload),
+    [APP_HALTED_JOB]: ({ payload, orgId }) =>
+      tellOfHaltedNow(deps, { id: String(payload.appId), orgId: String(orgId) }, payload),
+    [APP_DOWNLOAD_JOB]: async (job, ctx) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      await writeAppDownload(deps.artifacts, String(job.payload.downloadId), ctx);
+    },
+    [APP_DOWNLOAD_DROP_JOB]: async (job) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      const { downloadId, storageConfigId, blobKey } = job.payload;
+      await dropAppDownload(deps.artifacts, {
+        orgId: String(job.orgId),
+        downloadId: String(downloadId),
+        storageConfigId: typeof storageConfigId === "string" ? storageConfigId : null,
+        blobKey: String(blobKey),
+      });
+    },
+    // With no App sandbox here these are left to a process that has one.
+    ...(deps.appFiles
+      ? {
+          [APP_FILES_JOB]: async ({ payload, orgId }: OutboxJob) =>
+            deps.appFiles?.({ id: String(payload.appId), orgId: String(orgId) }),
+        }
+      : {}),
+    ...(deps.appRebuilds
+      ? {
+          [APP_REBUILD_JOB]: async ({ payload, orgId }: OutboxJob) =>
+            deps.appRebuilds?.({ id: String(payload.appId), orgId: String(orgId) }),
+        }
+      : {}),
+    ...(deps.appAssignments ? { [ASSIGNMENT_JOB]: deps.appAssignments.run } : {}),
+    ...(deps.appHandOffs ? { [HAND_OFF_JOB]: deps.appHandOffs.run } : {}),
+    ...(deps.appExecutions ? { [EXECUTION_JOB]: deps.appExecutions.run } : {}),
+    ...(deps.appWebhooks ? { [WEBHOOK_CALL_JOB]: deps.appWebhooks.run } : {}),
+    ...(deps.appSchedules ? { [FIRING_JOB]: deps.appSchedules.run } : {}),
+    ...(deps.appMessages ? { [MESSAGE_JOB]: deps.appMessages.run } : {}),
+    ...(deps.appAccountChanges ? { [ACCOUNT_CHANGE_JOB]: deps.appAccountChanges.run } : {}),
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
       await runMigration(deps.storage, String(job.payload.migrationId));
+    },
+    [MOVE_LOOK_JOB]: async (job) => {
+      if (!deps.storage) throw new PermanentJobError("no storage configured");
+      await lookAgain(deps.storage, String(job.payload.migrationId));
+    },
+    [DROP_OLD_COPY_JOB]: async (job) => {
+      if (!deps.storage) throw new PermanentJobError("no storage configured");
+      await dropOldCopy(deps.storage, String(job.orgId), String(job.payload.blobKey));
     },
     // A page at a time: a full page enqueues the next run, once even if this one runs twice.
     [ORG_FILES_PURGE_JOB]: async (job) => {
@@ -1335,6 +1451,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           connectors: deps.connectors,
           githubApp: deps.githubApp,
           mail: deps.mail,
+          appSandbox: deps.appSandbox,
+          hub: deps.sandbox?.machines?.hub,
           log: deps.log,
         },
         String(job.payload.orgId),
@@ -1351,6 +1469,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           hub: deps.sandbox?.machines?.hub ?? null,
           mail: deps.mail,
           artifacts: deps.artifacts,
+          appSandbox: deps.appSandbox,
           ...(blobs ? { blobs } : {}),
         },
         String(job.payload.orgId),

@@ -1,3 +1,4 @@
+import { APP_ACCOUNTS_SENT_BYTES } from "@agenteschat/adapters/app-guards";
 import { TRACKER_LIMITS } from "@agenteschat/analytics";
 import { APP_FILES_PATH, FEEDBACK_INBOX_BYTES } from "@agenteschat/engine";
 import { SKILL_ZIP_BASE64_CHARS } from "@agenteschat/tokens/skills";
@@ -5,6 +6,7 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { FILE_PART_PATH, MULTIPART_PATHS } from "../routes/app/context";
+import { APP_LOOK_BODY_BYTES } from "../routes/app-look";
 import { apiError } from "./errors";
 
 const KIB = 1024;
@@ -27,8 +29,10 @@ const OWN_LIMIT = [
   /\/organizations\/[^/]+\/imports$/,
   /\/organizations\/[^/]+\/vault\/import$/,
   /^\/api\/machines\/uploads\//,
+  /^\/api\/machines\/visit-files\//,
   /^\/api\/webhooks\//,
   /^\/api\/hooks\//,
+  /^\/api\/app-hooks\//,
   /^\/api\/github-app\/webhook$/,
   /^\/api\/git\//,
   new RegExp(`^${APP_FILES_PATH}$`),
@@ -47,6 +51,12 @@ const LIMITS: [RegExp, number][] = [
   [/\/organizations\/[^/]+\/skills\/import$/, SKILL_ZIP_BYTES],
   // A batch of notes: the web app keeps one under 8 Mi characters of JSON, and a character is up to 3 bytes on the wire.
   [/\/organizations\/[^/]+\/wiki\/import$/, 32 * MIB],
+  // The accounts of a collection, with their certificates (ADR 0408 §7).
+  [/\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/, APP_ACCOUNTS_SENT_BYTES],
+  // Keys and presses on a page of an app's browser (ADR 0411 §10).
+  [/\/workspace-app-hand-offs\/[^/]+\/use$/, 256 * KIB],
+  // A page that an agent looks at (ADR 0412 §11), before its key is known to be one.
+  [/^\/api\/app-look\//, APP_LOOK_BODY_BYTES],
   // Another server's feedback with its pictures as base64 (ADR 0160 §13).
   [/^\/api\/feedback\/inbox$/, FEEDBACK_INBOX_BYTES],
   // Product analytics' tracker calls (ADR 0274): a view or an event, read before anyone is known.

@@ -14,15 +14,14 @@ import {
   DRAFT_SETTLE_MS,
 } from "@agenteschat/client/lib/blocks";
 import { formatTime } from "@agenteschat/client/lib/format";
-import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { BoundedMap, Button, MenuItem, MoreMenu, Spinner, watchNear } from "@agenteschat/ui";
 import { chartRamp } from "@agenteschat/ui/sky/chart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePageUrl } from "@/components/artifacts/HtmlFrame";
 import { useArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useChannelActions } from "@/components/channel-actions";
 import { useOrg } from "@/components/org-context";
+import { PageFrame } from "@/components/PageFrame";
 import { QUOTE_FILE } from "@/components/QuoteSelection";
 import { CardSky, colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -37,6 +36,9 @@ import "./blocks.css";
  * grows. A taller page is cut with a fade and "Show all" opens it in place; "Expand" shows it in the viewer.
  */
 const INLINE_HEIGHT = 420;
+
+/** How long a page has to say it started, once it runs. */
+const START_MS = 8_000;
 
 type Kept = { height?: number; open?: boolean; sent?: { text: string; at: string }; run?: boolean };
 /**
@@ -101,6 +103,8 @@ function BlockFrame({
   onEventRef.current = onEvent;
   const sharedRef = useRef(shared);
   sharedRef.current = shared;
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
 
   useEffect(() => {
     let alive = true;
@@ -128,10 +132,15 @@ function BlockFrame({
     return blockPage(html, host);
   }, [face, html, blockKey]);
 
-  const { url, failed } = usePageUrl(page ?? "", ready);
+  // It runs by now, and never says so: what it is made of doesn't draw.
+  const [handed, setHanded] = useState(false);
+  const failed = useRef(onFailed);
+  failed.current = onFailed;
   useEffect(() => {
-    if (failed) onFailed();
-  }, [failed, onFailed]);
+    if (!handed || ready) return;
+    const timer = setTimeout(() => failed.current(), START_MS);
+    return () => clearTimeout(timer);
+  }, [handed, ready]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -140,7 +149,8 @@ function BlockFrame({
       if (!event) return;
       if (event.type === "ready") {
         setReady(true);
-        // What moved while it was starting.
+        // What moved while it was starting, and since its text was made: it may be drawn anew much later.
+        frame.current.contentWindow?.postMessage({ theme: darkRef.current ? "dark" : "light" }, "*");
         if (sharedRef.current) frame.current.contentWindow?.postMessage(sharedRef.current, "*");
       }
       if (event.type === "height") {
@@ -163,16 +173,18 @@ function BlockFrame({
     if (sharedRef.current) frame.current?.contentWindow?.postMessage(sharedRef.current, "*");
   }, [rev]);
 
-  if (!page || !url) return <div className="live-block__room" style={{ height: height || initialHeight }} />;
   return (
-    <iframe
+    <PageFrame
       ref={frame}
+      page={page}
       className="live-block__frame"
-      src={url}
       title={title}
-      sandbox={PAGE_SANDBOX}
-      referrerPolicy="no-referrer"
       style={{ height: height || initialHeight }}
+      onBlank={() => {
+        setReady(false);
+        setHanded(false);
+      }}
+      onHanded={() => setHanded(true)}
     />
   );
 }

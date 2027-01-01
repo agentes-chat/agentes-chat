@@ -1,8 +1,9 @@
 import { type DehydratedState, dehydrate, hashKey, hydrate, type Query, type QueryClient } from "@tanstack/react-query";
 import type { DashboardList } from "../dashboards/types";
-import { actionCardOf } from "../lib/action-cards";
+import { approvalsCardOf } from "../lib/approvals-card";
 import { artifactRefs, isCardKind } from "../lib/artifacts";
 import { DRIVE_LATEST } from "../lib/drive";
+import { teamWeekCardOf } from "../lib/team-week";
 import { markSaved } from "../lib/timeline";
 import { ApiError } from "./http";
 import { keys, ME_HASH } from "./keys";
@@ -163,12 +164,13 @@ export function readSnapshot(raw: string | null, now = Date.now()): SavedSnapsho
 }
 
 /**
- * `["org", orgId, <list>]`: the lists the shell and the chat need right away. Where I put the sidebar's tools too, and
- * the overview with its count of the approvals waiting for me, so no tool moves in once the server answers; my
- * favorites, whose strip over the phone's conversations came in with the server's answer and pushed every row down, one
- * of them maybe under a finger, and the last places I was, above them too; the agents' sectors, which part the phone's
- * conversations and its agents; how I look at Tarefas, so the board doesn't open as the default and then turn into
- * my list; and the people I blocked (ADR 0347), so what they wrote in the kept chats opens folded, with no network too.
+ * `["org", orgId, <list>]`: the lists the shell and the chat need right away. Where I put the sidebar's tools and my
+ * Workspace apps too, and the overview with its count of the approvals waiting for me, so no tool moves in once the
+ * server answers; my favorites, whose strip over the phone's conversations came in with the server's answer and pushed
+ * every row down, one of them maybe under a finger, and the last places I was, above them too; the agents' sectors,
+ * which part the phone's conversations and its agents; how I look at Tarefas, so the board doesn't open as the default
+ * and then turn into my list; and the people I blocked (ADR 0347), so what they wrote in the kept chats opens folded,
+ * with no network too.
  */
 const ORG_LISTS = new Set([
   "channels",
@@ -179,6 +181,7 @@ const ORG_LISTS = new Set([
   "team",
   "detail",
   "sidebar-items",
+  "workspace-app-list",
   "sidebar-view",
   "recents",
   "overview",
@@ -431,9 +434,9 @@ export const trimMessages = (list: Message[], max = SNAPSHOT_MESSAGES): Message[
 
 /** The requests a message's card names, asked anywhere: the right hand's card of approvals, or its summary's. */
 function requestsNamed(m: Message): string[] {
-  const card = actionCardOf(m.meta);
-  if (card?.kind === "approvals") return card.approvalIds;
-  return card?.kind === "team_week" ? card.rows.flatMap((r) => (r.kind === "approvals" ? r.approvalIds : [])) : [];
+  const week = teamWeekCardOf(m.meta);
+  if (week) return week.rows.flatMap((r) => (r.kind === "approvals" ? r.approvalIds : []));
+  return approvalsCardOf(m.meta)?.approvalIds ?? [];
 }
 
 /** Whether a kept conversation shows this request, by its place in it or in a card that names it. */

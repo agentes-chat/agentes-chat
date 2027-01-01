@@ -1,5 +1,5 @@
 import type { SidebarSection } from "@agenteschat/client";
-import { useSetSidebarOrder, useSidebarOrder } from "@agenteschat/client";
+import { useSetSidebarOrder, useSidebarOrder, useWorkspaceApps } from "@agenteschat/client";
 import { moveSection, sameOrder, sidebarSections } from "@agenteschat/client/lib/sidebar-items";
 import { Icon } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
@@ -18,22 +18,28 @@ export const sectionName = (t: TFunction, id: SidebarSection, personal = false) 
       ? t(personal ? "shell.channelsPersonal" : "shell.channels")
       : id === "agents"
         ? t("shell.agents")
-        : t("shell.directMessages");
+        : id === "apps"
+          ? t("settings.workspaceApps.title")
+          : t("shell.directMessages");
 
 const SECTION_DRAG = "application/x-agentes-section";
 
 /**
  * The order of the sidebar's sections, the person's own in this workspace (`…/me/sidebar/order`): Move up / Move down
  * and Restore default order for a section's menus, and dragging a section by its grip. The default is the workspace's
- * mode's (`personal`: the agents first, ADR 0159).
+ * mode's (`personal`: the agents first, ADR 0159). Where the person has no section of Workspace apps, none is in it.
  */
 export function useSectionOrder(orgId: string, personal = false) {
   const { t } = useTranslation();
-  const { order, read } = useSidebarOrder(orgId, personal);
+  const apps = useWorkspaceApps(orgId).data;
+  const hasApps = Boolean(apps && (apps.apps.length > 0 || apps.ask));
+  const there = (sections: readonly SidebarSection[]) => sections.filter((id) => id !== "apps" || hasApps);
+  const { order: sections, read } = useSidebarOrder(orgId, personal);
+  const order = there(sections);
   const save = useSetSidebarOrder(orgId, personal);
   const dragging = useRef<SidebarSection | null>(null);
   const [mark, setMark] = useState<{ id: SidebarSection; where: "before" | "after" } | null>(null);
-  const defaults = sidebarSections(personal);
+  const defaults = there(sidebarSections(personal));
   const put = (next: SidebarSection[]) => {
     if (read.data && !sameOrder(next, order)) save.mutate(sameOrder(next, defaults) ? null : next);
   };
@@ -139,5 +145,5 @@ export function useSectionOrder(orgId: string, personal = false) {
     </div>
   );
 
-  return { order, entries, restore, block, put, read };
+  return { order, defaults, entries, restore, block, put, read };
 }

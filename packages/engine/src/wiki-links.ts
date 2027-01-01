@@ -1,5 +1,6 @@
 import { and, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
-import { adminReadsSql, inTheApp, ownReachOnly, withOwnReach } from "./own-reach";
+import { inTheApp, ownReachOnly, withOwnReach } from "./own-reach";
+import { administersSql } from "./task-access";
 
 const { wikiPages, wikiLinks, channels, channelMembers, organizationMembers } = schema;
 
@@ -33,15 +34,17 @@ export interface ResolvedWikiLink {
  * Whether the person `userId` sees a wiki page, as a condition over `wiki_pages` (ADR 0023 addendum, ADR 0151): an open
  * page, or a restricted one they administer the workspace of, hold one of its audience roles or are named in, while they
  * are still in the private channel it was made in. `userId` may be a column, to ask it for every row of another table.
+ * `asAdmin` false: as anyone else would see it.
  */
-export function wikiPageVisibleSql(userId: string | SQL) {
+export function wikiPageVisibleSql(userId: string | SQL, asAdmin = true) {
   // An administrator who limits a page to others isn't put on its list, since they always see it: read for by an agent
   // (`withOwnReach`), what they wrote is still theirs.
-  const admin = adminReadsSql(wikiPages.orgId, userId, sql`${wikiPages.id}`);
-  const always = ownReachOnly()
-    ? sql`((${wikiPages.createdByType} = 'person' and ${wikiPages.createdById} = ${userId}
+  const admin = administersSql(wikiPages.orgId, userId, asAdmin, sql`${wikiPages.id}`);
+  const always =
+    asAdmin && ownReachOnly()
+      ? sql`((${wikiPages.createdByType} = 'person' and ${wikiPages.createdById} = ${userId}
       and ${wikiPages.audienceChannelId} is null) or ${admin})`
-    : admin;
+      : admin;
   return sql<boolean>`(not ${wikiPages.restricted}
     or (${userId} = any(${wikiPages.audienceUserIds}) and (${wikiPages.audienceChannelId} is null
       or exists (select 1 from channel_members vm

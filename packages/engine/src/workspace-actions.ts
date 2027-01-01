@@ -51,6 +51,7 @@ import { ConflictError, cardRefusal, ForbiddenError, NotFoundError, ValidationEr
 import { publishChannelEvent } from "./events";
 import { approveJoinRequest, denyJoinRequest } from "./invite-requests";
 import { stopKpiAction, trackKpiAction } from "./kpis";
+import { APP_ACTIONS } from "./lodi-actions/apps";
 import { CHANNEL_ACTIONS } from "./lodi-actions/channels";
 import { CONNECTOR_ACTIONS } from "./lodi-actions/connectors";
 import { EMAIL_ACTIONS } from "./lodi-actions/email";
@@ -300,7 +301,7 @@ export interface WorkspaceAction {
 
 /** What each key lets a role's people do, for the model choosing them. */
 const KEY_WORDS =
-  "post: write in channels; create_channels; record_calls: record a call (everyone in it is told); bring_agents_out: send Lodi to a Google Meet or Teams meeting; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents: call agents by name in channels; dm_agents: write to agents in DMs (their right hand always); assign_work: delete tasks agents or apps created; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
+  "post: write in channels; create_channels; record_calls: record a call (everyone in it is told); bring_agents_out: send Lodi to a Google Meet or Teams meeting; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents: call agents by name in channels; dm_agents: write to agents in DMs (their right hand always); assign_work: delete tasks agents or apps created; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; build_apps: ask agents for Workspace apps of their own; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_apps: which tools of a Workspace app agents get, pausing and archiving any app, and its data; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
 
 const KEYS = { type: "array", items: { enum: [...ROLE_PERMISSIONS] }, maxItems: ROLE_PERMISSIONS.length };
 
@@ -2566,6 +2567,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   ...CONNECTOR_ACTIONS,
   ...WORKSPACE_ADMIN_ACTIONS,
   ...KNOWLEDGE_ACTIONS,
+  ...APP_ACTIONS,
   ...EMAIL_ACTIONS,
 ];
 
@@ -2790,7 +2792,7 @@ export function workspaceActionTool(
     name: WORKSPACE_ACTION_TOOL,
     description: only
       ? `${only.does} One they may make and asked for is made at once with Undo; anything else becomes a card for whoever may. The result says which: say that and no more.`
-      : "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
+      : "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; pausing or archiving a Workspace app; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
     scope: only ? "" : "setup:write",
     inputSchema: only
       ? {

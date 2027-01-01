@@ -23,6 +23,7 @@ const {
   rightHandBrains,
   routines,
   routineScripts,
+  workspaceAppVisits,
 } = schema;
 
 /**
@@ -234,7 +235,7 @@ export async function setMachineStandby(
  * Whether the workspace's own computer is in use now (`busy`) and when it last was (`lastUsedAt`), for the operator to
  * decide when it sleeps. Busy: a run using this computer queued or running, a run waiting for this computer, a task
  * running on it, something an agent keeps running on it (a live hold, ADR 0176), someone in control of one of its
- * agents' screens, or someone wanting it in the last `WANTED_BUSY_MS`.
+ * agents' screens, an app's open Visit (ADR 0411), or someone wanting it in the last `WANTED_BUSY_MS`.
  * Last used: the latest of runs that used this computer and its tasks (of the last 7 days), `wanted_at`, and its
  * people's last visit; last worked (`workedAt`): the same without the visit. Pure API runs that never touch this
  * computer neither keep it awake nor count as work on it; ones that send work calls to it through `hub.call` refresh
@@ -287,7 +288,10 @@ export async function machineActivity(
             and (${machineHolds.until} is null or ${machineHolds.until} > ${nowAt}))
         or exists (select 1 from ${browserHandoffs}
           where ${browserHandoffs.orgId} = ${orgId} and ${browserHandoffs.machineId} = ${id}
-            and ${browserHandoffs.status} = 'active')`,
+            and ${browserHandoffs.status} = 'active')
+        or exists (select 1 from ${workspaceAppVisits}
+          where ${workspaceAppVisits.orgId} = ${orgId} and ${workspaceAppVisits.machineId} = ${id}
+            and ${workspaceAppVisits.isThere} and ${workspaceAppVisits.endedAt} is null)`,
       // The last run finished and the active ones (a run has `finished_at` once it isn't active), each on its own partial
       // index. The first goes from the newest back and stops at one on this computer: never every run of the window,
       // thousands in a busy workspace.

@@ -30,15 +30,18 @@ import {
   canTalkTo,
   isPrivateAgent,
   knowsPrivateAgent,
+  listsAgentTo,
   onOwnersPlanOnly,
   speakerFor,
   unreachableWhy,
   viaAgent,
 } from "./audience";
 import {
+  assignedTo,
   authorityOfRun,
   mailFed,
   messagePrincipal,
+  type RunAuthority,
   runAuthority,
   runAuthorityById,
   runChain,
@@ -69,10 +72,11 @@ import { messageLink } from "./message-links";
 import { getMessage, insertMessage, type Message, type MessageView, messageView, withMessageDetails } from "./messages";
 import type { Notice } from "./notices";
 import { notifyAgentUnreached } from "./notification-producers";
+import { getMembership } from "./organizations";
 import { runReadOutsideById } from "./outside";
 import { isPlatformCapError } from "./platform-cap";
 import { actingRoutineOfCall, personBehindCall, routineCreatorOf } from "./requester";
-import { isHiddenRoomKey, isMailRoomKey } from "./routine-brief";
+import { isAssignmentRoomKey, isHiddenRoomKey, isMailRoomKey } from "./routine-brief";
 import { personQuestionOf } from "./run-hold";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
@@ -3657,8 +3661,40 @@ export async function strangerCardReader(
 }
 
 /**
+ * Whom what a run asks goes to in work a Workspace app gave (ADR 0409 §12): whoever was behind the app's code, else the app's
+ * owner, while they are here and may know of the agent; else whoever answers for the agent. Undefined for any other run.
+ */
+export async function assignedCardReader(
+  db: Executor,
+  agent: typeof agents.$inferSelect,
+  authority: RunAuthority,
+): Promise<string | undefined> {
+  const work = assignedTo(authority);
+  if (!work) return undefined;
+  for (const id of [work.personId, work.ownerId]) {
+    const membership = id && (await getMembership(db, id, agent.orgId));
+    if (id && membership && listsAgentTo(agent, id, membership)) return id;
+  }
+  return strangerCardReader(db, agent.orgId, agent);
+}
+
+/** They alone, or an administrator, decide it. */
+export async function assignedApprovers(db: Executor, orgId: string, agentId: string, authority: RunAuthority | null) {
+  const [agent] = await db
+    .select()
+    .from(agents)
+    .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId)));
+  const id = agent && authority ? await assignedCardReader(db, agent, authority) : undefined;
+  if (!id) return null;
+  const [person] = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, id));
+  const label = person?.name ?? "";
+  return { ok: true as const, approvers: { userIds: [id], label, requestedBy: null, requesterDecides: false } };
+}
+
+/**
  * Where a run's card for a person is placed: `consultationOrigin`, except out of an email's room, which no person
- * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
+ * opens, and out of the room where the agent does a Workspace app's work (`assignedCardReader` says who is asked). From
+ * there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
  * administrator. `apart`: such a card is a conversation of its own, under its own message, for `readerId` alone. Null: it
  * goes where the run replies. `channelId`: the run's own. `fromEmail`: a question of a run an email started, which goes
@@ -3679,7 +3715,8 @@ export async function cardOrigin(
 } | null> {
   const origin = await consultationOrigin(db, orgId, runId);
   const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? channelId);
-  if (!fromEmail && !isMailRoomKey(place?.dmKey)) return origin;
+  const assigned = isAssignmentRoomKey(place?.dmKey);
+  if (!fromEmail && !isMailRoomKey(place?.dmKey) && !assigned) return origin;
   const [run] = await db
     .select({ threadRootId: agentRuns.threadRootId, agent: agents })
     .from(agentRuns)
@@ -3691,7 +3728,9 @@ export async function cardOrigin(
   const person =
     writer && (await decidesAgentApprovals(db, orgId, writer, run.agent))
       ? writer
-      : await strangerCardReader(db, orgId, run.agent);
+      : assigned
+        ? await assignedCardReader(db, run.agent, authority)
+        : await strangerCardReader(db, orgId, run.agent);
   if (!person) return origin;
   const dm = await openPersonAgentDm(db, orgId, person, run.agent.id);
   return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true, readerId: person };
@@ -3816,9 +3855,8 @@ export const agentsDmsOf = (db: Executor, agentId: string, options: { tasks?: bo
     .where(
       and(
         eq(channelMembers.agentId, agentId),
-        sql`((${agentsOnlyIn("channels")} and ${channels.dmKey} not like 'routine|%' and ${channels.dmKey} not like 'mail|%')${
-          options.tasks ? sql` or ${channels.kind} = 'task'` : sql``
-        })`,
+        sql`((${agentsOnlyIn("channels")} and ${channels.dmKey} not like 'routine|%' and ${channels.dmKey} not like 'mail|%'
+          and ${channels.dmKey} not like 'assignment|%')${options.tasks ? sql` or ${channels.kind} = 'task'` : sql``})`,
       ),
     );
 

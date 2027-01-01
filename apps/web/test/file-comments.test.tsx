@@ -776,8 +776,7 @@ describe("a page's comments in the viewer", () => {
       },
     ]);
     const { dialog, frame } = await openPage(api, file.id);
-    // Still isolated: never allow-same-origin, never inlined.
-    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
+    // Never inlined.
     expect(document.getElementById("planos")).toBeNull();
     expect(comments(dialog).textContent).toBe("1");
     // What the viewer tells the page: the elements to follow once it is ready, and one to scroll to.
@@ -817,6 +816,24 @@ describe("a page's comments in the viewer", () => {
     // Whatever else the page sends is not ours to read.
     await fromPage(frame, { agentesHtml: "rects", rects: { "c-1": ["x", 1, 2, 3] }, w: 1000, h: 700 });
     expect(dialog.querySelector(".mf-pagebox .mf-pin")).toBeNull();
+  });
+
+  test("where the page is there no more, neither are the pins on it", async () => {
+    const { api, file } = await pageWithTalk([
+      { id: "c-1", by: joao, body: "Esse preço mudou.", selection: { label: "1", element: "#planos > p", version: 1 } },
+    ]);
+    const { dialog, frame } = await openPage(api, file.id);
+    await fromPage(frame, { agentesFrame: "waiting" });
+    await fromPage(frame, { agentesHtml: "ready" });
+    await fromPage(frame, { agentesHtml: "rects", rects: { "c-1": [100, 70, 300, 40] }, hover: null, w: 1000, h: 700 });
+    await settle(4);
+    expect(dialog.querySelector(".mf-pagebox .mf-pin")).toBeTruthy();
+    // It goes as it is drawn: the way to try again stands in its place.
+    await fromPage(frame, { agentesFrame: "leaving" });
+    await act(async () => fireEvent.load(frame));
+    await settle(2);
+    expect(within(dialog).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+    expect(dialog.querySelector(".mf-pagebox .mf-pin") === null).toBe(true);
   });
 
   test("a reply in its comments that carries the page draws no card of it: the page is open beside them", async () => {

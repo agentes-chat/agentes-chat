@@ -24,7 +24,7 @@ import { formatShortDate } from "@agenteschat/client/lib/format";
 import { PAGE_CSP } from "@agenteschat/client/lib/isolated-page";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { fileSaver } from "@/components/artifacts/fileSaver";
-import { HTML_SANDBOX, HtmlFrame, withShim } from "@/components/artifacts/HtmlFrame";
+import { HtmlFrame, withShim } from "@/components/artifacts/HtmlFrame";
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
 import { Markdown, parseMarkdown } from "@/lib/markdown";
 import { ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
@@ -308,9 +308,7 @@ describe("an HTML file", () => {
     await settle(3);
     expect(within(dialog).queryByText("Sem prévia para este tipo de arquivo. Baixe para abrir.")).toBeNull();
     const frame = dialog.querySelector("iframe.artifact-html") as HTMLIFrameElement;
-    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
-    expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
-    expect(frame.getAttribute("src")).toMatch(/^(blob:|data:text\/html)/);
+    expect(frame.getAttribute("src")).toBe("/api/page-frame");
     expect(frame.getAttribute("title")).toBe("Página: painel.html");
     // The page is never inlined into our DOM.
     expect(document.getElementById("hero")).toBeNull();
@@ -524,17 +522,13 @@ describe("artifact viewer", () => {
     expect(img?.getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true);
   });
 
-  test("html: only in a sandboxed iframe, with scripts and forms and never allow-same-origin", async () => {
+  test("html: only in the sealed frame, never in our own document", async () => {
     await openChannel();
     const dialog = await openCard("Painel de erros da semana");
     await settle(3);
     const frame = dialog.querySelector("iframe") as HTMLIFrameElement;
     expect(frame).not.toBeNull();
-    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
-    expect(HTML_SANDBOX).toBe("allow-scripts allow-forms");
-    expect(frame.getAttribute("sandbox")).not.toContain("allow-same-origin");
-    expect(frame.hasAttribute("srcdoc")).toBe(false);
-    expect(frame.getAttribute("src")).toMatch(/^(blob:|data:text\/html)/);
+    expect(frame.getAttribute("src")).toBe("/api/page-frame");
     expect(frame.hasAttribute("loading")).toBe(false);
     expect(frame.hasAttribute("scrolling")).toBe(false);
     expect(frame.getAttribute("title")).toBe("Página: Painel de erros da semana");
@@ -1370,70 +1364,17 @@ describe("html shim", () => {
     expect(PAGE_CSP).not.toContain("http");
   });
 
-  test("with scripts off the page is drawn, nothing runs, and the frame stays past the wait for a start", async () => {
-    const create = URL.createObjectURL;
-    const revoke = URL.revokeObjectURL;
-    URL.createObjectURL = () => "blob:file-page";
-    URL.revokeObjectURL = () => undefined;
-    try {
-      const { container } = render(<HtmlFrame html="<h1>x</h1>" title="card" thumbnail scripts={false} />);
-      await settle(1);
-      expect(container.querySelector("iframe")?.getAttribute("sandbox")).toBe("");
-      // Such a page never says it started: it isn't taken for one the browser refused (READY_MS, 4 s).
-      await act(() => new Promise((r) => setTimeout(r, 4500)));
-      expect(container.querySelector("iframe")?.getAttribute("src")).toBe("blob:file-page");
-    } finally {
-      URL.createObjectURL = create;
-      URL.revokeObjectURL = revoke;
-    }
-  }, 15_000);
-
-  test("where a blob is refused, the frame's address stays small and the page reaches only the frame that asks", async () => {
-    const create = URL.createObjectURL;
-    // No blob URLs here: straight to the next way.
-    (URL as { createObjectURL?: unknown }).createObjectURL = undefined;
-    try {
-      const html = `<h1>big</h1><!--${"x".repeat(200_000)}-->`;
-      const { container } = render(<HtmlFrame html={html} title="card" thumbnail />);
-      await settle(1);
-      const src = container.querySelector("iframe")?.getAttribute("src") ?? "";
-      expect(src.startsWith("data:text/html")).toBe(true);
-      // WebKit keeps this address in every back-forward entry: it must not grow with the page.
-      expect(src.length).toBeLessThan(2_000);
-      const key = /agentesLoad:"([^"]+)"/.exec(decodeURIComponent(src))?.[1];
-      const ask = (agentesLoad: unknown) => {
-        const got: unknown[] = [];
-        const source = { postMessage: (m: unknown) => got.push(m) } as unknown as MessageEventSource;
-        window.dispatchEvent(new MessageEvent("message", { source, data: { agentesLoad } }));
-        return got;
-      };
-      expect(ask("another")).toEqual([]);
-      expect(ask(key)).toEqual([{ agentesPage: withShim(html) }]);
-      // The page reloaded itself: it gets its content again.
-      expect(ask(key)).toHaveLength(1);
-      cleanup();
-      expect(ask(key)).toEqual([]);
-    } finally {
-      URL.createObjectURL = create;
-    }
-  });
-
-  test("the card's frame loads the page behind the policy", async () => {
-    const pages: Blob[] = [];
-    const create = URL.createObjectURL;
-    URL.createObjectURL = (b: Blob | MediaSource) => {
-      pages.push(b as Blob);
-      return `blob:page-${pages.length}`;
-    };
-    try {
-      const html = "<!doctype html><html><head></head><body>x</body></html>";
-      render(<HtmlFrame html={html} title="card" thumbnail />);
-      await settle(1);
-      const card = await pages[0]?.text();
-      expect(card?.indexOf(PAGE_CSP)).toBeGreaterThan(-1);
-      expect(card?.indexOf(PAGE_CSP)).toBeLessThan(card?.indexOf("<body>") ?? -1);
-    } finally {
-      URL.createObjectURL = create;
-    }
+  test("a page's frame is handed the page behind the policy", async () => {
+    const html = "<!doctype html><html><head></head><body>x</body></html>";
+    const { container } = render(<HtmlFrame html={html} title="card" thumbnail />);
+    const handed: { html: string }[] = [];
+    const source = { postMessage: (page: { html: string }) => handed.push(page) };
+    const frame = container.querySelector("iframe") as HTMLIFrameElement;
+    Object.defineProperty(frame, "contentWindow", { value: source, configurable: true });
+    const data = { agentesFrame: "waiting" };
+    window.dispatchEvent(new MessageEvent("message", { data, source: source as never }));
+    const page = handed[0]?.html ?? "";
+    expect(page.indexOf(PAGE_CSP)).toBeGreaterThan(-1);
+    expect(page.indexOf(PAGE_CSP)).toBeLessThan(page.indexOf("<body>"));
   });
 });

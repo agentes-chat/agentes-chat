@@ -75,6 +75,28 @@ export interface PushTextInput {
    * `routine_waiting_plan`: how many wait on the plan.
    */
   routines?: number | null;
+  /** `workspace_app_notice`: how many of the app's own wait on the person, this one included. */
+  waits?: number | null;
+  /** `workspace_app_halted`: how many executions wait for a decision, or how many calls to `webhook`. */
+  halted?: number | null;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. */
+  webhook?: string | null;
+  /** The same of its schedules: which is paused, or failed `halted` times. */
+  schedule?: string | null;
+  /** `workspace_app_update` with `not_live`: which Version of the app. */
+  version?: number | null;
+  /** It is about messages, which the app no longer hears or skipped (`halted` of them). */
+  messages?: boolean;
+  /** The same of its accounts: `halted` changes of this one that its code never took. */
+  account?: string | null;
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends soon. */
+  accounts?: number | null;
+  /** Its code failed as it was told that a place was taken back from the app. */
+  takenBack?: boolean;
+  /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
+  listener?: string | null;
+  /** Its executions wait for this computer, which is off. */
+  computer?: string | null;
   /** `routine_waiting_plan`: the plan's reset came and went, so the push doesn't promise it. */
   overdue?: boolean;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
@@ -229,6 +251,67 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "dashboard_proposal":
       // Only the board's name: publishing happens in the app, never from the notification.
       return out(s.dashboardProposalTitle(actor), s.dashboardProposalBody(what));
+    case "workspace_app_request":
+      // The app's name and why, in whose words asked: deciding happens in the app, never from the notification.
+      return out(s.appRequestTitle(what), text || s.appRequestBody);
+    case "workspace_app_decided":
+      return out(s.appDecidedTitle(what), s.appDecidedBody);
+    case "workspace_app_paused":
+      if (input.reason === "computing") return out(s.appsComputingTitle, s.appsComputingBody);
+      if (input.webhook) return out(s.appWebhookPausedTitle(input.webhook, what), s.appPausedBody);
+      if (input.schedule) return out(s.appSchedulePausedTitle(input.schedule, what), s.appPausedBody);
+      if (input.messages) return out(s.appMessagesPausedTitle(what), s.appPausedBody);
+      if (input.reason === "person" || input.reason === "archived")
+        return out(s.appStoppedTitle(actor, what, input.reason === "archived"), s.appPausedBody);
+      return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
+    case "workspace_app_passed":
+      return out(s.appPassedTitle(what), s.appPausedBody);
+    case "workspace_app_update":
+      if (input.status === "not_live") return out(s.appNotLiveTitle(what, input.version ?? 0), s.appPausedBody);
+      return out(s.appUpdateTitle(what, input.status === "ready"), s.appPausedBody);
+    case "workspace_app_halted":
+      if (input.computer) return out(s.appWaitsForComputerTitle(what, input.computer), s.appPausedBody);
+      if (input.takenBack) return out(s.appPlaceLostTitle(what), s.appPausedBody);
+      if (input.messages) return out(s.appMessagesSkippedTitle(what, input.halted ?? 1), s.appPausedBody);
+      if (input.account) return out(s.appHaltedChangesTitle(what, input.account, input.halted ?? 1), s.appPausedBody);
+      if (input.schedule)
+        return out(s.appScheduleFailedTitle(what, input.schedule, input.halted ?? 1), s.appPausedBody);
+      if (input.listener || input.reason === "memory" || input.reason === "computing")
+        return out(s.appListenerHaltedTitle(what, input.listener ?? null), s.appPausedBody);
+      return out(
+        input.webhook
+          ? s.appHaltedCallsTitle(what, input.webhook, input.halted ?? 1)
+          : s.appHaltedTitle(what, input.halted ?? 1),
+        s.appRequestBody,
+      );
+    case "workspace_app_account":
+      if (input.reason === "ending")
+        return out(s.appCertificatesTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
+      if ((input.accounts ?? 1) > 1)
+        return out(s.appAccountsTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
+      if (input.reason === "new_view") return out(s.appViewTitle(what), s.appPausedBody);
+      return out(
+        (input.reason === "new_host"
+          ? s.appAccountHostTitle
+          : input.reason === "new_field"
+            ? s.appAccountFieldTitle
+            : input.reason === "new_account"
+              ? s.appAccountNewTitle
+              : s.appAccountTitle)(what, input.label?.trim() ?? ""),
+        s.appPausedBody,
+      );
+    case "workspace_app_hand_off":
+      // What they are to do, in the app's words: taking control happens in the app, never from the notification.
+      return out(s.appHandOffTitle(what), text || s.appPausedBody);
+    case "workspace_app_notice": {
+      // The app's name over its own words. One for all past the day's count has none.
+      const said = [input.title?.trim(), text].filter(Boolean);
+      const many = (input.waits ?? 0) > 1 ? s.appNoticesWait(input.waits ?? 0) : "";
+      return out(
+        input.label?.trim() || s.waitingTitle,
+        (many ? [many, said[0]] : said).filter(Boolean).join(" · ") || s.openBody,
+      );
+    }
     case "join_request": {
       // The name the person typed, never their note: approving happens in the app, never from the notification.
       const who = input.title?.trim() || s.someone;

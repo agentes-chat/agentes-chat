@@ -25,6 +25,7 @@ import type { Level } from "./access-levels";
 import { alwaysKindOfWords, workspaceActionContext, workspaceActionWords } from "./actions";
 import { type AppPage, isAppPage } from "./app-pages";
 import { approveAlwaysHint } from "./approval-words";
+import { type ApprovalsCard, approvalsCardOf } from "./approvals-card";
 import { approvalsLevelText } from "./approvals-level";
 import { type ConnectedItem, connectionActs } from "./connected";
 import { isHttpsUrl, serverCovers } from "./custom-tools";
@@ -141,16 +142,6 @@ export interface SettingsProposalCard {
   proposalIds: string[];
   /** The right hand looked at it for the person it is for (ADR 0139 §2). */
   delegate?: CardDelegate | null;
-}
-
-/** "Decidir aprovações" (`offer_approvals`, ADR 0137 §4): approvals waiting for this person, decided on the card. */
-export interface ApprovalsCard {
-  kind: "approvals";
-  forUserId: string | null;
-  approvalIds: string[];
-  why: string;
-  /** The right hand posted it by itself: the summary of what waits on this person. */
-  digest?: boolean;
 }
 
 /** One person's change on a people card (`propose_member_changes`). */
@@ -641,6 +632,7 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
         }
       : null;
   }
+  if ((raw as { kind?: unknown }).kind === "approvals") return approvalsCardOf(meta);
   const card = raw as { kind?: unknown; forUserId?: unknown; params?: unknown };
   if (!card.params || typeof card.params !== "object") return null;
   const p = card.params as Record<string, unknown>;
@@ -692,12 +684,6 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
   if (card.kind === "update_skills") {
     const skillIds = Array.isArray(p.skillIds) ? p.skillIds.filter((id): id is string => typeof id === "string") : [];
     return skillIds.length > 0 ? { kind: "update_skills", forUserId, skillIds, why } : null;
-  }
-  if (card.kind === "approvals") {
-    const approvalIds = strings(p.approvalIds);
-    return approvalIds.length > 0
-      ? { kind: "approvals", forUserId, approvalIds, why, ...(p.digest === true ? { digest: true } : {}) }
-      : null;
   }
   if (card.kind === "member_changes") {
     const rows = (Array.isArray(p.rows) ? p.rows : []).flatMap((r): MemberChangeRow[] => {

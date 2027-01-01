@@ -72,6 +72,57 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} propone un miglioramento`,
   dashboardProposalTitle: (a) => `${a} vuole pubblicare una dashboard`,
   dashboardProposalBody: (d) => (d ? `“${d}” · Tocca per decidere.` : "Tocca per decidere."),
+  appRequestTitle: (app) => `${app} chiede la tua approvazione`,
+  appRequestBody: "Tocca per decidere.",
+  appDecidedTitle: (app) => `La richiesta per ${app} ha una risposta`,
+  appDecidedBody: "Tocca per vedere che cosa è stato approvato.",
+  appPausedTitles: {
+    killed: (app) => `${app} è stata messa in pausa perché il suo codice veniva sempre interrotto`,
+    outdated: (app) => `${app} è in pausa finché non viene ricostruita`,
+    database: (app) => `${app} è stata messa in pausa perché i suoi dati non hanno superato un controllo di sicurezza`,
+    files: (app) => `${app} è stata messa in pausa perché mancano alcuni suoi file nell'archiviazione`,
+    owner_left: (app) => `${app} è stata messa in pausa perché chi la possedeva se n’è andato`,
+  },
+  appPausedTitle: (app) => `${app} è stata messa in pausa`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} ha archiviato ${app}` : `${by} ha messo in pausa ${app}`),
+  appPausedBody: "Tocca per vedere cosa puoi fare.",
+  appsComputingTitle: "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi",
+  appsComputingBody: "Restano in pausa fino a domani.",
+  appPassedTitle: (app) => `Ora ti occupi tu di ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready ? `${app} ha un aggiornamento pronto da attivare` : `${app} va corretta prima di poter essere aggiornata`,
+  appNotLiveTitle: (app, version) => `La Versione ${version} di ${app} non è stata attivata`,
+  appHaltedTitle: (app, n) =>
+    n === 1 ? `${n} esecuzione ferma di ${app} ti aspetta` : `${n} esecuzioni ferme di ${app} ti aspettano`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    n === 1
+      ? `${n} chiamata ferma a ${webhook} di ${app} ti aspetta`
+      : `${n} chiamate ferme a ${webhook} di ${app} ti aspettano`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} non è riuscita a gestire ${n} ${n === 1 ? "modifica" : "modifiche"} dell'account ${account}`,
+  appWebhookPausedTitle: (webhook, app) => `Il webhook ${webhook} di ${app} è stato messo in pausa`,
+  appSchedulePausedTitle: (schedule, app) => `La pianificazione ${schedule} di ${app} è stata messa in pausa`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `Il Listener ${listener} di ${app} è fermo` : `I Listener di ${app} sono fermi`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `La pianificazione ${schedule} di ${app} non è riuscita`
+      : `La pianificazione ${schedule} di ${app} non è riuscita ${n} volte di seguito`,
+  appMessagesPausedTitle: (app) => `${app} non riceve più messaggi`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app} ha saltato un messaggio` : `${app} ha saltato ${n} messaggi di fila`,
+  appPlaceLostTitle: (app) => `${app} potrebbe avere ancora copie di un luogo che le è stato tolto`,
+  appWaitsForComputerTitle: (app, computer) => `${app} aspetta ${computer}, che è offline`,
+  appAccountTitle: (account, app) => `L'account ${account} di ${app} è da ricollegare`,
+  appHandOffTitle: (app) => `${app} ha bisogno di una persona nel suo browser`,
+  appAccountsTitle: (app, n) => `${n} account di ${app} sono da ricollegare`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Un certificato di ${app} scade a breve` : `${n} certificati di ${app} scadono a breve`,
+  appAccountHostTitle: (account, app) => `${app} chiede di usare il tuo account ${account} a un nuovo indirizzo`,
+  appAccountFieldTitle: (account, app) => `${app} chiede di leggere di più del tuo account ${account}`,
+  appAccountNewTitle: (account, app) => `${app} chiede di usare anche il tuo account ${account}`,
+  appViewTitle: (app) => `${app} chiede di leggere a tuo nome`,
+  appNoticesWait: (n) => `${n} cose ti aspettano`,
   joinRequestTitle: (name, org) => `${name} chiede di entrare in ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} ha proposto ${name} per ${org}`,
   joinRequestBody: "Tocca per approvare o rifiutare.",

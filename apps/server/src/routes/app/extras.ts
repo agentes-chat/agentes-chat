@@ -1,5 +1,17 @@
 import type { PushSender } from "@agenteschat/adapters";
 import type {
+  AppAccountChanges,
+  AppAccounts,
+  AppDatabases,
+  AppExecutions,
+  AppFileRefs,
+  AppHandOffs,
+  AppListeners,
+  AppMessages,
+  AppOutbound,
+  AppSchedules,
+  AppWatchers,
+  AppWebhooks,
   ArtifactDeps,
   BrowserLive,
   CallsEngine,
@@ -18,8 +30,10 @@ import type {
   RouterDeps,
   SandboxDeps,
   ServerCalls,
+  SignInWire,
   SiteIcons,
   SpeechSettings,
+  StandingSandbox,
   StorageDeps,
   StreamBroker,
   Talker,
@@ -51,6 +65,34 @@ export interface AppExtras {
   artifacts?: ArtifactDeps;
   /** Agents' computers (ADR 0025): the machine hub, Run code settings and git; null/absent = none on this server. */
   sandbox?: SandboxDeps | null;
+  /** Where Workspace apps' code runs (ADR 0402), the engine's own; null/absent: apps are off on this server. */
+  appSandbox?: StandingSandbox | null;
+  /** Where apps keep their data (ADR 0404); null/absent with no App sandbox. */
+  appDatabases?: AppDatabases | null;
+  /** Tells apps' open pages what of theirs is out of date (ADR 0410 §4); null/absent with no App sandbox. */
+  appWatchers?: AppWatchers | null;
+  /** What stands for files on apps' pages (ADR 0415 §5). */
+  appFileRefs?: AppFileRefs | null;
+  /** Their Durable executions (ADR 0405); null/absent with no App sandbox. */
+  appExecutions?: Pick<AppExecutions, "deps"> | null;
+  /** Pages of their browsers that wait for a person (ADR 0411 §10); null/absent with no App sandbox. */
+  appHandOffs?: AppHandOffs | null;
+  /** What outside services call them at (ADR 0406); null/absent: their addresses answer nobody. */
+  appWebhooks?: Pick<AppWebhooks, "deps" | "receive"> | null;
+  /** What fires by the clock (ADR 0406 §2); null/absent: nothing does. */
+  appSchedules?: Pick<AppSchedules, "change"> | null;
+  /** The messages they are told of (ADR 0406 §6); null/absent: none are. */
+  appMessages?: Pick<AppMessages, "resume"> | null;
+  /** What their code is told became of their accounts (ADR 0408 §7); null/absent: nothing is. */
+  appAccountChanges?: Pick<AppAccountChanges, "decide"> | null;
+  /** What the server keeps running of them (ADR 0407); null/absent: nothing. */
+  appListeners?: Pick<AppListeners, "change"> | null;
+  /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
+  appOutbound?: Pick<AppOutbound, "answer"> | null;
+  /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */
+  appAccounts?: AppAccounts | null;
+  /** What signs in at a service for one (ADR 0408 §6); null/absent with no App sandbox. */
+  appSignInWire?: SignInWire | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */

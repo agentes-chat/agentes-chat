@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { AuditRow } from "../src/api/types";
 import {
+  auditAsker,
   auditDetailEntries,
   auditHint,
   auditOutcome,
@@ -121,6 +122,28 @@ describe("Auditoria in words (web and phone)", () => {
     );
   });
 
+  test("who asked for what an agent or an app did, and nobody for a person's own change", () => {
+    const actor = { type: "app" as const, id: "ap", name: "Orders" };
+    const post = { action: "workspace_app.posted", details: { app: "Orders" } };
+    expect(auditAsker(row({ actor, ...post }))?.name).toBe("Bia");
+    expect(auditSubLine(t, row({ actor, ...post }))).toContain("audit.behind.person(Bia)");
+    expect(auditAsker(row({ actor, ...post, onBehalfOf: null }))).toBeNull();
+    expect(auditAsker(row({ action: "workspace_app.created", details: { app: "Orders" } }))?.name).toBe("Bia");
+    expect(auditAsker(row({ actor: { type: "person", id: "u1", name: "Bia" }, ...post }))).toBeNull();
+    // A call says what is behind it: a routine's isn't its owner's asking.
+    expect(auditAsker(row({ details: { ...row().details, behind: "routine" } }))).toBeNull();
+  });
+
+  test("an app made, and a file given to it that I can't read", () => {
+    const said = (action: string, details: Record<string, unknown>) =>
+      auditSentence(t, row({ action, details: { app: "Orders", ...details } }), "en").text;
+    expect(said("workspace_app.created", {})).toBe("audit.change.workspaceAppState.created(Orders)");
+    expect(said("artifact.shared_with_app", { title: "Prices" })).toBe(
+      "audit.change.workspaceAppFile.shared(Orders,Prices)",
+    );
+    expect(said("artifact.shared_with_app", {})).toBe("audit.change.workspaceAppFile.sharedUnnamed(Orders)");
+  });
+
   test("a call's title in the person's words, as its approval card says it, never the server's English", () => {
     const merge = row({
       target: { type: "tool", id: "github_merge_pull_request" },
@@ -212,6 +235,12 @@ describe("Auditoria in words (web and phone)", () => {
     const why = "audit.operatorRead.request.app(Bia) · audit.operatorRead.ai";
     expect([auditSubLine(t, asked), auditReason(t, asked)]).toEqual([why, why]);
     expect(auditOutcome(t, asked)).toBeNull();
+
+    // What of a Workspace app was read, by the kind its target names; one this app doesn't know stays general.
+    const ofApp = (type: string) => auditSentence(t, read({}, { target: { type, id: "a1" } }), "en").text;
+    expect(
+      ["app_host", "app_version", "app_execution", "app_later"].map((type) => ofApp(type).split(".").at(-1)),
+    ).toEqual(["app)", "app_version)", "app_work)", "other)"]);
 
     // How the request arrived, and who recorded one that came another way.
     const how = (source: unknown, cloud?: true) =>

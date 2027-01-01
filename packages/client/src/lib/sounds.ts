@@ -129,6 +129,23 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   widget_alert: "attention",
   dashboard_proposal: "attention",
   widget_failed: "error",
+  // What a Workspace app asks to reach (ADR 0401) waits on you; its answer is work that moves on.
+  workspace_app_request: "attention",
+  workspace_app_decided: "done",
+  // One that was paused stopped working. One that passed to its next owner goes on.
+  workspace_app_paused: "error",
+  // An account of one waits on you to connect it again.
+  workspace_app_account: "attention",
+  // A page of its browser waits on you.
+  workspace_app_hand_off: "attention",
+  workspace_app_passed: "done",
+  // A Version of it to make live, or to have mended.
+  workspace_app_update: "attention",
+  // Its Halted executions wait on you, and one cancelled after 30 days is over.
+  workspace_app_halted: "attention",
+  workspace_app_halted_over: "done",
+  // The day's computing is nearly used up, and all of them stop once it is.
+  workspace_app_computing: "attention",
   mail_paused: "error",
   mail_domain: "error",
 };

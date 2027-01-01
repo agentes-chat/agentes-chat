@@ -96,6 +96,9 @@ jobs:
       docker: ${{ steps.groups.outputs.docker }}
       browser: ${{ steps.groups.outputs.browser }}
       isolation: ${{ steps.groups.outputs.isolation }}
+      apps: ${{ steps.groups.outputs.apps }}
+      app_database: ${{ steps.groups.outputs.app_database }}
+      certificates: ${{ steps.groups.outputs.certificates }}
       rust: ${{ steps.groups.outputs.rust }}
       capture: ${{ steps.groups.outputs.capture }}
     steps:
@@ -205,6 +208,7 @@ jobs:
             # The browser checks run on whatever is in the image, and on their own scripts.
             browser:
               - "scripts/work-conversation-e2e.ts"
+              - "scripts/app-page-e2e.ts"
               - "scripts/reconnect-e2e.ts"
             docker:
               - "Dockerfile"
@@ -226,6 +230,72 @@ jobs:
               - "scripts/isolation-vm.sh"
               - ".github/actions/apt-packages/**"
               - "package.json"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
+            # What visit-certificates runs: how the runner starts a Visit's Chrome, and what it puts beside it.
+            certificates:
+              - "apps/server/runner/visit*.ts"
+              - "apps/server/runner/browser.ts"
+              - "apps/server/runner/system-visits.ts"
+              - "apps/server/test/runner/visit*.ts"
+              - "apps/server/test/runner/system-visits.test.ts"
+              - "packages/adapters/src/visits.ts"
+              - "packages/adapters/src/secret-box.ts"
+              - "scripts/visit-certificates-test.sh"
+              - ".github/actions/apt-packages/**"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
+            # What app-sandbox runs: the service, the server's side of it, and what starts them.
+            apps:
+              - "apps/server/app-sandbox/**"
+              - "apps/server/test/app-sandbox/**"
+              - "apps/server/package.json"
+              - "packages/adapters/src/app-*"
+              - "packages/adapters/src/app-sandbox/**"
+              - "packages/adapters/src/read-capped.ts"
+              - "packages/adapters/test/app-sandbox-contract.ts"
+              - "packages/adapters/test/app-build-contract.ts"
+              - "packages/adapters/test/app-durable-contract.ts"
+              - "packages/adapters/test/app-socket-contract.ts"
+              - "packages/adapters/test/npm-registry.ts"
+              - "packages/engine/src/workspace-apps/app-files/**"
+              - "packages/engine/src/workspace-apps/outbound.ts"
+              - "packages/engine/src/workspace-apps/sockets/**"
+              - "packages/engine/test/socket-service.ts"
+              - "packages/engine/src/workspace-apps/standing-sandbox.ts"
+              - "packages/engine/src/workspace-apps/while-allowed.ts"
+              - "packages/engine/test/workspace-app-{standing,suspended}.test.ts"
+              # What a build puts into every app.
+              - "packages/app/**"
+              - "packages/app-kit/**"
+              - "scripts/app-sandbox-test.sh"
+              - "docker-compose.yml"
+              - "Dockerfile"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
+            # What app-database runs: the server's own database code beside the apps', and their tables.
+            app_database:
+              - "packages/engine/src/workspace-apps/database/**"
+              - "packages/engine/src/workspace-apps/app-files/**"
+              - "packages/engine/src/workspace-apps/download.ts"
+              - "packages/engine/src/workspace-apps/executions/**"
+              - "packages/engine/src/workspace-apps/standing*.ts"
+              - "packages/engine/src/standing.ts"
+              - "packages/engine/src/outbox.ts"
+              - "packages/engine/src/databases/guard.ts"
+              - "packages/engine/src/zip.ts"
+              - "packages/engine/test/app-database/**"
+              - "packages/adapters/src/app-database.ts"
+              - "packages/adapters/src/app-guards.ts"
+              - "packages/app/src/sql.ts"
+              - "packages/db/src/client.ts"
+              - "packages/db/src/schema/workspace-apps.ts"
+              - "packages/db/src/schema/workspace-app-executions.ts"
+              - "packages/db/src/schema/workspace-app-stored-files.ts"
+              - "scripts/app-database-test.sh"
+              - "deploy/backup/backup.sh"
+              - "packages/db/src/pglite.ts"
+              - "docker-compose.yml"
               - "bun.lock"
               - ".github/workflows/ci.yml"
             # What scripts/catalog/capture.test.ts runs, on pages of its own (scripts/catalog/fixture).
@@ -255,7 +325,7 @@ jobs:
           say rust changed desktop
           # Slow and touched by few changes: narrowed in the merge queue too.
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
-          for g in isolation capture; do say "$g" changed "$g"; done
+          for g in isolation capture apps app_database certificates; do say "$g" changed "$g"; done
           # Only main saves what these two restore, and GitHub drops what nobody read lately once the repository is over its
           # 10 GB: a push to main then makes it again, instead of the next one that touches their files. Their Ubuntu
           # packages, one entry each (.github/actions/apt-packages), are also new with every version of the runner's image.
@@ -378,6 +448,19 @@ jobs:
           cat "$RUNNER_TEMP/ui-counters.txt"
           { echo '```'; cat "$RUNNER_TEMP/ui-counters.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # What every app's code and page is written against, and what a page carries (ADR 0403 §10, ADR 0410 §9, §10): a name
+      # that goes, a change to the kit's frozen major, or a core that grows past its budget, fails here whatever the change
+      # was, the product's own kit included. Programs of earlier protocol numbers run among the engine's tests
+      # (workspace-app-protocols.test.ts).
+      - name: What apps are promised
+        if: success() || failure()
+        run: bun run check:app-kit
+      - name: App kit's weight
+        if: success() || failure()
+        run: bun run check:app-kit-weight
+      - name: App kit's own tests
+        if: success() || failure()
+        run: bun test --parallel="$(nproc)" packages/app-kit-runtime
       - name: Dependency licenses (no GPL, AGPL, source-available or unlicensed packages)
         if: success() || failure()
         run: |
@@ -567,6 +650,7 @@ jobs:
         size: [desktop, phone]
         include:
           - { check: shifts, size: no-anchoring }
+          - { check: app-page, size: desktop }
           - { check: reconnect, size: visible }
           - { check: reconnect, size: hidden }
     env:
@@ -600,7 +684,7 @@ jobs:
       # covers its shorter clock cases in the engine tests. `reconnect` is the same server going away and coming back
       # under an open conversation, with its tab in view or hidden (scripts/reconnect-e2e.ts).
       - name: Background conversations and reconnects
-        if: matrix.check != 'shifts'
+        if: matrix.check != 'shifts' && matrix.check != 'app-page'
         # A stall is called after 45 to 65 s (a reconnect's after two minutes); a whole run takes five minutes at most.
         timeout-minutes: 12
         env:
@@ -616,6 +700,16 @@ jobs:
             echo "::warning title=Browser check stalled (try $try)::$stall"
           done
           exit 1
+      # A Workspace app's page in the sealed frame, and one whose page looks for a way out of it (ADR 0410 §1).
+      - name: App pages (the sealed frame)
+        if: matrix.check == 'app-page'
+        timeout-minutes: 8
+        run: bun run check:app-page --shots app-page-shots
+      # The same pages as an agent looks at them on its own computer (ADR 0412 §11).
+      - name: App pages (an agent's look)
+        if: matrix.check == 'app-page'
+        timeout-minutes: 5
+        run: bun run check:app-look --shots app-page-shots
       - name: Upload the report and the screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -626,6 +720,7 @@ jobs:
             shifts-report.md
             shifts-shots
             work-conversation-shots
+            app-page-shots
             try-*.log
           if-no-files-found: ignore
           retention-days: 7
@@ -1176,12 +1271,93 @@ jobs:
           path: ~/isolation-image
           key: ${{ steps.image.outputs.cache-primary-key }}
 
+  # The App sandbox's real service (ADR 0402), started as docker-compose.yml starts it: the calls the engine makes, hostile
+  # JavaScript inside an app, a program that makes system calls of its own against each layer outside it, and an outage
+  # under a server that stays up. As the runner's kernel has it, and as Linux 6.7 does: Landlock's version 4, the least
+  # it runs on. Then what apps may hold and compute, in containers of 1 GB, the least it works in, and of 2, the default:
+  # one app past each limit, all of them together until the container is full, and what takes five minutes to happen.
+  # Then builds of Versions: their stages attacked from inside, their memory, and its wait; and what an app's code gets of
+  # Node's modules, beside Node itself. And Listeners (ADR 0407): a busy one is left alone and a loop in one is ended.
+  app-sandbox:
+    name: App sandbox (${{ matrix.leg }})
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { leg: amd64, runner: ubuntu-latest }
+          - { leg: "amd64, as Linux 6.7", runner: ubuntu-latest, abi: 4 }
+          # Another launcher, another workerd and other system call numbers.
+          - { leg: arm64, runner: ubuntu-24.04-arm }
+          - { leg: "one app's limits, 1 GB", runner: ubuntu-latest, suite: limits 1g }
+          - { leg: "one app's limits, 2 GB", runner: ubuntu-latest, suite: limits 2g }
+          - { leg: "all apps together, 1 GB", runner: ubuntu-latest, suite: together 1g }
+          - { leg: "all apps together, 2 GB", runner: ubuntu-latest, suite: together 2g }
+          - { leg: "after five minutes", runner: ubuntu-latest, suite: lasting 2g }
+          - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
+          - { leg: "apps' files, 2 GB", runner: ubuntu-latest, suite: files 2g }
+          - { leg: "Listeners, 2 GB", runner: ubuntu-latest, suite: listeners 2g }
+          - { leg: "apps' sockets, 2 GB", runner: ubuntu-latest, suite: sockets 2g }
+          - { leg: "a workspace stopped, 2 GB", runner: ubuntu-latest, suite: standing 2g }
+          - { leg: "tests of a Version, 2 GB", runner: ubuntu-latest, suite: trying 2g }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: Run it, attack it, stop it
+        run: scripts/app-sandbox-test.sh ${{ matrix.suite || matrix.abi }}
+
+  # A Visit's Chrome shows a certificate by a setting Chrome doesn't document (ADR 0411 §9): tried in the oldest
+  # version it was made on, the one of the other tests and the newest by then. What Chrome
+  # changes later is chrome-certificates.yml's to find.
+  visit-certificates:
+    name: A certificate in Chrome (${{ matrix.chrome }})
+    needs: changes
+    if: needs.changes.outputs.certificates == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        chrome: ["156.0.8078.80", "158.0.8127.107", "162.0.8239.0"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: NSS tools
+        uses: ./.github/actions/apt-packages
+        with:
+          packages: libnss3-tools
+      - name: Show it, keep it from others, take it away
+        run: scripts/visit-certificates-test.sh "${{ matrix.chrome }}"
+
+  # Apps' databases (ADR 0404) on docker-compose.yml's PostgreSQL, which the unit tests' PGlite can't stand in for: hostile
+  # statements against another app's rows and the server's, as an ordinary user and as a superuser, the limits of time and
+  # size, the standing check with changes planted, a quiet app beside ten busy ones, poolers that keep no session, and the
+  # self-hosting guide's restores: on a new server, without the server's secret, and of a dump somebody changed.
+  app-database:
+    name: Apps' databases
+    needs: changes
+    if: needs.changes.outputs.app_database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: Run them, attack them, take them apart, restore them
+        run: scripts/app-database-test.sh
+
   # The image as self-hosters run it: the docker-compose.yml at the repository root with this
   # commit's image, a .env with only the three values it asks for, migrations on boot, the health
   # probe, the first sign-up (the installation's owner), an organization, a second sign-up refused
   # (sign-up is closed by default), the web app, the runner download and install.sh at /install,
-  # then an upgrade's steps on the same volumes, the usage report the image prints (`agentes telemetry`),
-  # and the backup profile: a dump and its restore, then continuous backups and restores to a point.
+  # then an upgrade's steps on the same volumes, the usage report the image prints (`agentes telemetry`), the App
+  # sandbox turned on, stopped and back, and the backup profile: a dump and its restore, then continuous backups and
+  # restores to a point.
   # amd64 only, nothing pushed.
   # It reads the layer cache the image build below writes on main, and writes none: that took as long as building the
   # layers again (4 to 5 minutes, 2026-12-22), and the image build waited for it. The web app inside compiles only what
@@ -1284,6 +1460,19 @@ jobs:
           curl -fs -b cookies.txt "$URL/api/app/me" | jq -e '.organizations | length == 1'
           docker compose run --rm -T agentes telemetry > report.json
           jq -e '.report == 1 and .install == "docker" and .host.container and .people.total == 1' report.json
+          # Workspace apps (ADR 0402): off as the file comes, then the image's App sandbox, down, and back.
+          apps() { curl -fs -b cookies.txt "$URL/api/app/workspace-apps" | jq -r .state; }
+          test "$(apps)" = off
+          printf 'COMPOSE_PROFILES=apps\nAPP_SANDBOX_URL=http://app-sandbox:3200\n' >> .env
+          docker compose up -d --wait
+          healthy
+          test "$(apps)" = on
+          docker compose stop app-sandbox
+          test "$(apps)" = unreachable
+          docker compose up -d --wait app-sandbox
+          test "$(apps)" = on
+          docker compose rm -sf app-sandbox
+          sed -i '/^COMPOSE_PROFILES=apps$/d; /^APP_SANDBOX_URL=/d' .env
       # The bucket is rclone serving a folder over the S3 API, on the compose network. Its access key
       # id has at least 3 characters: rclone serve s3 answers a shorter one with 403 InvalidAccessKeyId.
       - name: Back up and restore
@@ -1295,7 +1484,7 @@ jobs:
           name=$(docker compose run --rm -T backup list | awk '{print $NF}')
           docker compose run --rm -T backup fetch "$name" > ci.dump
           docker compose exec -T postgres createdb -U agentes restored
-          docker compose exec -T postgres pg_restore -U agentes -d restored --exit-on-error < ci.dump
+          docker compose exec -T postgres pg_restore -U agentes -d restored --no-owner --no-acl --exit-on-error < ci.dump
           docker compose exec -T postgres psql -U agentes -d restored -tAc 'select email from users' | grep -x owner@ci.invalid
       # Continuous backups as SELF_HOSTING.md turns them on, encrypted to a key made here: pitr refused while
       # archiving is off; then archiving on (a restart of Postgres), the service's first base backup read from
@@ -1393,8 +1582,8 @@ jobs:
     # Only this repository pushes to ghcr.io/agentes-chat: a fork's token can't, so a public fork's push to main
     # would fail here on every code change while its tests pass.
     if: >-
-      github.event_name == 'push' && needs.changes.outputs.image == 'true' &&
-      github.repository_owner == 'agentes-chat' &&
+      github.event_name == 'push' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') &&
+      github.repository_owner == 'agentes-chat' && needs.changes.outputs.image == 'true' &&
       (github.ref_type == 'tag' || !github.event.repository.private) &&
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     strategy:
@@ -1655,8 +1844,8 @@ jobs:
 
   # The one check main's rules require: red when any job failed or was cancelled. On a pull request a skipped job
   # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but main's and
-  # the tags' must pass. Two may be skipped there: the geometry, and the isolation test when `changes`
-  # found nothing of its own.
+  # the tags' must pass. Skipped there may be the geometry, and the isolation, App sandbox and apps'
+  # databases tests when `changes` found nothing of their own.
   done:
     name: CI result
     if: always()
@@ -1677,6 +1866,9 @@ jobs:
         secrets,
         secrets-history,
         isolation-root,
+        app-sandbox,
+        visit-certificates,
+        app-database,
         compose,
         build,
         publish,
@@ -1692,9 +1884,12 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r '.changes.outputs.isolation as $isolation | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | .changes.outputs.app_database as $app_database | .changes.outputs.certificates as $certificates | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
             select([.key, .value.result] != ["geometry", "skipped"]) |
             select([.key, .value.result] != ["geometry-stories", "skipped"]) |
-            select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
+            select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) |
+            select([.key, .value.result, $apps] != ["app-sandbox", "skipped", "false"]) |
+            select([.key, .value.result, $certificates] != ["visit-certificates", "skipped", "false"]) |
+            select([.key, .value.result, $app_database] != ["app-database", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi

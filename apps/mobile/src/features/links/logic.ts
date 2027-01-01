@@ -1,7 +1,25 @@
-import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
+import type {
+  AiStatus,
+  AppNotification,
+  NotificationKind,
+  NotificationSource,
+  RecentPlace,
+  WorkspaceAppHaltedOn,
+} from "@agenteschat/client";
+import { appGroupOf, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
-import { openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
+import {
+  appStateTarget,
+  isAppRequestNotice,
+  isAppStateNotice,
+  type OpenTarget,
+  openTarget,
+  ROUTINE_TROUBLE,
+  targetPath,
+} from "@agenteschat/client/lib/notifications";
+import { appRoute, haltedOnOf } from "@agenteschat/client/lib/workspace-app-address";
+import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { STILL_HERE_KIND } from "../calls/logic";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
@@ -16,6 +34,24 @@ export const IMPROVEMENTS_HREF = APP_PAGES.proposals.phone;
 
 export type AppHref =
   | `/chat/${string}`
+  | `/app-request/${string}`
+  | `/app-hand-off/${string}`
+  | `/app-watch/${string}`
+  | `/app-access/${string}`
+  | `/app-account/${string}`
+  | `/app-lend/${string}`
+  | `/app-file/${string}`
+  | `/app-files/${string}`
+  | `/app-record/${string}`
+  | `/lent-app/${string}`
+  | `/app-versions/${string}`
+  | `/app-tests/${string}`
+  | `/app-test-runs/${string}`
+  | `/app-notices/${string}`
+  | `/apps/${string}`
+  | `/app-manage/${string}`
+  | "/app-executions"
+  | `/app-executions?state=${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -159,6 +195,20 @@ export interface PushPayload {
   machineId?: unknown;
   phoneId?: unknown;
   requestId?: unknown;
+  appHandle?: unknown;
+  appRoute?: unknown;
+  workspaceAppId?: unknown;
+  /** One of its webhooks (ADR 0406 §8), by its name in the app. */
+  webhook?: unknown;
+  /** One of its schedules, by its name in the app. */
+  schedule?: unknown;
+  /** About the messages it hears or a place it lost (ADR 0406 §7, ADR 0409 §13). */
+  messages?: unknown;
+  own?: unknown;
+  /** The one execution of it that Halted (ADR 0405 §6). */
+  execution?: unknown;
+  /** The Version of it that didn't go live (ADR 0403 §6). */
+  version?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -187,6 +237,8 @@ const PUSH_IDS = [
   // A device's notifications (`device.*`): the phone, and the join or access request.
   "phoneId",
   "requestId",
+  "workspaceAppId",
+  "appHandle",
 ] as const;
 
 /** A push as the notification it names, from the ids it carried (checked), so it opens where its inbox row opens. */
@@ -197,10 +249,143 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
     // `phoneId` and `requestId` aren't in the shared type yet: device notifications carry them.
     if (isSafeId(v)) (source as Record<string, string>)[key] = v;
   }
+  // Where in the app: a path inside it and nothing else (ADR 0410 §1).
+  const route = appRoute(p.appRoute);
+  if (route) source.appRoute = route;
+  if (p.own === "true") source.own = true;
   const issue = Number(p.issueNumber);
   if (Number.isSafeInteger(issue) && issue > 0) source.issueNumber = issue;
-  return { kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind, source, actors: [], latest: {} };
+  return {
+    kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind,
+    source,
+    actors: [],
+    latest: {
+      ...(isSafeId(p.webhook) ? { webhook: p.webhook } : {}),
+      ...(isSafeId(p.schedule) ? { schedule: p.schedule } : {}),
+      ...(p.messages === "true" ? { messages: true } : {}),
+      ...(isSafeId(p.execution) ? { execution: p.execution } : {}),
+      ...(/^[1-9]\d{0,8}$/.test(String(p.version)) ? { statusTo: "not_live", version: Number(p.version) } : {}),
+    },
+  };
 }
+
+/** What a Workspace app asks to reach (ADR 0401); `skill`, one of the App skills that come with it. */
+export const appRequestHref = (id: string, skill?: string): AppHref =>
+  `/app-request/${encodeURIComponent(id)}${skill ? `?skill=${encodeURIComponent(skill)}` : ""}`;
+/** A page of an app's browser that waits for a person (ADR 0411 §10), and one of its browsers, view only. */
+export const appHandOffHref = (id: string): AppHref => `/app-hand-off/${encodeURIComponent(id)}`;
+export const appWatchHref = (app: string, execution: string, visit: string): AppHref =>
+  `/app-watch/${[app, execution, visit].map(encodeURIComponent).join("/")}`;
+/** An app's Versions, one of them, or a part of that one: what `live`, `told`, `packages` and `source` show, or a file. */
+export function appVersionHref(
+  app: string,
+  version?: number,
+  { part, file, against }: { part?: "live" | "told" | "packages" | "source"; file?: string; against?: number } = {},
+): AppHref {
+  const query = [
+    ...(part ? [`part=${part}`] : []),
+    ...(file ? [`file=${encodeURIComponent(file)}`] : []),
+    ...(against ? [`against=${against}`] : []),
+  ].join("&");
+  const at = version === undefined ? "" : `/${version}`;
+  return `/app-versions/${encodeURIComponent(app)}${at}${query ? `?${query}` : ""}`;
+}
+/** A Version's page opened as a test (ADR 0412 §9). `route`: where in the app, as it was written. */
+export const appTestHref = (app: string, version: number, route?: string | null): AppHref =>
+  `/app-tests/${encodeURIComponent(app)}/${version}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** An app with its own conversation over it (ADR 0412 §12), at a message or as it stands. */
+export const appTalkHref = (app: string, message?: string | null): AppHref =>
+  `/apps/${encodeURIComponent(app)}?talk=${message && isSafeId(message) ? message : "open"}`;
+/** What the tests of one Version did, or one of an app's Test runs (ADR 0412 §10). */
+export const appTestRunsHref = (app: string, version: number): AppHref =>
+  `/app-test-runs/${encodeURIComponent(app)}?version=${version}`;
+export const appTestRunHref = (app: string, run: string): AppHref =>
+  `/app-test-runs/${encodeURIComponent(app)}/${encodeURIComponent(run)}`;
+/** A page of a Workspace app: `app`, its handle or its id; `route`, as it was written (ADR 0410 §1). */
+export const appPageHref = (app: string, route?: string | null): AppHref =>
+  `/apps/${encodeURIComponent(app)}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** What a Workspace app has open for me, by its id. */
+export const appNoticesHref = (app: string): AppHref => `/app-notices/${encodeURIComponent(app)}`;
+/**
+ * Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. `tests`: its
+ * activity on what tests did.
+ */
+export const appManageHref = (app: string, tab?: AppTab, tests = false): AppHref =>
+  tab === "versions"
+    ? appVersionHref(app)
+    : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}${tests && tab === "activity" ? "?of=tests" : ""}` : ""}`;
+/** One of an app's webhooks (ADR 0406 §10). `app`: its handle or its id. */
+export const appWebhookHref = (app: string, webhook: string): AppHref =>
+  `${appManageHref(app)}/webhooks/${encodeURIComponent(webhook)}` as AppHref;
+/** One of an app's schedules (ADR 0406 §10). `app`: its handle or its id. */
+export const appScheduleHref = (app: string, schedule: string): AppHref =>
+  `${appManageHref(app)}/schedules/${encodeURIComponent(schedule)}` as AppHref;
+/** One of an app's Listeners, by its row's id (ADR 0407 §10). `app`: its handle or its id. */
+export const appListenerHref = (app: string, listener: string): AppHref =>
+  `${appManageHref(app)}/listeners/${encodeURIComponent(listener)}` as AppHref;
+/** Many accounts of one kind that an app keeps (ADR 0408 §8). `app`: its id. */
+export const appAccountKeysHref = (app: string, account: string): AppHref =>
+  `${appManageHref(app)}/accounts/${encodeURIComponent(account)}` as AppHref;
+/** The folders of an app's files right inside of another (ADR 0415 §11), for a zip of one of them. `app`: its id. */
+export const appFoldersHref = (app: string, inside?: string): AppHref =>
+  `${appManageHref(app)}/folders${inside ? `?in=${encodeURIComponent(inside)}` : ""}` as AppHref;
+/** An app's executions (ADR 0405 §11), those of a state or all that Halted on the same thing. `app`: its handle or its id. */
+export function appExecutionsHref(
+  app: string,
+  { state, on }: { state?: string; on?: WorkspaceAppHaltedOn } = {},
+): AppHref {
+  const query = Object.entries({ state, function: on?.function, why: on?.why, step: on?.step })
+    .flatMap(([key, value]) => (value ? [`${key}=${encodeURIComponent(value)}`] : []))
+    .join("&");
+  return `${appManageHref(app)}/executions${query ? `?${query}` : ""}` as AppHref;
+}
+/** One of them, or one of its Steps. */
+export const appExecutionHref = (app: string, execution: string, step?: string): AppHref =>
+  `${appManageHref(app)}/executions/${encodeURIComponent(execution)}${step ? `/${encodeURIComponent(step)}` : ""}` as AppHref;
+/** Where an address of the web's about an app opens here (`appStateTarget`). */
+function appTargetHref(target: OpenTarget): AppHref {
+  switch (target.to) {
+    case "/org/$orgId/app-manage/$app/webhooks/$webhook":
+      return appWebhookHref(target.params.app, target.params.webhook);
+    case "/org/$orgId/app-manage/$app/schedules/$schedule":
+      return appScheduleHref(target.params.app, target.params.schedule);
+    case "/org/$orgId/app-manage/$app/executions/$execution":
+      return appExecutionHref(target.params.app, target.params.execution);
+    case "/org/$orgId/app-manage/$app/executions":
+      return appExecutionsHref(target.params.app, { on: haltedOnOf(target.search) ?? undefined });
+    case "/org/$orgId/app-manage/$app":
+      return appManageHref(target.params.app, target.search?.tab);
+    case "/org/$orgId/app-versions/$app/$version":
+      return appVersionHref(target.params.app, target.params.version);
+    case "/org/$orgId/app-versions/$app":
+      return appVersionHref(target.params.app);
+    default:
+      return "/connectors";
+  }
+}
+/** Who may use a Workspace app, by its id. */
+export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
+const namesOf = (names: string[]) => names.map(encodeURIComponent).join(",");
+/**
+ * One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. `away`: once a
+ * person chose how their own are lent, which of these also when they are away.
+ */
+export const appAccountHref = (app: string, account: string, then: string[] = [], away?: string[]): AppHref =>
+  `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${namesOf(then)}` : ""}${away ? `&away=${namesOf(away)}` : ""}`;
+/** One of many of a kind, by the app's name for it (ADR 0408 §7). */
+export const appAccountOfHref = (app: string, account: string, of: string): AppHref =>
+  `${appAccountHref(app, account)}&of=${encodeURIComponent(of)}` as AppHref;
+/** What an app asks of the person's own (ADR 0409 §8), over its page: all of it, or one account. */
+export const appLendHref = (app: string, account?: string): AppHref =>
+  `/app-lend/${encodeURIComponent(app)}${account === undefined ? "" : `?account=${encodeURIComponent(account)}`}`;
+/** What an app holds of the person's, in their own settings: by its handle or its id. */
+export const lentAppHref = (app: string): AppHref => `/lent-app/${encodeURIComponent(app)}`;
+/** My own accounts of one kind that an app uses (ADR 0408 §7). `app`: its id. */
+export const ownAccountKeysHref = (app: string, account: string): AppHref =>
+  `/lent-app/${encodeURIComponent(app)}/${encodeURIComponent(account)}`;
+/** The same, with the sign-in at its service that came back to the app after it was closed. */
+export const appAccountBackHref = (app: string, account: string, signedIn: string): AppHref =>
+  `${appAccountHref(app, account)}&signedIn=${encodeURIComponent(signedIn)}` as AppHref;
 
 /**
  * Where "your workspace's computer is ready" opens (its push, its row in Atividade): Connect an AI, saying the
@@ -367,6 +552,24 @@ export function notificationHref(
     return isServerUrl(s.connector)
       ? `/connectors/address?url=${encodeURIComponent(s.connector)}`
       : `/connectors/service/${encodeURIComponent(s.connector)}`;
+  // What a Workspace app asks to reach (ADR 0401), and how it was answered.
+  if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
+  // A page of an app's browser that waits for a person.
+  if (n.kind === "workspace_app_hand_off") return isSafeId(s.handoffId) ? appHandOffHref(s.handoffId) : null;
+  // What an app tells people itself (ADR 0409 §11): the page it names. Several of one app's open to their list, and so
+  // does one of an app that isn't open to me: its words are all there is.
+  if (isAppNotice(n)) {
+    if (s.appHandle && !appGroupOf(n)) return appPageHref(s.appHandle, s.appRoute);
+    return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
+  }
+  // An account of the reader's own (ADR 0409 §8): they alone lend it, in their settings.
+  if (n.kind === "workspace_app_account" && s.own && isSafeId(s.workspaceAppId)) return lentAppHref(s.workspaceAppId);
+  // Another one the app asks for: on the card before its page, or on the page it signs in to by itself on.
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle, s.appRoute);
+  // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
+  // About one of its webhooks or schedules, or executions that Halted: those.
+  if (isAppStateNotice(n.kind))
+    return appTargetHref(appStateTarget(isSafeId(s.workspaceAppId) ? s.workspaceAppId : undefined, n.latest, n.kind));
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";
@@ -426,6 +629,8 @@ export function notificationHref(
     return `/mission/${s.missionId}`;
   // A message in a live file's conversation (ADR 0199): the file, which opens its conversation at that message.
   if (isSafeId(s.artifactId)) return fileHref(s.artifactId, isSafeId(s.messageId) ? s.messageId : null);
+  // One in an app's own conversation (ADR 0412 §12): the app, with it at that message.
+  if (s.workspaceAppId && s.appHandle && isSafeId(s.messageId)) return appTalkHref(s.appHandle, s.messageId);
   // A reply in a task's conversation (ADR 0145): the task, which opens its conversation at that message.
   if (s.issueNumber != null && Number.isSafeInteger(s.issueNumber))
     return isSafeId(s.messageId) ? `/issues/${s.issueNumber}?m=${s.messageId}` : `/issues/${s.issueNumber}`;

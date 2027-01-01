@@ -17,6 +17,8 @@ import {
   setOrgLogo,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import { APP_DATABASE_REASONS, APP_DATABASE_UNBOUNDED, APP_DATABASE_WHY } from "../app-database";
+import { APP_SANDBOX_STATES } from "../app-sandbox";
 import { apiError, errorResponse } from "../http/errors";
 import { body, iso, json, OrgParams } from "../routes/app/context";
 import { AccentColor } from "../routes/app/schemas";
@@ -59,6 +61,50 @@ const BotCheck = z
   })
   .openapi("OperatorBotCheck");
 
+const AppSandboxHealth = z
+  .object({
+    state: z.enum(APP_SANDBOX_STATES).nullable().openapi({
+      description:
+        "`off`: no `APP_SANDBOX_URL`, so there are no Workspace apps. `unsupported`: it answers and runs no apps, because its Linux is older than 6.7 or has no Landlock. `unreachable`: it doesn't answer, and apps' calls fail until it does. Null: not asked yet.",
+    }),
+    at: z.string().nullable().openapi({ description: "When this process last asked it: every half minute." }),
+    kernel: z.string().nullable(),
+    landlockAbi: z.number().int().nullable().openapi({
+      description: "The version of Landlock its kernel has, 0 where there is none.",
+    }),
+    sockets: z.enum(["landlock", "key", "none"]).nullable().openapi({
+      description:
+        "What keeps apps off each other's sockets: `landlock` (Linux 7.1 and later), a `key` for each app (6.7 to 7.0), or `none`, and then it runs no apps.",
+    }),
+    runtime: z.string().nullable().openapi({ description: "The version of workerd it runs apps in." }),
+    processes: z.number().int().nullable().openapi({ description: "How many apps' processes it holds." }),
+    vanished: z.number().int().nullable().openapi({
+      description:
+        "How many apps' processes ended with nobody ending them since it started: a fault of the platform's, not of the apps'.",
+    }),
+  })
+  .openapi("OperatorAppSandbox");
+
+function appSandboxHealth(watch: OperatorDeps["appSandbox"]): z.infer<typeof AppSandboxHealth> {
+  const nothing = { kernel: null, landlockAbi: null, sockets: null, runtime: null, processes: null, vanished: null };
+  if (!watch) return { state: "off", at: null, ...nothing };
+  const latest = watch.latest();
+  // Which apps were killed is the server's to act on, and no fact of the instance's health.
+  const { killed: _, ...status } = { killed: null, state: null, ...latest?.status };
+  return { ...nothing, ...status, at: latest?.at.toISOString() ?? null };
+}
+
+const AppDatabaseHealth = z
+  .object({
+    state: z.enum(["off", "starting", "on"]).openapi({
+      description:
+        "`off`: apps are off, for `reason`, or for no App sandbox where that is null. `starting`: not ready.",
+    }),
+    reason: z.enum(APP_DATABASE_REASONS).nullable().openapi({ description: APP_DATABASE_WHY }),
+    unbounded: z.boolean().openapi({ description: APP_DATABASE_UNBOUNDED }),
+  })
+  .openapi("OperatorAppDatabase");
+
 const Health = z
   .object({
     ok: z.literal(true),
@@ -71,6 +117,13 @@ const Health = z
         description:
           "How late this process ran what was due over its last minute, from the runtime's own sampling (also logged as `event loop lag`). Null: no minute ended yet.",
       }),
+    appSandbox: AppSandboxHealth.openapi({
+      description: "The service that runs Workspace apps' code (ADR 0402), as this process last read it.",
+    }),
+    appDatabase: AppDatabaseHealth.openapi({
+      description:
+        "Whether this server's database can keep Workspace apps' data (ADR 0404), as this process last read it.",
+    }),
   })
   .openapi("OperatorHealth");
 
@@ -254,6 +307,10 @@ const Org = z
       agents: z.number().int().openapi({ description: "Not archived." }),
       channels: z.number().int().openapi({ description: "Channels, not archived; no direct messages." }),
       machines: z.number().int().openapi({ description: "Connected computers." }),
+      signInClients: z.number().int().openapi({
+        description:
+          "What outside services know it by when someone signs in there for one of its Workspace apps (ADR 0408).",
+      }),
       invitations: z.number().int().openapi({ description: "Pending: neither accepted nor expired." }),
     }),
     limits: LimitsState,
@@ -384,7 +441,7 @@ const JevCheck = z
 
 export function registerOperatorOrgs(
   api: OpenAPIHono,
-  { db, version, humanCheck, eventLoopLag, pubsub, blobs, jev }: OperatorDeps,
+  { db, version, humanCheck, eventLoopLag, appSandbox, appDatabases, pubsub, blobs, jev }: OperatorDeps,
 ) {
   const started = new Date();
   api.openapi(
@@ -409,6 +466,8 @@ export function registerOperatorOrgs(
           version,
           botCheck: { ...check, since: check.since.toISOString() },
           eventLoopLag: eventLoopLag?.() ?? null,
+          appSandbox: appSandboxHealth(appSandbox),
+          appDatabase: { state: "off" as const, reason: null, unbounded: false, ...appDatabases?.status() },
         },
         200,
       );

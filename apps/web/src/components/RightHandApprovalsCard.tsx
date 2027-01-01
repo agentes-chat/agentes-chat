@@ -1,9 +1,9 @@
 import type { Agent, Approval, Message } from "@agenteschat/client";
 import { CardVia, useApproval, useApprovals, useDecideApprovals, useMembers } from "@agenteschat/client";
-import type { ApprovalsCard } from "@agenteschat/client/lib/action-cards";
 import { digestCounts, digestGroups, digestRows } from "@agenteschat/client/lib/approval-card";
 import { approvalDetail } from "@agenteschat/client/lib/approval-review";
 import { approvalTitle, digestLine } from "@agenteschat/client/lib/approval-words";
+import type { ApprovalsCard } from "@agenteschat/client/lib/approvals-card";
 import { Button, HintLine } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

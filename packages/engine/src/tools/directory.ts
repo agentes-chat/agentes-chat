@@ -5,6 +5,8 @@ import { oneLine } from "../mail/text";
 import { place } from "../places";
 import { findPlugins } from "../plugins/context";
 import { PASS_TOOL } from "../reply-policy";
+import { appSkillLines, appsAmong, MADE_CONNECTOR } from "../workspace-apps/told";
+import { ANSWER_TOOL } from "./assigned-policy";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
 
@@ -73,7 +75,13 @@ export interface BlockedTool {
  * Read when `find_tools` runs. `ask`: the tool that asks a person for a permission, when this run may call it.
  * `connectors`: the connectors the agent could get, named when a search asks for one.
  */
-export type BlockedTools = () => Promise<{ tools: BlockedTool[]; ask: string | null; connectors?: MissingConnector[] }>;
+export type BlockedTools = () => Promise<{
+  tools: BlockedTool[];
+  ask: string | null;
+  connectors?: MissingConnector[];
+  /** Who can make a connector for a service that has none, to an agent that can't. */
+  makers?: string;
+}>;
 
 const sizeOf = (t: ToolDefinition) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
 
@@ -382,8 +390,14 @@ export function presentTools(
 
 // ── Tools on demand (ADR 0043) ───────────────────────────────────────────────
 
-/** A tool's group: its scope's prefix (`drive:write` → `drive`), each custom connector on its own; "" = conversation. */
-export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"> & { name?: string }) {
+/**
+ * A tool's group: its scope's prefix (`drive:write` → `drive`), each custom connector and each Workspace app on its own;
+ * "" = conversation.
+ */
+export function toolGroupKey(
+  tool: Pick<ToolDefinition, "scope" | "connectionId" | "workspaceApp"> & { name?: string },
+) {
+  if (tool.workspaceApp) return `app:${tool.connectionId}`;
   if (tool.name && isRare(tool.name, tool.scope)) return RARE_GROUP;
   if (tool.name && DASHBOARD_TOOLS.has(tool.name) && !tool.connectionId) return DASHBOARD_GROUP;
   if (tool.name && LIVE_FILE_TOOLS.has(tool.name) && !tool.connectionId) return LIVE_FILES_GROUP;
@@ -398,8 +412,11 @@ export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"
  * prompt carries the visible index, so browsing more titles loads on demand.
  */
 export const CORE_GROUPS: ReadonlySet<string> = new Set(["", "context", "memory", "skills"]);
-/** `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address. */
-const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki", "vault_list"]);
+/**
+ * `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address.
+ * `load_skill` by name for the agent that has it for the Building guide alone, under the permission to build apps.
+ */
+const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki", "vault_list", "load_skill"]);
 
 /**
  * Tools of the core groups that few runs use (token-trim B3): a group of their own, loaded on demand like any other.
@@ -495,15 +512,20 @@ export const LIVE_FILE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 export const LIVE_FILES_GROUP = "files";
 
-export const isCore = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
+export const isCore = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "workspaceApp">) =>
   !isRare(tool.name, tool.scope) && (CORE_GROUPS.has(toolGroupKey(tool)) || CORE_TOOLS.has(tool.name));
 
 /**
  * A core tool whose definition is the same in every run of the agent (`ToolSpec.stable`, the cached start of the
- * tool list): not the on-demand pair (it names what isn't loaded) nor `pass` (only a run nobody called gets it).
+ * tool list): not the on-demand pair (it names what isn't loaded), nor `pass` (only a run nobody called gets it), nor
+ * `hand_in_answer` (each piece of work an app gives has its own).
  */
-export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
-  isCore(tool) && tool.name !== ON_DEMAND_FIND && tool.name !== ON_DEMAND_USE && tool.name !== PASS_TOOL;
+export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "workspaceApp">) =>
+  isCore(tool) &&
+  tool.name !== ANSWER_TOOL &&
+  tool.name !== ON_DEMAND_FIND &&
+  tool.name !== ON_DEMAND_USE &&
+  tool.name !== PASS_TOOL;
 
 /** How a group is named for the model and the judge ("Browser", "GitHub", a connector's label). */
 const GROUP_LABELS: Record<string, string> = {
@@ -523,10 +545,20 @@ const GROUP_LABELS: Record<string, string> = {
   setup:
     "Workspace setup (connect an AI, an app or an MCP server, invite people, create channels, propose agents, archive or delete agents; the right hand: approvals, people, any screen)",
   vault: "Vault (saving contact details, changing a saved username or description)",
+  apps: "Building Workspace apps (small apps of the workspace's own, written for the person who asks)",
   github: "GitHub",
   sentry: "Sentry",
   linear: "Linear",
 };
+
+/** The Workspace apps whose tools a run has in hand, as they are or behind the app's own pair. */
+export const loadedApps = (shown: readonly ToolDefinition[]) =>
+  appsAmong(
+    shown.flatMap((t) => {
+      const role = roles.get(t);
+      return role ? (role.prefix ? role.tools : []) : [t];
+    }),
+  );
 
 export interface ToolGroup {
   key: string;
@@ -829,15 +861,19 @@ export const HOW_TO_GET: Record<MissingConnector["state"], (label: string) => st
     `Connected in this workspace but needs reconnecting: an admin reconnects it on its row in ${place("connectors")}.`,
 };
 
-/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
-function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
+/** Whether the words name what goes by one of these names: every word of it is among them. */
+export function namesOne(query: string, names: readonly string[]): boolean {
   const terms = new Set(words(query).map(stem));
-  const isNamed = (name: string) => {
+  return names.some((name) => {
     const named = words(name).map(stem);
     return named.length > 0 && named.every((w) => terms.has(w));
-  };
+  });
+}
+
+/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
+function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
   const lines = connectors
-    .filter((c) => c.names.some(isNamed))
+    .filter((c) => namesOne(query, c.names))
     .map((c) => `- ${c.label}: ${c.description} ${HOW_TO_GET[c.state](c.label)}`);
   if (lines.length === 0) return "";
   return `Connectors you don't have yet. If the person wants one, offer it with offer_connect_app (a card that opens the app's own connect dialog) or say how to get it, never that it doesn't exist.\n${lines.join("\n")}`;
@@ -874,12 +910,23 @@ function findTools(
   const toGet = connectorsToGet(query, blocked.connectors);
   // No dedicated tool, or only weak matches (the best one has under half the query's words): the general means.
   const weak = !matches[0] || coverage(matches[0], prefix, query) < 0.5;
+  // Where something connects the service already, none is made for it: a server connected by its address too.
+  const connected =
+    toGet ||
+    plugins ||
+    notAllowed.some(({ tool }) => Boolean(tool.connectionId) && coverage(tool, prefix, query) >= 0.5);
+  const ways = connected ? means.filter((m) => m !== makesConnector()) : means;
   const general =
-    weak && means.length > 0
-      ? `General means you have for "${query}", whatever the words:\n${means.map((m) => `- ${m}`).join("\n")}`
+    weak && ways.length > 0
+      ? `General means you have for "${query}", whatever the words:\n${ways.map((m) => `- ${m}`).join("\n")}`
       : "";
+  const makers = weak && !connected ? (blocked.makers ?? "") : "";
+  const elsewhere = [general, toGet, makers].filter(Boolean);
   if (matches.length === 0 && notAllowed.length === 0 && !plugins) {
-    return `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).${general ? `\n\n${general}` : ""}${toGet ? `\n\n${toGet}` : ""}`;
+    return [
+      `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).`,
+      ...elsewhere,
+    ].join("\n\n");
   }
   const listed = new Set(loaded);
   const lead = matches.findIndex((t) => !listed.has(t));
@@ -915,6 +962,14 @@ function findTools(
       `${label} tools for "${query}" (run one with ${useName}: {"tool": "<its name>", "arguments": {…}}):\n${lines.join("\n")}`,
     );
   }
+  // Those whose tools the run has loaded are listed in its prompt.
+  const appSkills = appsAmong(more.filter((t) => !listed.has(t))).flatMap((app) => {
+    const lines = appSkillLines(app).map((s) => `- ${s.name}: ${s.description}`);
+    return lines.length > 0
+      ? [`Skills of ${app.name}, on how to work with it (load one with load_skill):`, ...lines]
+      : [];
+  });
+  if (!prefix && appSkills.length > 0) parts.push(appSkills.join("\n"));
   if (cut)
     parts.push("An input that ends in … is cut: search for that tool's name to see all of it before you call it.");
   // What it does in one sentence, never its input: nothing here is a way to call it.
@@ -942,9 +997,7 @@ function findTools(
       `Beyond your access to their connector; only an admin can change it, on your page in ${place("agent_access")}:\n${beyond.join("\n")}`,
     );
   }
-  if (general) parts.push(general);
-  if (toGet) parts.push(toGet);
-  return parts.join("\n\n");
+  return [...parts, ...elsewhere].join("\n\n");
 }
 
 /** How many of the query's words a tool's text has, as a share (0 to 1). */
@@ -1002,6 +1055,10 @@ export function handOverStep(names?: ReadonlySet<string>): string {
 /** `handOverStep` with every request: the prompt's rule, read beside the run's own tool list. */
 export const HAND_OVER_STEP = handOverStep();
 
+/** What an agent that builds apps can do for a service nothing connects yet (ADR 0401 §1). */
+const makesConnector = () =>
+  `a connector you make (\`create_app\`), once the person says yes: ${MADE_CONNECTOR}, for a service that has an API and that no app of the store and no MCP server connects`;
+
 /** The run's general means; `personal`: a personal workspace's words (ADR 0159), its other agents not "teammates". */
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {
   const out: string[] = [];
@@ -1026,6 +1083,7 @@ export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], 
   if (names.has("find_tools")) out.push("the tool directory (`find_tools`): tools for apps and services");
   if (names.has("search_context"))
     out.push("the workspace (`search_context`): memory, past messages and steps, who holds which login");
+  if (names.has("create_app")) out.push(makesConnector());
   const handOver = HAND_OVER_TOOLS.filter((t) => names.has(t));
   if (handOver.length > 0)
     out.push(

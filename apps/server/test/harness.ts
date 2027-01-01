@@ -1,5 +1,6 @@
 import {
   type Adapters,
+  type AppSandbox,
   checkGiphyKey,
   createFakeEmailSender,
   createFakeGifs,
@@ -30,6 +31,8 @@ import { eq, isNotNull, like, rowsOf, schema, sql, tracingLogger } from "@agente
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
   CHANNEL_JOINED_JOB,
+  createAppFileRefs,
+  createAppWatchers,
   createFakeJudge,
   createFakeScheduleReader,
   createGifKey,
@@ -41,6 +44,7 @@ import {
   type IntentWriter,
   type McpConnect,
   type ResolveHost,
+  standingSandbox,
   type ToolSource,
   type WikiGitSyncDeps,
 } from "@agenteschat/engine";
@@ -56,6 +60,7 @@ import { createMachineSockets } from "../src/realtime/machines";
 import { createStreamSockets } from "../src/realtime/streams";
 import { createRealtime, type SocketData } from "../src/realtime/ws";
 import type { AppDeps } from "../src/routes/app/context";
+import type { AppExtras } from "../src/routes/app/extras";
 import { serverCallsOf } from "../src/server-calls";
 
 export const ORIGIN = "http://localhost:3000";
@@ -112,6 +117,12 @@ export async function createTestServer(
     appleRevoke?: AppleTokenRevoker;
     /** Fake GitHub for the desktop app's releases. */
     desktopFetch?: typeof fetch;
+    /** Where Workspace apps' code runs (`createFakeAppSandbox`); absent: apps are off. */
+    appSandbox?: AppSandbox | null;
+    /** Where they keep their data; absent: nothing is said of it. */
+    appDatabases?: AppExtras["appDatabases"];
+    /** What signs in at a service for one of their accounts; absent: the engine's own. */
+    appSignInWire?: AppExtras["appSignInWire"];
     /** Fake mail adapters (Composio, IMAP); absent = no email connectors. */
     mail?: MailAdapters;
     /** Fake database driver (ADR 0039); absent = no database connector. */
@@ -171,7 +182,7 @@ export async function createTestServer(
     platformCredentials?: PlatformCredentials;
   } = {},
 ) {
-  const { db, close } = await createTestDatabase();
+  const { db, close, pglite } = await createTestDatabase();
   if (!options.unconfirmedSignUps) for (const statement of CONFIRMED_SIGN_UPS) await db.execute(sql.raw(statement));
   const config = testConfig({
     PUBLIC_URL: ORIGIN,
@@ -232,6 +243,7 @@ export async function createTestServer(
   };
   const provider = createFakeProvider(options.reply);
   const embeddings = createFakeEmbeddings();
+  const appSandbox = options.appSandbox ? standingSandbox(db, options.appSandbox) : null;
   const engine = buildEngine({
     db,
     config,
@@ -253,6 +265,8 @@ export async function createTestServer(
     emailArt: options.emailArt,
     jevFetch: options.jevFetch,
     routerQuietMs: 0,
+    appSandbox,
+    appDatabases: options.appDatabases,
     serverCalls: serverCalls?.calls,
   });
   // As at boot: the saved Jev and GIPHY keys and GitHub App are read before anything serves.
@@ -270,6 +284,10 @@ export async function createTestServer(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  const appFileRefs = appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
+  const appWatchers = appSandbox
+    ? createAppWatchers({ db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
+    : null;
   const services: AppDeps = {
     db,
     auth,
@@ -288,6 +306,20 @@ export async function createTestServer(
       sandbox: engine.sandbox,
       gitProxy: engine.gitProxy,
       desktopFetch: options.desktopFetch,
+      appSandbox,
+      appDatabases: options.appDatabases,
+      appWatchers,
+      appFileRefs,
+      appExecutions: engine.appExecutions,
+      appWebhooks: engine.appWebhooks,
+      appSchedules: engine.appSchedules,
+      appMessages: engine.appMessages,
+      appAccountChanges: engine.appAccountChanges,
+      appHandOffs: engine.appHandOffs,
+      appListeners: engine.appListeners,
+      appOutbound: engine.appOutbound,
+      appAccounts: engine.appAccounts,
+      appSignInWire: options.appSignInWire ?? engine.appSignInWire,
       browserLive: engine.browserLive,
       // Read at each call, so a test can spy on it.
       warmWhileTyping: (where) => engine.warmWhileTyping(where),
@@ -340,6 +372,7 @@ export async function createTestServer(
     ...adapters,
     machines: createMachineSockets(engine.machineHub),
     browserLive: engine.browserLive,
+    appWatchers,
     streams: createStreamSockets({ db, auth, config, broker: engine.streams }),
     live,
     overloaded: options.overloaded,
@@ -349,11 +382,13 @@ export async function createTestServer(
   });
   return {
     db,
+    pglite,
     close: async () => {
       callLinks?.stop();
       await engine.machineHub.stop();
       engine.streams.stop();
       live.stop();
+      appWatchers?.close();
       await engine.live.stop();
       await close();
     },

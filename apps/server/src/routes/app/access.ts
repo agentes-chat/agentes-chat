@@ -1,10 +1,13 @@
 import {
   accessMatrix,
+  appsForAgents,
+  areAppsOn,
   getAgentAccess,
   getAgentMergeRepositories,
   getAgentRepositories,
   isRightHandId,
   MAX_AGENT_REPOSITORIES,
+  publishListChanged,
   publishMachineAgentsChanged,
   setAgentAccess,
   setAgentMergeRepositories,
@@ -34,7 +37,7 @@ const Tool = z.object({
   state: State,
 });
 const Scope = z.object({ scope: z.string(), label: z.string(), state: State, tools: z.array(Tool) });
-const Connector = z.object({
+const AccessConnector = z.object({
   connectionId: z.uuid(),
   connector: z.string(),
   label: z.string(),
@@ -47,7 +50,11 @@ const Connector = z.object({
   }),
 });
 const AccessTree = z
-  .object({ all: z.boolean(), builtins: z.array(Scope), connectors: z.array(Connector) })
+  .object({
+    all: z.boolean(),
+    builtins: z.array(Scope),
+    connectors: z.array(AccessConnector),
+  })
   .openapi("AgentAccess");
 const ToolRef = z.object({ connectionId: z.uuid().nullable(), name: z.string().max(64) });
 
@@ -81,6 +88,21 @@ export function accessRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-app-offers",
+      tags,
+      security,
+      summary: "The Workspace apps an agent can be given tools of",
+      description:
+        "Each as an agent's access lists it, with nothing given yet: what a person chooses from while they make an agent. Empty for whoever manages neither agents nor apps.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ connectors: z.array(AccessConnector) })), ...errors },
+    }),
+    async (c) => c.json({ connectors: await appsForAgents(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+  );
+
+  app.openapi(
+    createRoute({
       method: "put",
       path: "/organizations/{orgId}/agents/{agentId}/access",
       tags,
@@ -109,6 +131,8 @@ export function accessRoutes(deps: AppDeps) {
       });
       // The right hand's shared seat goes with its last computer grant: the workspace's computer hears it now.
       if (await isRightHandId(db, orgId, agentId)) await publishMachineAgentsChanged(deps.adapters.pubsub, orgId);
+      // Whom each person may ask for a Workspace app.
+      if (areAppsOn()) await publishListChanged(deps.adapters.pubsub, orgId, "workspace_apps");
       return c.json(tree, 200);
     },
   );
@@ -140,7 +164,7 @@ export function accessRoutes(deps: AppDeps) {
               z.object({
                 agentId: z.uuid(),
                 all: z.boolean(),
-                connection: Connector.nullable().openapi({ description: "Null: its access no longer lists it." }),
+                connection: AccessConnector.nullable().openapi({ description: "Null: its access no longer lists it." }),
               }),
             ),
             failed: z.array(z.object({ agentId: z.uuid(), code: z.string(), message: z.string() })),

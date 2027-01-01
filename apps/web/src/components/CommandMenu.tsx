@@ -7,6 +7,7 @@ import {
   useRecents,
   useSidebarItems,
   useWikiTree,
+  useWorkspaceApps,
 } from "@agenteschat/client";
 import { AGENT_SECTIONS, AGENT_TABS, agentSectionKey } from "@agenteschat/client/lib/agent-edit";
 import { groupOf } from "@agenteschat/client/lib/agent-groups";
@@ -27,8 +28,9 @@ import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { recentFace, recentName, recentTarget, recentWhere } from "@agenteschat/client/lib/recents";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { offersCode } from "@agenteschat/client/lib/sidebar-items";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { Avatar, CommandPalette, Icon, type PaletteItem } from "@agenteschat/ui";
+import { AppMark, Avatar, CommandPalette, Icon, type PaletteItem } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -111,6 +113,7 @@ function CommandMenuOpen({
   const theme = useTheme();
   const wiki = useWikiTree(org.id, true);
   const recents = useRecents(org.id, true);
+  const apps = useWorkspaceApps(org.id).data;
   const help = useHelpItems();
 
   const goTo = t("palette.goTo");
@@ -174,6 +177,19 @@ function CommandMenuOpen({
         onSelect: () => void navigate({ to: "/org/$orgId/dm/person/$userId", params: { orgId, userId: m.userId } }),
       });
     }
+    // Every Workspace app I can use, one hidden from my sidebar too (ADR 0401 §8).
+    for (const app of apps?.apps ?? []) {
+      list.push({
+        key: `wa:${app.id}`,
+        group: goTo,
+        label: app.name,
+        sub: t("workspaceApps.one"),
+        keywords: app.handle,
+        mark: <AppMark color={workspaceAppColor(app.id)} name={app.name} size={24} />,
+        onSelect: () =>
+          void navigate({ to: "/org/$orgId/apps/$app/$", params: { orgId, app: app.handle, _splat: "" } }),
+      });
+    }
     const pages = [
       { key: "home", to: "/org/$orgId/home", icon: "home", label: t("shell.home") },
       { key: "dashboards", to: "/org/$orgId/dashboards", icon: "chart", label: t("dashboards.title") },
@@ -188,6 +204,7 @@ function CommandMenuOpen({
       { key: "wiki", to: "/org/$orgId/wiki", icon: "book", label: t("shell.wiki") },
       { key: "drive", to: "/org/$orgId/drive", icon: "drive", label: t("shell.drive") },
       { key: "team", to: "/org/$orgId/team", icon: "agent", label: t("shell.team") },
+      { key: "apps", to: "/org/$orgId/apps", icon: "grid", label: t("settings.workspaceApps.title") },
       // Skills is a page of its own (ADR 0020, amendment of 2026-11-25), no longer a settings section to find here.
       { key: "skills", to: "/org/$orgId/skills", icon: "bolt", label: t("shell.skills") },
       { key: "members", to: "/org/$orgId/members", icon: "members", label: t("settings.section.membersPersonal") },
@@ -195,6 +212,7 @@ function CommandMenuOpen({
     ] as const;
     for (const p of pages) {
       if (p.key === "code" && !code) continue;
+      if (p.key === "apps" && !apps?.apps.length && !apps?.ask) continue;
       list.push({
         key: `g:${p.key}`,
         group: goTo,
@@ -229,7 +247,7 @@ function CommandMenuOpen({
     // Before the agents' options: a section's name an agent's tab shares ("Aplicativos") finds the section first.
     const settingsGroup = t("palette.settingsGroup");
     for (const s of SETTINGS_SECTIONS) {
-      if (!s.allowed(org, server) || (s.id === "links" && !links)) continue;
+      if (!s.allowed(org, server) || (s.id === "links" && !links) || (s.id === "lent" && !apps?.on)) continue;
       // Every section, by the name its settings list shows (a personal workspace's About you, ADR 0159), found by its
       // usual name too, and by what it holds ("time zone", "key").
       const label = t(settingsSectionNameKey(org, s.id));
@@ -423,6 +441,7 @@ function CommandMenuOpen({
     channels.data,
     sectors,
     recents.data,
+    apps,
     dir.authorName,
     wiki.data,
     dir.agents,

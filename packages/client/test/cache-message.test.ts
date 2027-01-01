@@ -3,6 +3,7 @@ import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { ApiError } from "../src/api/http";
 import type { ApiClient, Approval, Message, ThreadInfo, ThreadPage, WaitingList, WorkView } from "../src/index";
 import {
+  cacheChangedMessage,
   cacheContinued,
   cachedThreadInfo,
   cacheMessage,
@@ -10,6 +11,7 @@ import {
   cacheReceipts,
   catchUpChannel,
   changeMessage,
+  dropMessage,
   keys,
   loadThreadRange,
   MESSAGES_PAGE,
@@ -34,6 +36,34 @@ const msg = (over: Partial<Message>): Message => ({
   meta: {},
   createdAt: "2026-10-16T04:24:00.000Z",
   ...over,
+});
+
+test("a post changed in place changes where it is loaded, and one of long ago joins no list", () => {
+  const qc = new QueryClient();
+  const [main, thread] = [keys.messages("org", "c1"), keys.thread("org", "c1", "post")];
+  const [post, later] = [msg({ id: "post" }), msg({ id: "later" })];
+  qc.setQueryData(main, [post, later]);
+  qc.setQueryData(thread, [post]);
+  const changed = (message: Message) => ({
+    ...{ type: "message.created" as const, channelId: "c1", messageId: message.id, message, changed: true as const },
+  });
+  cacheChangedMessage(qc, "org", changed({ ...post, body: "edited" }));
+  expect(qc.getQueryData<Message[]>(main)?.map(({ body }) => body)).toEqual(["edited", "muito bom"]);
+  expect(qc.getQueryData<Message[]>(thread)?.[0]?.body).toBe("edited");
+  cacheChangedMessage(qc, "org", changed(msg({ id: "old", createdAt: "2026-01-01T00:00:00.000Z" })));
+  expect(qc.getQueryData<Message[]>(main)).toHaveLength(2);
+  qc.clear();
+});
+
+test("a post that was taken back leaves its channel's lists and no other's", () => {
+  const qc = new QueryClient();
+  const [main, other] = [keys.messages("org", "c1"), keys.messages("org", "c2")];
+  qc.setQueryData(main, [msg({ id: "post" }), msg({ id: "later" })]);
+  qc.setQueryData(other, [msg({ id: "post" })]);
+  dropMessage(qc, "org", { type: "message.deleted", channelId: "c1", messageId: "post", threadId: null });
+  expect(qc.getQueryData<Message[]>(main)?.map(({ id }) => id)).toEqual(["later"]);
+  expect(qc.getQueryData<Message[]>(other)).toHaveLength(1);
+  qc.clear();
 });
 
 const replyTo = (messageId: string, excerpt: string) => ({

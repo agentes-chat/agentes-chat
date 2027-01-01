@@ -279,12 +279,16 @@ test("health, with the bot check: off without its keys, else its state, since wh
     version: string;
     botCheck: Record<string, unknown> & { since: string };
     eventLoopLag: unknown;
+    appSandbox: unknown;
+    appDatabase: unknown;
   }>(await op("/health"));
   expect(off).toEqual({
     ok: true,
     version: "test",
     botCheck: { state: "off", since: off.botCheck.since, blocked: 0, passed: 0, testing: false },
     eventLoopLag: null,
+    appSandbox: expect.objectContaining({ state: "off" }),
+    appDatabase: { state: "off", reason: null, unbounded: false },
   });
   expect(off.botCheck.since).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
 
@@ -303,6 +307,8 @@ test("health, with the bot check: off without its keys, else its state, since wh
     version: "test",
     botCheck: { state: "unreachable", since: "2026-10-27T12:00:00.000Z", blocked: 21, passed: 3, testing: false },
     eventLoopLag,
+    appSandbox: expect.objectContaining({ state: "off" }),
+    appDatabase: { state: "off", reason: null, unbounded: false },
   });
 });
 
@@ -428,7 +434,7 @@ test("org detail: owners and admins, and counts of what is in it", async () => {
         lastSeenAt: null,
       },
     ],
-    counts: { members: 2, agents: 1, channels: 1, machines: 1, invitations: 1 },
+    counts: { members: 2, agents: 1, channels: 1, machines: 1, signInClients: 0, invitations: 1 },
     agentMail: null,
     limits: {
       members: null,
@@ -441,6 +447,8 @@ test("org detail: owners and admins, and counts of what is in it", async () => {
       biggerComputer: null,
       biggerDisk: null,
       mcpCallsPer10Min: null,
+      apps: null,
+      appSecondsPerDay: null,
       updatedAt: null,
     },
     meters: {
@@ -449,6 +457,8 @@ test("org detail: owners and admins, and counts of what is in it", async () => {
       ownStorage: false,
       platformUsdThisMonth: 0,
       connectorUsdThisMonth: 0,
+      apps: 0,
+      appSecondsToday: 0,
     },
     deletion: null,
     deletionHold: null,
@@ -1026,6 +1036,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     biggerComputer: { cpus: 16, memoryGb: 32 },
     biggerDisk: { gb: 1000 },
     mcpCallsPer10Min: 1000,
+    apps: 3,
+    appSecondsPerDay: 3600,
   };
   for (const bad of [
     {},
@@ -1041,6 +1053,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     { ...limits, biggerComputer: { cpus: 0, memoryGb: 32 } },
     { ...limits, biggerDisk: { gb: 0 } },
     { ...limits, mcpCallsPer10Min: 0 },
+    { ...limits, apps: -1 },
+    { ...limits, appSecondsPerDay: 0.5 },
   ]) {
     expect({ bad, status: (await put(`/orgs/${orgId}/limits`, bad)).status }).toEqual({ bad, status: 400 });
   }
@@ -1065,6 +1079,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     ownStorage: false,
     platformUsdThisMonth: 0,
     connectorUsdThisMonth: 0,
+    apps: 0,
+    appSecondsToday: 0,
   });
 
   // Limits and standing are apart: a held workspace takes new limits too.
@@ -1080,6 +1096,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     biggerComputer: null,
     biggerDisk: null,
     mcpCallsPer10Min: null,
+    apps: null,
+    appSecondsPerDay: null,
     updatedAt: expect.any(String),
   });
   expect(heard).toEqual([{ type: "org.limits", orgId }]);

@@ -13,8 +13,11 @@ import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/clien
 import { joinNames, namesText } from "@agenteschat/client/lib/format";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { addsConnectors } from "@agenteschat/client/lib/permissions";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   type AgentAppearance,
+  AppMark,
   Button,
   Chip,
   cx,
@@ -49,6 +52,7 @@ const AREA_ICON: Record<string, IconName> = {
   browser: "globe",
   setup: "edit",
   desktop: "pointer",
+  apps: "code",
 };
 
 /** The connected services by connection id (their names and brand icons). */
@@ -83,10 +87,12 @@ export function ResourceIcon({
   items,
   name,
 }: {
-  resource: Pick<AccessResource, "connectionId" | "area">;
+  resource: Pick<AccessResource, "connectionId" | "area"> & Partial<Pick<AccessResource, "connector">>;
   items: Map<string, ConnectedItem>;
   name: string;
 }) {
+  if (resource.connector === WORKSPACE_APP)
+    return <AppMark color={workspaceAppColor(resource.connectionId)} name={name} size={32} />;
   if (resource.connectionId) {
     const item = items.get(resource.connectionId);
     return <ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} />;

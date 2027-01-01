@@ -47,3 +47,19 @@ A reply still shows whole, once, at the end, and nothing an agent writes streams
 A run may post an answer and keep working (ADR 0112): an answer written while the person wrote again, the early answer of a computer brain, a reply the turn's end sends back to work. The apps took every message of a run for its end: the run's working row went, and its later events (its calls, its steps) were dropped as a finished run's, so the conversation showed nobody working while the sidebar, which reads the server, said the agent was. The server now marks that message's `message.created` with `goesOn` (both forms, inline or not), only for a run the conversation shows working, never a routine's in the background. The apps keep the run's row and start it over as a new stretch of work, counted from that answer (as the server's `working_since` does), its work so far left to the answer's own list, and the receipts of the messages it works on stay as they are. A server from before sends no mark, and an app from before ignores it: either way a run's row ends with its first answer, as before.
 
 The same went for a run's line changed in place while it works: when its provider or its internet comes back, its waiting line ("My AI is back", the card of an outage that ended) is redrawn through `message.created`, and the apps took it for the run's end just as its first turn back went on to its calls. That event is marked `changed`, and the apps redraw the message and leave the run's row and the receipts as they were. Covered by `no-internet.test.ts`, the provider outage scenario (S29, `autonomy/failures.test.ts`) and `packages/client/test/changed-in-place.test.ts`.
+
+## Addendum (2026-12-21): the server's notifications carry a keyed check
+
+Proposed with ADR 0404. The signing is built (`signedNotifier` in `packages/adapters/src/pubsub.ts`, 2026-12-23), and
+no payload is dropped yet: that takes a second version of the server, since the one before it signs nothing and may
+share the database during a deploy. PostgreSQL lets any role `NOTIFY` any channel. A Workspace app's SQL runs in
+the server's database behind a list that refuses `NOTIFY`, and as a role that holds nothing of the server's (ADR
+0404). If a statement ever got past both, it could still send a payload on the pub/sub's one channel: tried, a
+listener heard the forged payload.
+
+- Every payload the Postgres pub/sub sends carries a check made with a key only the server holds.
+- A replica drops a payload that arrives without a valid one.
+- The check is 16 bytes of an HMAC-SHA256, written as the payload's last field, and takes 29 bytes of it. The limit of
+  7,900 bytes stays, under PostgreSQL's 8,000.
+- The outbox's wake goes without one (`outbox_wake`, ADR 0005, ADR 0404 §6): a trigger inside the database sends that
+  one fixed payload and holds no key.

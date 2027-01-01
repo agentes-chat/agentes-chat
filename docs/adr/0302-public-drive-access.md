@@ -2,7 +2,8 @@
 
 - Status: Amended by [0309](0309-file-only-public-links.md) for file selection, by
   [0338](0338-asked-means-approved.md) for the approval of a link the person asked for, twice on
-  2026-12-25 and on 2026-12-30 (below)
+  2026-12-25 and on 2026-12-30 (below), and on 2026-12-26 (the content address answers the empty document of the
+  sealed frame)
 - Date: 2026-12-13
 - Supersedes [0300](0300-temporary-drive-links.md)
 
@@ -66,8 +67,9 @@ used to change only the address written in a link, while every link kept working
   other name (the app's, a registered host's) answers a 307 to the same path and query on the content
   address, `no-store`. The target's origin is the setting's, never the request's.
 - **The content address serves nothing else.** The first middleware of the app answers a plain 404 to
-  every request there but public links, the app's built files (`/assets/*`, which hold no data),
-  `/robots.txt` (disallow all), the report form and a first page that says what the address is.
+  every request there but public links, the app's built files (`/assets/*`, which hold no data), the empty document a shared Word
+  document is drawn in (`/api/page-frame`, ADR 0410 §1, which holds none either: added 2026-12-26), `/robots.txt`
+  (disallow all), the report form and a first page that says what the address is.
   WebSocket upgrades are refused too. It holds whatever the web server in front sends, and a `Host`
   nobody can read counts as that address, never as the app. An address the app itself is opened at (`PUBLIC_URL`,
   `EXTRA_TRUSTED_ORIGINS`) is never closed this way: set there, `DRIVE_PUBLIC_URL` only names links.

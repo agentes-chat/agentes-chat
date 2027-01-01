@@ -903,9 +903,16 @@
         if (list !== row.box && a.bottom > list.getBoundingClientRect().bottom) continue;
         const b = row.box.getBoundingClientRect();
         const s = style(row.box);
+        // A box that scrolls by itself: from the start and the end of what it holds, wherever it is scrolled to.
+        const isScroller = /auto|scroll/.test(s.overflowY);
+        const { scrollTop, scrollHeight, clientHeight } = row.box;
         const inset = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth),
-          Bottom: b.bottom - a.bottom - parseFloat(s.borderBottomWidth),
+          Top: a.top - b.top - parseFloat(s.borderTopWidth) + (isScroller ? scrollTop : 0),
+          Bottom:
+            b.bottom -
+            a.bottom -
+            parseFloat(s.borderBottomWidth) +
+            (isScroller ? scrollHeight - clientHeight - scrollTop : 0),
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
           Right: b.right - a.right - parseFloat(s.borderRightWidth),
         };
@@ -1013,7 +1020,9 @@
             continue;
           const ink = next.nodeType === 3 ? textRange(next).getClientRects()[0] : contentRect(next);
           if (!ink) continue;
-          const gap = ink.left - glyphOf(nodes[at]).getBoundingClientRect().right;
+          const icon = glyphOf(nodes[at]).getBoundingClientRect();
+          // Right to left, the words stand on the icon's left.
+          const gap = style(row).direction === "rtl" ? icon.left - ink.right : ink.left - icon.right;
           if (!gaps.some((g) => Math.abs(gap - g) <= 1))
             out.push({ rule: "icongap", node: row, el: sig(row), px: +gap.toFixed(1), want, text: words(row) });
         }
@@ -1027,13 +1036,14 @@
       // A select's trigger and a segmented control's part are sized by the control they belong to, and so is a canvas
       // bar's picker, which shows its value and ▾ like a select, and the ▾ half of a slides toolbar's pair ("New
       // slide" | ▾ for its layout), one control split in two (ADR 0196), as the chevron half of a split control
-      // (`.ac-split`: a call's camera and its settings, the voice panel's microphone and sound). The window's own buttons
+      // (`.ac-split`: a call's camera and its settings, the voice panel's microphone and sound; `.app-split`: a
+      // Workspace app's button and its other ways). The window's own buttons
       // where the app draws them on Windows (`.ac-winbtn`, and `.cover__winbtn` on the cover, which loads no kit) are
       // Windows' size, 46 wide and as tall as the bar (ADR 0306).
       // The call card's buttons share its row's width, as a segmented control's parts do (ADR 0260 addendum of
       // 2026-12-17). A picture picker's tile has its pictures' shape, also with an icon where a picture will be.
       const parts =
-        "[role=combobox],.ac-picture-tile,[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open,.ac-split > .ac-btn--icon:not(:first-child),.ac-voice-toggle__more,.ac-voice-conn__acts > .ac-btn,.ac-winbtn,.cover__winbtn";
+        "[role=combobox],.ac-picture-tile,[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open,.ac-split > .ac-btn--icon:not(:first-child),.app-split > .ac-btn:not(:first-child),.ac-voice-toggle__more,.ac-voice-conn__acts > .ac-btn,.ac-winbtn,.cover__winbtn";
       for (const el of document.querySelectorAll("button,a.ac-btn,[role=button]")) {
         if (!seen(el) || el.matches(parts) || hasWords(el)) continue;
         // One glyph: two side by side (a face and a +) are a pill of their own.
@@ -1207,7 +1217,7 @@
     /**
      * Words squeezed to a sliver beside something that keeps its width (an action, a time): a block of text on 3 lines
      * or more with fewer than about 12 characters a line, or, straight inside a row, fewer than 1.6 words a line of
-     * fewer than 20 characters (an address that wraps its full lines is one word, not a squeeze). A block is what its
+     * fewer than 20 characters (an address, one word over 30 letters, that wraps is no squeeze). A block is what its
      * words lay out in: a `<b>` or a link inside a sentence is the sentence's. A wide character (Chinese, Japanese,
      * Korean) takes the room of two.
      */
@@ -1250,7 +1260,9 @@
             (ps.display.includes("grid") && ps.gridTemplateColumns.split(" ").length > 1)) &&
           flow(parent).length >= 2;
         const room = [...words].reduce((n, ch) => n + (WIDE.test(ch) ? 2 : 1), 0);
-        if (room / lines < 12 || (row && words.split(" ").length / lines < 1.6 && room / lines < 20))
+        // One word too long for a line (an address, 30 letters in one piece) breaks wherever it may, as `midword` has it.
+        const whole = !words.includes(" ") && words.length > 30;
+        if (room / lines < 12 || (row && !whole && words.split(" ").length / lines < 1.6 && room / lines < 20))
           out.push({ rule: "wordwrap", node: el, el: sig(el), box: sig(parent), lines, text: words.slice(0, 60) });
       }
     },
@@ -2571,7 +2583,11 @@
         const walk = (node) => {
           for (const n of node.childNodes) {
             if (n.nodeType === 3) {
-              const rects = n.textContent.trim() && seen(layoutParent(n)) ? textRects(n) : [];
+              // Words with a break offered between them (`<wbr>`) are one text: its lines are read once, at the first.
+              const words = n.parentElement;
+              const isBroken = words.querySelector(":scope > wbr") && !words.querySelector(":scope > :not(wbr)");
+              if (isBroken && n.previousSibling) continue;
+              const rects = n.textContent.trim() && seen(layoutParent(n)) ? textRects(isBroken ? words : n) : [];
               if (!rects.length) continue;
               // Its lines' box: their words' box and half the leading, or the box they lay out in when it fits them
               // (a cell's padding is the row's room; a box stretched past its lines isn't).
@@ -2631,7 +2647,9 @@
             const full = n.getBoundingClientRect().height >= b.height - 1 || n.matches(".ac-foldrow__head");
             if ((n.matches(`${HOLDS},${FACE},svg`) || hasSurface(style(n))) && !full) {
               const r = n.getBoundingClientRect();
-              add(r.top, r.bottom);
+              // A skeleton's bar stands for a line of words: its box is that line's.
+              const bar = n.matches(".ac-skeleton") ? Math.max(0, (lineHeightOf(n.parentElement) - r.height) / 2) : 0;
+              add(r.top - bar, r.bottom + bar);
               continue;
             }
             walk(n);
@@ -3179,7 +3197,7 @@
       // The canvas's tool strips and the spreadsheet's, the document's and the slides' toolbars (ADR 0196) are drawn
       // as one too, like the format bars.
       const ONE =
-        ".ac-split,.ac-seg,.ac-token,.ac-eventpill,.ac-msg__actions,.ac-formatbar,.ac-composer__tools,.wiki-bar,.cnv-bar,.cnv-dock,.cnv-zoom,.sheet-tools,.sl-tools,[role=menu],[role=menubar],svg";
+        ".ac-split,.app-split,.ac-seg,.ac-token,.ac-eventpill,.ac-msg__actions,.ac-formatbar,.ac-composer__tools,.wiki-bar,.cnv-bar,.cnv-dock,.cnv-zoom,.sheet-tools,.sl-tools,[role=menu],[role=menubar],svg";
       for (const row of document.body.querySelectorAll("*")) {
         if (!seen(row) || row.closest(ONE) || !isRow(style(row))) continue;
         const kids = flow(row);

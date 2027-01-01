@@ -1,12 +1,15 @@
 import type { AiStatus, AppNotification, Dashboard } from "@agenteschat/client";
 import { cacheNotification, keys, useApi } from "@agenteschat/client";
+import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import {
   homeTarget,
   type OpenTarget,
   opensConnectAi,
   opensOnComputer,
   openTarget,
+  targetPath,
 } from "@agenteschat/client/lib/notifications";
+import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useContext, useEffect, useRef } from "react";
@@ -18,6 +21,7 @@ import { OpenDetailsContext } from "@/components/details-link";
 import { deviceTarget } from "@/components/devices/DeviceNotice";
 import { LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import type { OpensTalk } from "@/components/workspace-app/conversation/talk";
 import { fallbackTarget, type PushOpenData, setPushOpenHandler } from "@/lib/push-open";
 
 /**
@@ -45,6 +49,26 @@ export const JUMP_TO_MESSAGE = "agentes:jump-to-message";
 /** Moves to where a notification opens, in its workspace (`replace`: instead of the page this tab is on). */
 export function goToTarget(navigate: Navigate, orgId: string, target: OpenTarget, replace = false) {
   void navigate(targetOptions(orgId, target, replace));
+}
+
+/**
+ * To a page of a Workspace app: straight on the history, as `useAppRoute` moves inside one, since the router would write
+ * what its address asks in another way.
+ */
+function goToAppPage(router: ReturnType<typeof useRouter>, orgId: string, target: OpenTarget, replace: boolean) {
+  const { location } = router.history;
+  // The app is what the person is on: its conversation opens beside the page as it stands.
+  if (target.to === "/org/$orgId/app-conversation/$app") {
+    const its = appPath(orgId, target.params.app);
+    if (location.pathname !== its && !location.pathname.startsWith(`${its}/`)) return false;
+    const opens: OpensTalk = { appTalk: target.search?.m ?? true };
+    router.history.replace(location.href, { ...location.state, ...opens } as never);
+    return true;
+  }
+  if (target.to !== "/org/$orgId/apps/$app/$") return false;
+  const path = targetPath(orgId, target);
+  if (path !== router.history.location.href) router.history[replace ? "replace" : "push"](path);
+  return true;
 }
 
 /** A device's page (`phones/<id>` or a computer's id), or the Devices list for "". */
@@ -108,6 +132,7 @@ export function useNotificationOpener() {
       if (!found) return null;
       // A widget of My Home opens on Home (ADR 0135), when this tab knows which board that is.
       const target = homeTarget(found, qc.getQueryData<Dashboard>(keys.dashboardHome(orgId))?.id);
+      if (goToAppPage(router, orgId, target, options.replace ?? false)) return "page";
       // A routine's trouble: its details over the page the person is on, its state and fix in view.
       const routineId = routineOf(target);
       if (openDetails && routineId) {
@@ -141,6 +166,7 @@ export function useNotificationHref() {
       const device = deviceTarget(n);
       if (device !== null) return router.buildLocation(deviceOptions(orgId, device)).href;
       const target = opensOnComputer(n) || n.kind === "computer_ready" ? null : openTarget(n);
+      if (target?.to === "/org/$orgId/apps/$app/$") return targetPath(orgId, target);
       const options = target
         ? targetOptions(orgId, target)
         : ({ to: "/org/$orgId/notifications", params: { orgId }, search: { open: n.id } } as never);
@@ -159,16 +185,18 @@ export function useOpenPushed() {
   const api = useApi();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const router = useRouter();
   const open = useNotificationOpener();
   const openRing = useCalls()?.openRing;
   return useCallback(
     async (data: PushOpenData, replace: boolean): Promise<void> => {
       const { orgId, notificationId } = data;
-      const n = await api.notifications.read(orgId, notificationId, true).catch(() => null);
+      const read = await api.notifications.read(orgId, notificationId, true).catch(() => null);
       // A ring over the page its call opens at, or why it is over.
-      if ((n?.kind ?? data.kind) === "call_incoming") void openRing?.(notificationId);
-      if (n) {
-        cacheNotification(qc, orgId, n);
+      if ((read?.kind ?? data.kind) === "call_incoming") void openRing?.(notificationId);
+      if (read) {
+        cacheNotification(qc, orgId, read);
+        const n = pushedNotice(read);
         const ai =
           n.kind === "computer_ready"
             ? await qc
@@ -190,10 +218,11 @@ export function useOpenPushed() {
         return;
       }
       const target = fallbackTarget(data);
+      if (target && goToAppPage(router, orgId, target, replace)) return;
       if (target) goToTarget(navigate, orgId, target, replace);
       else goToInbox(navigate, orgId, replace);
     },
-    [api, qc, navigate, open, openRing],
+    [api, qc, navigate, router, open, openRing],
   );
 }
 

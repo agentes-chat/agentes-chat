@@ -133,9 +133,11 @@ export const storageMigrations = pgTable(
     status: storageMigrationStatusEnum().notNull().default("running"),
     copied: integer().notNull().default(0),
     total: integer().notNull().default(0),
-    /** Last artifact version id copied (ids are time-ordered). */
+    /** Unused since 2026-12-27, when what is left came to say where a cut move goes on; servers before it still write it. */
     cursor: uuid(),
     error: text(),
+    /** What has yet to end in the old storage before it is done (`PASSING_KINDS`), while that is all it waits for. */
+    waitsFor: text().$type<"uploads" | "recordings" | "computers">(),
     startedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -159,7 +161,7 @@ export const auditLog = pgTable(
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    /** `person`, `agent` or `system`. */
+    /** `person`, `agent`, `system` or `app` (a Workspace app, ADR 0414 §12). */
     actorType: text().notNull(),
     actorId: text(),
     /** e.g. `storage.activated`, `artifact.version_created`, `tool.call`. */
@@ -169,10 +171,12 @@ export const auditLog = pgTable(
     details: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     /** An agent's: the run it happened in. */
     runId: uuid(),
-    /** An agent's: the conversation it belongs to (a routine's: where it delivers). */
+    /** An agent's: the conversation it belongs to (a routine's: where it delivers). An app's: where it posted. */
     channelId: uuid(),
-    /** An agent's: the person behind the run (ADR 0053); null for a routine or nobody. */
+    /** An agent's: the person behind the run (ADR 0053); null for a routine or nobody. An app's: whose call it was in. */
     onBehalfOfUserId: text(),
+    /** The Workspace app it is about, or that did it. No key to it: entries outlive their app. */
+    appId: uuid(),
     /** A tool call's: `done`, `failed`, `refused` or `pending` (waiting for a person). Null for the rest. */
     outcome: text().$type<AuditOutcome>(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -185,6 +189,8 @@ export const auditLog = pgTable(
     // A run's rows of one action (`othersPersonalTools`, whenever a run's steps are opened): the org's indexes read
     // every row of the workspace for it. Built concurrently: every tool call is a row here.
     index("audit_log_run_action_idx").on(t.runId, t.action).where(sql`${t.runId} is not null`).concurrently(),
+    // One app's entries, newest first, for its manage page (`listAppAudit`).
+    index("audit_log_app_idx").on(t.orgId, t.appId, t.id).where(sql`${t.appId} is not null`).concurrently(),
   ],
 );
 

@@ -1,0 +1,6 @@
+/* The page of one address outside services call an app at (ADR 0406): a secret made. */
+.app-hook__secret {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

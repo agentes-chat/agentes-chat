@@ -14,7 +14,8 @@ import { Icon, type IconName, type IconTone } from "../icons/Icon";
 import type { MeterSegment } from "../plan-state";
 import type { AgentAppearance } from "./AgentLook";
 import { AgentSticker } from "./AgentSticker";
-import { InfoHint } from "./InfoHint";
+import { CardHead, type CardHeadProps } from "./CardHead";
+import { EmptyFrame, type EmptyFrameProps } from "./EmptyFrame";
 import { SkyGlow } from "./PixelSky";
 import { ProviderLogo } from "./ProviderLogo";
 import { Spinner } from "./Skeleton";
@@ -29,57 +30,28 @@ export function Card({
   return <Tag className={cx("ac-card", padded && "ac-card--padded", className)} {...rest} />;
 }
 
-/**
- * A card's head: the icon on a key, the title (an `h2`, with `id` for `aria-labelledby`), an ⓘ hint after it, a
- * quiet line and an action.
- */
+/** A card's head (`CardHead`) with an icon or a provider's logo on its key. */
 export function CardHeader({
   icon,
   mark,
-  title,
-  subtitle,
-  action,
-  id,
-  hint,
-}: {
+  ...rest
+}: Omit<CardHeadProps, "lead" | "title"> & {
+  title: ReactNode;
   icon?: IconName;
   /** An official logo in place of the icon: a provider's (`ProviderLogo` id), or a service's own mark. */
   mark?: string | ReactElement;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  action?: ReactNode;
-  id?: string;
-  /** What the card is for (plain sentences), behind an ⓘ after the title. */
-  hint?: { name: string; text: ReactNode };
 }) {
-  const heading = <h2 id={id}>{title}</h2>;
   return (
-    <div className="ac-card__head ac-actline">
-      <div className={cx("ac-card__lead", (icon || mark) && "ac-iconline")}>
-        {(icon || mark) && (
-          <span className="ac-card__key" aria-hidden="true">
-            {typeof mark === "string" ? (
-              <ProviderLogo id={mark} size="xs" />
-            ) : (
-              (mark ?? (icon && <Icon name={icon} size={16} />))
-            )}
-          </span>
-        )}
-        <div className="ac-card__heading">
-          {/* Beside the h2, never in it: the heading's name stays the title alone. */}
-          {hint ? (
-            <span className="ac-hintline">
-              {heading}
-              <InfoHint name={hint.name}>{hint.text}</InfoHint>
-            </span>
-          ) : (
-            heading
-          )}
-          {subtitle && <p className="ac-card__sub">{subtitle}</p>}
-        </div>
-      </div>
-      {action && <span className="ac-card__action">{action}</span>}
-    </div>
+    <CardHead
+      lead={
+        typeof mark === "string" ? (
+          <ProviderLogo id={mark} size="xs" />
+        ) : (
+          (mark ?? (icon && <Icon name={icon} size={16} />))
+        )
+      }
+      {...rest}
+    />
   );
 }
 
@@ -191,12 +163,7 @@ export function MediaRowButton({
 /** The agent's side in CSS pixels: whole multiples of the sticker's 64-cell grid stay crisp. */
 const EMPTY_AGENT = { page: 128, panel: 96 } as const;
 
-export interface EmptyStateProps {
-  icon?: IconName;
-  title?: ReactNode;
-  children?: ReactNode;
-  actions?: ReactNode;
-  className?: string;
+export interface EmptyStateProps extends Omit<EmptyFrameProps, "scene"> {
   /** An empty place (not an error): a dithered sky glow with a pixel agent instead of the icon. */
   sky?: boolean;
   /** A pixel picture instead of the icon (`AgentSearching`), with no dashed box. Decorative: the words say it. */
@@ -232,16 +199,8 @@ export function EmptyState({
 }: EmptyStateProps) {
   const stands = agent && size !== "inline";
   const look = agent === true ? undefined : agent;
-  return (
-    <div
-      className={cx(
-        "ac-empty",
-        size && `ac-empty--${size}`,
-        sky && "ac-empty--sky",
-        !!art && "ac-empty--art",
-        className,
-      )}
-    >
+  const scene = (sky || stands || art) && (
+    <>
       {sky && <SkyGlow className="ac-empty__sky" surface="--empty-surface" />}
       {stands && (
         <div className="ac-empty__agent" aria-hidden="true">
@@ -259,15 +218,19 @@ export function EmptyState({
           {art}
         </div>
       )}
-      {icon && !sky && !art && !stands && (
-        <span className="ac-empty__icon">
-          <Icon name={icon} />
-        </span>
-      )}
-      {title && <p className="ac-empty__title">{title}</p>}
-      {children && <p className="ac-empty__text">{children}</p>}
-      {actions && <div className="ac-empty__actions">{actions}</div>}
-    </div>
+    </>
+  );
+  return (
+    <EmptyFrame
+      icon={icon}
+      title={title}
+      actions={actions}
+      size={size}
+      scene={scene}
+      className={cx(sky && "ac-empty--sky", !!art && "ac-empty--art", className)}
+    >
+      {children}
+    </EmptyFrame>
   );
 }
 
@@ -408,7 +371,7 @@ export function Meter({
         </div>
       )}
       {marks?.map((m) => (
-        <span key={m} className="ac-meter__mark" style={{ left: `${m}%` }} aria-hidden="true" />
+        <span key={m} className="ac-meter__mark" style={{ insetInlineStart: `${m}%` }} aria-hidden="true" />
       ))}
     </div>
   );

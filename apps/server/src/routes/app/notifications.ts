@@ -31,6 +31,9 @@ import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSe
 
 const tags = ["Notifications"];
 
+/** One Workspace app's own notifications. */
+const OfApp = z.uuid().optional().openapi({ description: "Only what this Workspace app told you, by its id" });
+
 const Actor = z.object({ type: z.enum(["user", "agent"]), id: z.string() });
 
 /** Where a notification is from and what it opens. */
@@ -81,8 +84,16 @@ export const NotificationSource = z.object({
     .optional()
     .openapi({ description: "`plan_lent`: the plan's account (`POST …/ai-accounts/{id}/take-back`)." }),
   requestId: z.string().optional().openapi({
-    description: "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide.",
+    description:
+      "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide; `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).",
   }),
+  workspaceAppId: z.string().optional().openapi({
+    description: "A `workspace_app_*` kind: the app, named in `label`. Left out: several of them.",
+  }),
+  appHandle: z.string().optional().openapi({
+    description: "`workspace_app_notice`: the app opens to you, by this handle, at `appRoute` where it is given.",
+  }),
+  appRoute: z.string().optional(),
   mailThreadId: z.string().optional().openapi({
     description: "`mail_unanswered` of one conversation: which, in the email of the agent `agentId`.",
   }),
@@ -136,7 +147,7 @@ const Notification = z
       rounds: z.number().int().optional(),
       reason: z.string().optional().openapi({
         description:
-          "`routine_paused`: why it paused; `routine_failed`: its run's code; `routine_stalled`: `waiting_ai` when the agent's AI can't run on its computer (all coded).",
+          "`routine_paused`: why it paused; `routine_failed`: its run's code; `routine_stalled`: `waiting_ai` when the agent's AI can't run on its computer; `workspace_app_paused`: one of an app's reasons; `workspace_app_limit`: which limit an app met (all coded).",
       }),
       detail: z.string().optional().openapi({
         description:
@@ -145,10 +156,14 @@ const Notification = z
       origin: ApprovalOrigin.optional().openapi({
         description: "`approval`: asked while nobody watched, by a routine or by unattended work.",
       }),
-      names: z
-        .array(z.string())
-        .optional()
-        .openapi({ description: "`join_request`: the first two people who asked, in the order they asked." }),
+      names: z.array(z.string()).optional().openapi({
+        description:
+          "`join_request`: the first two people who asked, in the order they asked. `workspace_app_computing`: the apps that used most of the day's computing. `workspace_app_paused` with `person` or `archived`: who did it.",
+      }),
+      percent: z.number().optional().openapi({
+        description:
+          "`usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's; `workspace_app_computing`: of the day's computing.",
+      }),
       diskUse: z.number().optional().openapi({ description: "`computer_disk_full`: the share of the disk in use." }),
       diskFreeGb: z.number().optional().openapi({ description: "`computer_disk_full`: the GB left on it." }),
       storage: z.boolean().optional().openapi({
@@ -200,9 +215,6 @@ const Notification = z
         description:
           "`plan_near_limit`: the limit almost full (`seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`).",
       }),
-      percent: z.number().optional().openapi({
-        description: "`usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's.",
-      }),
       routineIds: z
         .array(z.string())
         .optional()
@@ -218,6 +230,31 @@ const Notification = z
         description:
           "`org_standing` on agentes.chat Cloud: the apps read `text` as the restriction, with how to contest it.",
       }),
+      more: z.boolean().optional().openapi({
+        description: "`workspace_app_notice`: past a day's limit, one row for the `count` others of `day` (UTC).",
+      }),
+      day: z.string().optional(),
+      limit: z.number().int().optional().openapi({
+        description: "`workspace_app_noisy`: how many a day the app went past, for the person `names` names.",
+      }),
+      version: z.number().int().optional().openapi({
+        description:
+          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke. With `not_live`: the one that somebody made live and that failed.",
+      }),
+      until: z.string().optional().openapi({
+        description:
+          "`workspace_app_update`: when the app's live Version stops working. `workspace_app_account` with `ending`: when the first certificate ends.",
+      }),
+      halted: z.number().int().optional().openapi({
+        description:
+          "`workspace_app_halted`: how many executions of `function` are Halted for `reason`, on the Step `step` where it is about one.",
+      }),
+      execution: z.string().optional().openapi({ description: "`workspace_app_halted`: the one execution it is." }),
+      function: z.string().optional(),
+      step: z.string().optional(),
+      computer: z.string().optional().openapi({
+        description: "`workspace_app_halted`: they wait for this computer of the app's browsers, which is off.",
+      }),
       still: z.number().optional().openapi({
         description:
           "A reminder of what the person left unread in the waiting inbox: how many things still wait, this one included.",
@@ -228,6 +265,10 @@ const Notification = z
     snoozedUntil: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),
+    group: z
+      .object({ open: z.number().int(), unread: z.number().int(), waiting: z.number().int() })
+      .optional()
+      .openapi({ description: "In the inbox's list, `workspace_app_notice`: all the app has open, listed with `app`" }),
   })
   .openapi("Notification");
 
@@ -338,6 +379,7 @@ export function notificationRoutes(deps: AppDeps) {
         params: OrgParams,
         query: z.object({
           filter: Filter.optional(),
+          app: OfApp,
           cursor: z.string().max(400).optional(),
           limit: z.coerce.number().int().min(1).max(100).optional(),
         }),
@@ -377,13 +419,13 @@ export function notificationRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Mark everything (in a filter) read; returns the ids changed, for the undo",
-      request: { params: OrgParams, body: body(z.object({ filter: Filter.optional() })) },
+      request: { params: OrgParams, body: body(z.object({ filter: Filter.optional(), app: OfApp })) },
       responses: { 200: json(z.object({ ids: z.array(z.uuid()) })), ...errors },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const { filter } = c.req.valid("json");
-      return c.json(await markAllNotificationsRead(nd, c.get("user").id, orgId, filter), 200);
+      const { filter, app } = c.req.valid("json");
+      return c.json(await markAllNotificationsRead(nd, c.get("user").id, orgId, filter, app), 200);
     },
   );
 
@@ -395,14 +437,14 @@ export function notificationRoutes(deps: AppDeps) {
       security,
       summary: "Done for everything (in a filter) but what waits on you; returns the ids changed, for the undo",
       description:
-        "Each leaves the inbox as with `POST …/{notificationId}/done` (undo it there with `done: false`). Approvals and questions waiting on you stay until answered; `waiting` and `done` change nothing.",
-      request: { params: OrgParams, body: body(z.object({ filter: Filter.optional() })) },
+        "Each leaves the inbox as with `POST …/{notificationId}/done` (undo it there with `done: false`). Approvals and questions waiting on you stay until answered; `waiting` and `done` change nothing. With `app`, what waits is done too.",
+      request: { params: OrgParams, body: body(z.object({ filter: Filter.optional(), app: OfApp })) },
       responses: { 200: json(z.object({ ids: z.array(z.uuid()) })), ...errors },
     }),
     async (c) => {
       const { orgId } = c.req.valid("param");
-      const { filter } = c.req.valid("json");
-      return c.json(await markAllNotificationsDone(nd, c.get("user").id, orgId, filter), 200);
+      const { filter, app } = c.req.valid("json");
+      return c.json(await markAllNotificationsDone(nd, c.get("user").id, orgId, filter, app), 200);
     },
   );
 

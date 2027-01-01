@@ -19,6 +19,7 @@ import { retryAfterReason } from "@agenteschat/client/lib/backoff";
 import type { Config } from "@agenteschat/config";
 import { and, type Database, eq, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import {
+  type AppWatchers,
   activityAudience,
   adminChannelSql,
   announcePresence,
@@ -28,7 +29,6 @@ import {
   browserFrameBytes,
   closesWorkspace,
   ForbiddenError,
-  fileConversationReaderSql,
   getMembership,
   type IntentSignal,
   type IntentWhere,
@@ -39,10 +39,10 @@ import {
   profileIdOfKey,
   publishTyping,
   readRefusal,
+  readsWhatItStandsForSql,
   requireBrowserAccess,
   requireChannelAccess,
   requireProfileWatcher,
-  taskReaderSql,
   touchLastSeen,
 } from "@agenteschat/engine";
 import type { Auth, SessionUser } from "../auth";
@@ -50,6 +50,7 @@ import { isContentHost } from "../http/content-host";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
 import { allowedOrigins, requestOriginAllowed, sessionJoinsCalls } from "../routes/app/context";
+import { leaveAppPages, noAppPages, type OpenAppPages, parseAppPageFrame, takeAppPageFrame } from "./app-pages";
 import {
   BROWSER_FRAMES_PATH,
   BROWSER_INPUT_PER_SECOND,
@@ -98,6 +99,7 @@ const APP_MOVE_MS = 5_000;
  *   composer focused (`focus`) or an agent picked after `@` (`mention`). Both
  *   only in a subscribed channel, both rate-limited; with typing they are the
  *   signs that wake the agents' computer on a guess (`noteWakeIntent`).
+ * - `app.watch` and `app.unwatch`: a Workspace app's page open in the tab (`app-pages.ts`).
  * - `&moves=1` on the upgrade: the app knows `{"type":"move"}`, which a stopping process sends when another one takes
  *   new sockets. It opens its next socket before it closes this one, so it misses nothing and reads nothing again.
  * - Server → client frames: `ready`, `subscribed`, `unsubscribed` (with a
@@ -124,6 +126,8 @@ export interface RealtimeDeps {
   machines?: MachineSockets;
   /** The agent browser's live view (ADR 0040, `browser.*` frames); absent = not offered. */
   browserLive?: BrowserLive;
+  /** Workspace apps' open pages (ADR 0410 §4, `app.*` frames); null or absent where apps are off. */
+  appWatchers?: Pick<AppWatchers, "follow"> | null;
   /** Agents' desktops and terminals (ADR 0058): people's stream sockets and the runners' data sockets. */
   streams?: StreamSockets;
   /** Live files (ADR 0196): one socket per open spreadsheet, presentation or canvas (`/api/live`). */
@@ -179,6 +183,8 @@ export interface BrowserSocketData {
   browserFps: Map<string, { maxFps: number; order: number }>;
   /** Agents whose computer this person opened (`browser.watch` with `open`): their closed browsers open. */
   browserOpens: Set<string>;
+  /** The Workspace apps' pages open in it. */
+  appPages: OpenAppPages;
 }
 
 /**
@@ -365,13 +371,8 @@ export async function currentSubscriptions(
         isNull(schema.channels.archivedAt),
         or(
           isNotNull(schema.channelMembers.id),
-          // A task's conversation: whoever sees the task (ADR 0145).
-          and(eq(schema.channels.kind, "task"), taskReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`)),
-          // A live file's conversation: whoever reads the file (ADR 0199).
-          and(
-            eq(schema.channels.kind, "file"),
-            fileConversationReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`),
-          ),
+          // A task's, a live file's or an app's conversation: whoever reads what it stands for, looked at again each time.
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),
@@ -937,12 +938,13 @@ export function createRealtime(deps: RealtimeDeps) {
         browserOrder: 0,
         browserFps: new Map(),
         browserOpens: new Set(),
+        appPages: noAppPages(),
       };
       return server.upgrade(req, { data }) ? undefined : new Response("WebSocket upgrade failed", { status: 400 });
     },
 
     websocket: {
-      // Runners send files inline (up to MAX_FRAME_BYTES); browser frames are still capped at 4096 by `parseClientFrame`.
+      // Runners send files inline (up to MAX_FRAME_BYTES); browser frames are still capped by `parseClientFrame` and `parseAppPageFrame`.
       maxPayloadLength: MAX_FRAME_BYTES,
       // The heartbeat: Bun pings a socket that went quiet and closes one that answered nothing for this long, so a
       // tab gone without a goodbye (a sleeping laptop, a dropped network) doesn't hold its socket.
@@ -1018,6 +1020,15 @@ export function createRealtime(deps: RealtimeDeps) {
           deps.pubsub.subscribe(orgTopic(orgId), (raw, id) => {
             const event = raw as unknown as OrgEvent;
             if (event.type === "channel.archived") return drop(event.channelId, "archived");
+            if (event.type === "channel.readers_changed") {
+              const { channelId } = event;
+              if (!ws.data.subscriptions.has(channelId) && !ws.data.pending.has(channelId)) return;
+              // One that can't be answered now is dropped too: the app asks for it again, and that is checked.
+              return void currentSubscriptions(deps.db, user.id, orgId, [channelId])
+                .then((allowed) => allowed?.has(channelId) ?? false)
+                .catch(() => false)
+                .then((reads) => reads || drop(channelId, "revoked"));
+            }
             if (event.type === "org.broadcast") {
               if (ws.readyState === 1) sendEvent(ws, event.event, id, { scope: "org" });
               if (closesWorkspace(event.event) && ws.readyState === 1) ws.close(4403, "organization closed");
@@ -1075,6 +1086,14 @@ export function createRealtime(deps: RealtimeDeps) {
             if (ws.readyState === 1) {
               send(ws, { type: "browser.unavailable", agentId: browserFrame.agentId, reason: "unavailable" });
             }
+          });
+        }
+        const appFrame = deps.appWatchers ? parseAppPageFrame(raw, ws.data.appPages) : undefined;
+        if (appFrame === "flood") return ws.close(1008, "too many frames");
+        if (appFrame && deps.appWatchers) {
+          const mine = { orgId: ws.data.orgId, userId: ws.data.user.id, open: ws.data.appPages };
+          return takeAppPageFrame(deps.appWatchers, mine, appFrame, (stale) => {
+            if (ws.readyState === 1) send(ws, stale);
           });
         }
         const limit = await deps.rateLimiter.consume(`ws:${ws.data.connectionId}`, { limit: 60, windowMs: 10_000 });
@@ -1187,6 +1206,7 @@ export function createRealtime(deps: RealtimeDeps) {
         // Its unused tickets hold the closed socket until another is issued here: they go with it.
         for (const [ticket, t] of frameTickets) if (t.owner === ws) frameTickets.delete(ticket);
         ws.data.browserFps.clear();
+        leaveAppPages(ws.data.appPages);
         for (const off of ws.data.system) off();
         ws.data.system = [];
         await deps.presence.disconnect(ws.data.orgId, ws.data.user.id, ws.data.connectionId);

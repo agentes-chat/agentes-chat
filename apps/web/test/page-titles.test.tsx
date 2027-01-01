@@ -21,6 +21,21 @@ import {
   seedDm,
   seedState,
 } from "./fake-api";
+import { fakeExecution, fakeTestRun } from "./fakes/workspace-app-executions";
+import { fakeHandOff } from "./fakes/workspace-app-hand-offs";
+import { fakeListener } from "./fakes/workspace-app-listeners";
+import { fakeSchedule } from "./fakes/workspace-app-schedules";
+import { fakeAppVersions } from "./fakes/workspace-app-versions";
+import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
+import {
+  fakeAccountOfKey,
+  fakeAppAccess,
+  fakeAppEntry,
+  fakeAppTools,
+  fakeManyAccounts,
+  fakeOwnAccounts,
+  fakeWorkspaceApp,
+} from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
 
 /**
@@ -35,6 +50,12 @@ afterEach(() => {
 });
 
 const at = (path: string) => `/org/${ORG_ID}/${path}`;
+const executions = () =>
+  seedState({
+    appTools: [fakeAppTools()],
+    appAccesses: [fakeAppAccess()],
+    appActivity: { executions: [fakeExecution("1")] },
+  });
 const signedOut = () => seedState({ me: null });
 
 interface Titled {
@@ -91,6 +112,101 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
         `dashboards/${(await api.dashboards.create(ORG_ID, { title: "Vendas do mês", audience: "workspace", editPolicy: "viewers" })).id}`,
       ),
     title: "Vendas do mês · Painéis · Acme",
+  },
+  "/org/$orgId/app-executions": {
+    path: at("app-executions"),
+    state: executions,
+    title: "Execuções de todos os apps · Acme",
+  },
+  "/org/$orgId/app-manage/$app": {
+    path: at("app-manage/orders"),
+    state: () => seedState({ appTools: [fakeAppTools()], appAccesses: [fakeAppAccess()] }),
+    title: "Alcance · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/accounts/$account": {
+    path: at("app-manage/orders/accounts/phone"),
+    state: () =>
+      seedState({
+        appTools: [fakeAppTools()],
+        appAccesses: [fakeAppAccess(fakeManyAccounts([fakeAccountOfKey("shop")]))],
+      }),
+    title: "phone · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/executions/": {
+    path: at("app-manage/orders/executions"),
+    state: executions,
+    title: "Execuções · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/executions/$execution": {
+    path: at("app-manage/orders/executions/1"),
+    state: executions,
+    title: "Order 1 · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/listeners/$listener": {
+    path: at("app-manage/orders/listeners/l1"),
+    state: () =>
+      seedState({ appAccesses: [fakeAppAccess({ runs: [fakeListener("l1", { key: "+55 11 5550-0101" })] })] }),
+    title: "+55 11 5550-0101 · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/schedules/$schedule": {
+    path: at("app-manage/orders/schedules/morning"),
+    state: () => seedState({ appAccesses: [fakeAppAccess({ timed: [fakeSchedule("morning")] })] }),
+    title: "morning · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/webhooks/$webhook": {
+    path: at("app-manage/orders/webhooks/orders"),
+    state: () => seedState({ appAccesses: [fakeAppAccess(fakeWebhooks(fakeWebhook("orders")))] }),
+    title: "orders · Orders · Acme",
+  },
+  "/org/$orgId/settings_/lent/$app": {
+    path: at("settings/lent/orders"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "O que ele tem de você · Orders · Acme",
+  },
+  "/org/$orgId/settings_/lent/$app_/$account": {
+    path: at("settings/lent/orders/mailbox"),
+    state: () =>
+      seedState({
+        workspaceAppList: { on: true, ask: null, apps: [fakeAppEntry("orders")] },
+        appAccesses: [fakeAppAccess(fakeOwnAccounts("mailbox", [fakeAccountOfKey("home")]))],
+      }),
+    title: "mailbox · Orders · Acme",
+  },
+  "/org/$orgId/app-versions/$app/": {
+    path: at("app-versions/orders"),
+    state: () => seedState({ appVersions: [fakeAppVersions()] }),
+    title: "Versões · Orders · Acme",
+  },
+  "/org/$orgId/app-versions/$app/$version": {
+    path: at("app-versions/orders/8"),
+    state: () => seedState({ appVersions: [fakeAppVersions()] }),
+    title: "Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-hand-offs/$handOff": {
+    path: at("app-hand-offs/hand-1"),
+    state: () => seedState({ appHandOffs: { pages: [{ ...fakeHandOff(), mine: false }] } }),
+    title: "Orders precisa de uma pessoa no navegador · Acme",
+  },
+  "/org/$orgId/app-tests/$app/$version/$": {
+    path: at("app-tests/orders/8"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp({ tests: { 8: {} } })] }),
+    title: "Teste da Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-test-runs/$app/": {
+    path: at("app-test-runs/orders?version=8"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "Testes da Versão 8 · Orders · Acme",
+  },
+  "/org/$orgId/app-test-runs/$app/$run": {
+    path: at("app-test-runs/orders/run-1"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()], appActivity: { testRuns: [fakeTestRun("run-1")] } }),
+    title: "Chamou orders.add · Orders · Acme",
+  },
+  "/org/$orgId/apps/": { path: at("apps"), title: "Apps do workspace · Acme" },
+  "/org/$orgId/apps/$app/$": {
+    path: at("apps/orders/orders/12"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "Orders · Acme",
   },
   "/org/$orgId/task-manager": { path: at("task-manager"), title: "Gerenciador de tarefas · Acme" },
   "/org/$orgId/code/": { path: at("code"), title: "Código · Acme" },

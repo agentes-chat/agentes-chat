@@ -1,4 +1,5 @@
 import { type AiStatus, type AppNotification, useNotificationAction } from "@agenteschat/client";
+import { appGroupOf } from "@agenteschat/client/lib/app-notices";
 import { useMemo } from "react";
 import { notificationHref, notificationWebPath, waitingHref } from "../links/logic";
 import { useOrgId } from "../shared/hooks";
@@ -14,7 +15,9 @@ export function useNoticeDoors(whole: () => void, ai?: Pick<AiStatus, "any" | "a
   const orgId = useOrgId();
   const { mutateAsync: act } = useNotificationAction(orgId);
   const read = useLatest((n: AppNotification) => {
-    if (!n.readAt) void act({ type: "read", item: n, read: true }).catch(() => {});
+    if (n.readAt) return;
+    const app = appGroupOf(n);
+    void act(app ? { type: "appRead", item: n, app } : { type: "read", item: n, read: true }).catch(() => {});
   });
   const leads = useLatest((n: AppNotification) => Boolean(waitingHref(n, ai) ?? notificationWebPath(n, orgId)));
   const open = useLatest((n: AppNotification) => {

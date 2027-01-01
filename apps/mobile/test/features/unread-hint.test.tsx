@@ -55,6 +55,6 @@ test("the way to an unread conversation goes once its part is put where it shows
   };
   await show(<Home />);
   expect(await offered(0, 0)).toEqual([NEXT]);
-  expect(await offered(2, 0)).toEqual([]);
+  expect(await offered(DEFAULT_LAYOUT.order.indexOf("pinned"), 0)).toEqual([]);
   expect(await offered(0, 0)).toEqual([NEXT]);
 });

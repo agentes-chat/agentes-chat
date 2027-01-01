@@ -19,7 +19,7 @@ export function keyboardShortens(layout: number, viewport: { height: number; sca
  * menu button off screen, and often leaves it shifted after the keyboard closes. `<html data-keyboard>` marks the
  * time the keyboard is up. The desktop app keeps its own window height under its title bar. Returns the cleanup.
  *
- * Only for a field inside the shell. A dialog or a side panel (a thread) hangs from <body> at the window's full
+ * Only for a field inside the shell, or inside a frame there (an app's page). A dialog or a side panel (a thread) hangs from <body> at the window's full
  * height, which this leaves alone: holding the page at the top would keep its field under the keyboard, so Safari's
  * own scroll up to it stays.
  */
@@ -31,7 +31,9 @@ export function followKeyboard() {
   const fit = (event: Event) => {
     const field = document.activeElement;
     const typing = typingInField(field);
-    const height = keyboardShortens(root.clientHeight, viewport, typing && field?.closest(".shell") != null);
+    // Which field of a frame has the focus can't be seen from here. With none, no keyboard shortens anything.
+    const writes = typing || field?.tagName === "IFRAME";
+    const height = keyboardShortens(root.clientHeight, viewport, writes && field?.closest(".shell") != null);
     if (height === null) {
       if (!up) return;
       up = false;

@@ -1,4 +1,4 @@
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { NotificationActor, NotificationKind, NotificationLatest } from "./notifications";
 import { requirePermission } from "./organizations";
 
@@ -36,7 +36,14 @@ export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
  * `routineReports` when a routine delivered it (`noticeCategoryOf`).
  */
 export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> = {
-  waiting: ["approval", "agent_question", "browser_handoff", "secret_request", "join_request"],
+  waiting: [
+    "approval",
+    "agent_question",
+    "browser_handoff",
+    "workspace_app_hand_off",
+    "secret_request",
+    "join_request",
+  ],
   waitingEmail: [],
   replies: ["agent_reply", "run_failed"],
   mentions: ["mention"],
@@ -258,7 +265,7 @@ export const noticePrefsSql = sql<unknown>`case
       and organization_members.notice_prefs->'from'->'roleIds' @> to_jsonb(held.role_id::text)))
   else organization_members.notice_prefs end`;
 
-export async function readNoticePrefs(db: Database, orgId: string, userId: string): Promise<NoticePrefs> {
+export async function readNoticePrefs(db: Executor, orgId: string, userId: string): Promise<NoticePrefs> {
   const [row] = await db
     .select({ prefs: noticePrefsSql })
     .from(organizationMembers)

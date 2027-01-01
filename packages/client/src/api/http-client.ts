@@ -52,6 +52,7 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAppWork,
   AgentAudience,
   AgentBrain,
   AgentBrowserSettings,
@@ -88,8 +89,14 @@ import type {
   AiAccounts,
   AiStatus,
   AppAudience,
+  AppBrowserProfiles,
   AppConsent,
   AppNotification,
+  AppOnComputer,
+  AppPageAnswer,
+  AppPageName,
+  AppPageNews,
+  AppPagePeople,
   Approval,
   ApprovalCovers,
   ApprovalRule,
@@ -112,6 +119,7 @@ import type {
   BrowserHandoff,
   BrowserPairing,
   BrowserProfile,
+  BuildingGuide,
   CalendarEvent,
   CalendarRange,
   CaptchaCancellation,
@@ -121,6 +129,7 @@ import type {
   ChannelCard,
   ChannelMember,
   ChannelOverride,
+  ChannelWorkspaceApp,
   Choices,
   CliFetch,
   CliInstall,
@@ -166,6 +175,7 @@ import type {
   FeedbackOffer,
   FileConversationRef,
   FileWave,
+  FileWorkspaceApp,
   FirstAgentPicked,
   FirstAgentRest,
   FirstAgents,
@@ -220,6 +230,7 @@ import type {
   MailAccount,
   MailFolder,
   MailProviders,
+  ManagedWorkspaceApp,
   Me,
   MeetingGoogle,
   Member,
@@ -299,6 +310,7 @@ import type {
   SecretRequest,
   ServerId,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SidebarItem,
   SidebarItems,
   SidebarSection,
@@ -371,6 +383,63 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppAccess,
+  WorkspaceAppAccount,
+  WorkspaceAppAccountConnected,
+  WorkspaceAppAccountItem,
+  WorkspaceAppAccountKeys,
+  WorkspaceAppAccountOfKeyForm,
+  WorkspaceAppActivity,
+  WorkspaceAppAddedFile,
+  WorkspaceAppBrowserSeen,
+  WorkspaceAppComputer,
+  WorkspaceAppConnector,
+  WorkspaceAppConversation,
+  WorkspaceAppCount,
+  WorkspaceAppData,
+  WorkspaceAppDeletedFiles,
+  WorkspaceAppDownload,
+  WorkspaceAppExecution,
+  WorkspaceAppExecutions,
+  WorkspaceAppFileAbout,
+  WorkspaceAppFirings,
+  WorkspaceAppFolders,
+  WorkspaceAppHandOffPage,
+  WorkspaceAppLent,
+  WorkspaceAppList,
+  WorkspaceAppListener,
+  WorkspaceAppListenerEndings,
+  WorkspaceAppListenerLog,
+  WorkspaceAppPackageKept,
+  WorkspaceAppPackageLook,
+  WorkspaceAppPackageRefused,
+  WorkspaceAppPage,
+  WorkspaceAppPageNow,
+  WorkspaceAppReachRequest,
+  WorkspaceAppRestoredFiles,
+  WorkspaceAppSchedule,
+  WorkspaceAppSignInClients,
+  WorkspaceAppSignInOutcome,
+  WorkspaceAppSockets,
+  WorkspaceAppStanding,
+  WorkspaceAppStep,
+  WorkspaceAppSteps,
+  WorkspaceAppsUsage,
+  WorkspaceAppTables,
+  WorkspaceAppTestPairing,
+  WorkspaceAppTestRun,
+  WorkspaceAppTestRuns,
+  WorkspaceAppTools,
+  WorkspaceAppUsage,
+  WorkspaceAppVersion,
+  WorkspaceAppVersionFile,
+  WorkspaceAppVersions,
+  WorkspaceAppView,
+  WorkspaceAppViewReads,
+  WorkspaceAppWebhook,
+  WorkspaceAppWebhookCalls,
+  WorkspaceAppWentLive,
+  WorkspaceAppZip,
   WorkspaceBoot,
   WorkspaceEmail,
   WorkspaceLimits,
@@ -389,6 +458,31 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+const handOffAt = (orgId: string, id: string) => `${org(orgId)}/workspace-app-hand-offs/${enc(id)}`;
+const schedulePath = (orgId: string, app: string, schedule: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/schedules/${enc(schedule)}`;
+const listenerPath = (orgId: string, app: string, listener: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/listeners/${enc(listener)}`;
+const pagePath = (orgId: string, app: string) => `${org(orgId)}/workspace-apps/${enc(app)}/page`;
+const webhookPath = (orgId: string, app: string, webhook: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
+const packages = (orgId: string) => `${org(orgId)}/workspace-app-packages`;
+const packageForm = (file: File, to: { into?: string; handle?: string } = {}) => {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  for (const [name, value] of Object.entries(to)) form.append(name, value);
+  return form;
+};
+/** An answer that began before its work ended says in its body what went wrong after. */
+type InBody<T> = T | { error: { code: string; message: string; params?: Record<string, unknown> } };
+function orThrow<T extends object>(answer: InBody<T>): T {
+  if (!("error" in answer)) return answer;
+  const { code, message, params } = answer.error;
+  throw new ApiError(500, code, message, params);
+}
+const zipPath = (what: WorkspaceAppZip["what"]) => (what === "files" ? "files/download" : "download");
+const executionPath = (orgId: string, app: string, id: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/executions/${enc(id)}`;
 const signatureOf = (orgId: string, { agentId, everyone }: SignatureOf) =>
   `${org(orgId)}${everyone ? "" : `/agents/${enc(agentId)}`}/email/signature`;
 /** Who talks to an agent made from a card, for its body: nothing when the person chose nobody. */
@@ -801,6 +895,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       update: (orgId, itemId, patch) =>
         request<VaultItem>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "PATCH", json: patch }),
       remove: (orgId, itemId) => request<void>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "DELETE" }),
+      takeAppOff: (orgId, itemId, appId) =>
+        request<void>(`${org(orgId)}/vault/items/${enc(itemId)}/apps/${enc(appId)}`, { method: "DELETE" }),
       setAccessMany: (orgId, ids, access) =>
         request(`${org(orgId)}/vault/items/bulk/access`, { method: "PUT", json: { ids, access } }),
       removeMany: (orgId, ids) => request(`${org(orgId)}/vault/items/bulk/delete`, { json: { ids } }),
@@ -859,6 +955,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       instance: () => request<Instance>("/api/instance"),
       serverRelease: () => fetchServerRelease(options.fetch ?? ((input, init) => fetch(input, init))),
       telemetry: () => nullOn(404, () => request<ServerTelemetry>("/api/app/telemetry")),
+      workspaceApps: () => nullOn(404, () => request<ServerWorkspaceApps>("/api/app/workspace-apps")),
       setTelemetry: (enabled) => request<ServerTelemetry>("/api/app/telemetry", { method: "PUT", json: { enabled } }),
       serverId: () => nullOn(404, () => request<ServerId>("/api/app/server-id")),
       copiedServerId: () => request<ServerId>("/api/app/server-id/copied", { json: {} }),
@@ -1481,6 +1578,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
       },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
+      apps: async (orgId) => (await request<{ apps: WorkspaceAppData[] }>(`${org(orgId)}/workspace-app-data`)).apps,
+      prepareApp: (orgId, appId, { what, ...folder }) =>
+        request<WorkspaceAppDownload>(`${org(orgId)}/workspace-apps/${enc(appId)}/${zipPath(what)}`, { json: folder }),
+      appUrl: (orgId, appId, what) => `${base}${org(orgId)}/workspace-apps/${enc(appId)}/${zipPath(what)}`,
     },
     firstAgents: {
       latest: async (orgId) => (await request<{ proposal: FirstAgents | null }>(`${org(orgId)}/first-agents`)).proposal,
@@ -1521,6 +1622,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.text?.trim()) form.set("text", input.text);
         if (input.attachments?.length) form.set("attachments", JSON.stringify(input.attachments));
         if (input.liveRef) form.set("liveRef", JSON.stringify(input.liveRef));
+        if (input.appRef) form.set("appRef", JSON.stringify(input.appRef));
         if (input.openThread) form.set("openThread", "true");
         if (input.quotes?.length) form.set("quotes", JSON.stringify(input.quotes));
         return files.upload<{ clipId: string }>(`${org(orgId)}/channels/${enc(channelId)}/voice`, form);
@@ -2063,9 +2165,343 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<IntegrationAppSecrets>(`${org(orgId)}/integration-apps/${enc(appId)}/webhook-secret`, { json: {} }),
       remove: (orgId, appId) => request<void>(`${org(orgId)}/integration-apps/${enc(appId)}`, { method: "DELETE" }),
     },
+    workspaceApps: {
+      list: (orgId) => request<WorkspaceAppList>(`${org(orgId)}/workspace-apps`),
+      arrange: (orgId, apps) =>
+        request<WorkspaceAppList>(`${org(orgId)}/me/sidebar/workspace-apps`, { method: "PUT", json: { apps } }),
+      mute: (orgId, app, muted) =>
+        request<WorkspaceAppCount>(`${org(orgId)}/workspace-apps/${enc(app)}/mute`, { method: "PUT", json: { muted } }),
+      opened: (orgId, app, route) =>
+        request<{ read: number }>(`${org(orgId)}/workspace-apps/${enc(app)}/page/opened`, { json: { route } }),
+      page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
+      call: (orgId, app, ask) =>
+        request<AppPageAnswer & AppPageNews>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
+      now: (orgId, app, played) =>
+        request<WorkspaceAppPageNow>(`${pagePath(orgId, app)}/now`, { query: { ...played } }),
+      openTest: (orgId, app, version, options) =>
+        request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/test`, {
+          json: { ...options },
+        }),
+      testPairing: (orgId, test, act) =>
+        request<WorkspaceAppTestPairing>(`${pagePath(orgId, test)}/pairing`, { json: { act } }),
+      testRuns: (orgId, app, asked) =>
+        request<WorkspaceAppTestRuns>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs`, { query: { ...asked } }),
+      testRun: (orgId, app, run) =>
+        request<WorkspaceAppTestRun>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs/${enc(run)}`),
+      conversation: (orgId, app) =>
+        request<WorkspaceAppConversation>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation`),
+      openConversation: (orgId, app) =>
+        request<WorkspaceAppConversation>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation`, { json: {} }),
+      askToFix: (orgId, app, ask) =>
+        request<Message>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation/fix`, { json: ask }),
+      reportError: (orgId, app, error) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
+      aboutFile: (orgId, app, ref) => request<WorkspaceAppFileAbout>(`${pagePath(orgId, app)}/files/${enc(ref)}/about`),
+      fileUrl: (orgId, app, ref) => `${base}${pagePath(orgId, app)}/files/${enc(ref)}`,
+      fileBlob: (orgId, app, ref) => files.blob(`${pagePath(orgId, app)}/files/${enc(ref)}`),
+      picture: async (orgId, app, ref, width) =>
+        (
+          await request<{ webp: string | null }>(`${pagePath(orgId, app)}/files/${enc(ref)}/picture`, {
+            query: { width },
+          })
+        ).webp,
+      names: async (orgId, app, things) =>
+        (await request<{ names: (AppPageName | null)[] }>(`${pagePath(orgId, app)}/lookup`, { json: { things } }))
+          .names,
+      people: (orgId, app, typed) => request<AppPagePeople>(`${pagePath(orgId, app)}/people`, { query: { q: typed } }),
+      soundLength: async (orgId, app, ref) =>
+        (await request<{ durationMs: number | null }>(`${pagePath(orgId, app)}/files/${enc(ref)}/length`)).durationMs,
+      addFile: async (orgId, app, to, file, options) => {
+        const added = await inParts<WorkspaceAppAddedFile>(`${pagePath(orgId, app)}/uploads`, file, { to }, options);
+        // Only a server from before apps took files answers so, and no page of one asks.
+        if (!added) throw new ApiError(404, "not_found", "Route not found");
+        return added;
+      },
+      managed: async (orgId) =>
+        (await request<{ apps: ManagedWorkspaceApp[] }>(`${org(orgId)}/managed-workspace-apps`)).apps,
+      connectors: async (orgId) =>
+        (await request<{ apps: WorkspaceAppConnector[] }>(`${org(orgId)}/workspace-app-connectors`)).apps,
+      offers: async (orgId) =>
+        (await request<Pick<AgentAccess, "connectors">>(`${org(orgId)}/workspace-app-offers`)).connectors,
+      changeState: (orgId, app, act) =>
+        request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
+      remove: (orgId, app) =>
+        request<{ notLoggedOut: string[] }>(`${org(orgId)}/workspace-apps/${enc(app)}`, { method: "DELETE" }),
+      tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
+      tables: (orgId, app) => request<WorkspaceAppTables>(`${org(orgId)}/workspace-apps/${enc(app)}/tables`),
+      folders: (orgId, app, at) =>
+        request<WorkspaceAppFolders>(`${org(orgId)}/workspace-apps/${enc(app)}/folders`, { query: { ...at } }),
+      deletedFiles: (orgId, app, asked) =>
+        request<WorkspaceAppDeletedFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files`, {
+          query: { ...asked },
+        }),
+      restoreFiles: (orgId, app, which) =>
+        request<WorkspaceAppRestoredFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files/restore`, {
+          json: which,
+        }),
+      usage: (orgId, app) => request<WorkspaceAppUsage>(`${org(orgId)}/workspace-apps/${enc(app)}/usage`),
+      usageOfAll: (orgId) => request<WorkspaceAppsUsage>(`${org(orgId)}/workspace-app-usage`),
+      decideTool: (orgId, app, tool, decision) =>
+        request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {
+          method: "PUT",
+          json: decision,
+        }),
+      access: (orgId, app) => request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`),
+      changeAccess: (orgId, app, change) =>
+        request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`, { json: change }),
+      accounts: async (orgId, app) =>
+        (await request<{ accounts: WorkspaceAppAccount[] }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts`))
+          .accounts,
+      connectAccount: (orgId, app, account, given) =>
+        request<WorkspaceAppAccountConnected>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`, {
+          method: "PUT",
+          json: given,
+        }),
+      disconnectAccount: async (orgId, app, account, key) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`,
+            { method: "DELETE", ...(key === undefined ? {} : { query: { key } }) },
+          )
+        ).accounts,
+      accountKeys: (orgId, app, account, asked) =>
+        request<WorkspaceAppAccountKeys>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/keys`, {
+          query: { ...asked, own: asked.own ? "true" : null },
+        }),
+      accountKey: (orgId, app, account, asked) =>
+        request<WorkspaceAppAccountOfKeyForm>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/key`, {
+          query: { ...asked, own: asked.own ? "true" : null },
+        }),
+      addAccounts: (orgId, app, account, { csv, certificates }, onLine, signal) => {
+        const form = new FormData();
+        form.append("csv", csv, csv.name);
+        for (const one of certificates) form.append("certificates", one, one.name);
+        const path = `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/several`;
+        return files.lines(path, form, onLine, signal);
+      },
+      decideAccountChanges: async (orgId, app, account, act) =>
+        (
+          await request<{ count: number }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/changes`,
+            { json: { act } },
+          )
+        ).count,
+      startSignIn: (orgId, app, account, input) =>
+        request<{ url: string }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/sign-in`, {
+          json: input,
+        }),
+      lendAccount: async (orgId, app, account, lends) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/own`,
+            { method: "PUT", json: lends },
+          )
+        ).accounts,
+      takeBackAccount: async (orgId, app, account, key) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/own`,
+            { method: "DELETE", ...(key === undefined ? {} : { query: { key } }) },
+          )
+        ).accounts,
+      answerLending: (orgId, app, asked) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/lending/answered`, { json: asked }),
+      view: (orgId, app) => request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`),
+      lendView: (orgId, app, lends) =>
+        request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "PUT", json: lends }),
+      takeBackView: (orgId, app) =>
+        request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "DELETE" }),
+      viewReads: (orgId, app, asked) =>
+        request<WorkspaceAppViewReads>(`${org(orgId)}/workspace-apps/${enc(app)}/view/reads`, { query: { ...asked } }),
+      handOff: (orgId, id) => request<WorkspaceAppHandOffPage>(handOffAt(orgId, id)),
+      takeHandOff: (orgId, id) => request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/take`, { method: "POST" }),
+      leaveHandOff: (orgId, id) =>
+        request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/leave`, { method: "POST" }),
+      endHandOff: (orgId, id, how) =>
+        request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/end`, { method: "POST", json: { how } }),
+      lookAtHandOff: (orgId, id, not) =>
+        request<WorkspaceAppBrowserSeen>(`${handOffAt(orgId, id)}/look`, { query: { not } }),
+      pressOnHandOff: (orgId, id, does) =>
+        request<{ kept: boolean }>(`${handOffAt(orgId, id)}/use`, { method: "POST", json: does }),
+      lookAtVisit: (orgId, app, visit, not) =>
+        request<WorkspaceAppBrowserSeen>(`${org(orgId)}/workspace-apps/${enc(app)}/visits/${enc(visit)}/look`, {
+          query: { not },
+        }),
+      computers: async (orgId) =>
+        (await request<{ computers: WorkspaceAppComputer[] }>(`${org(orgId)}/workspace-app-computers`)).computers,
+      onComputer: async (orgId, machineId) =>
+        (await request<{ apps: AppOnComputer[] }>(`${org(orgId)}/machines/${enc(machineId)}/workspace-apps`)).apps,
+      browserProfiles: async (orgId, machineId) =>
+        (
+          await request<{ apps: AppBrowserProfiles[] }>(
+            `${org(orgId)}/machines/${enc(machineId)}/workspace-app-profiles`,
+          )
+        ).apps,
+      deleteBrowserProfiles: (orgId, machineId, { app, profile }) =>
+        request<{ later: boolean }>(`${org(orgId)}/machines/${enc(machineId)}/workspace-app-profiles/${enc(app)}`, {
+          method: "DELETE",
+          query: { profile },
+        }),
+      agentWork: (orgId, agentId) => request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps`),
+      changeAgentWork: (orgId, agentId, appId, change) =>
+        request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps/${enc(appId)}`, {
+          method: "PUT",
+          json: change,
+        }),
+      lent: async (orgId) => (await request<{ apps: WorkspaceAppLent[] }>(`${org(orgId)}/me/workspace-apps`)).apps,
+      completeSignIn: (orgId, back) =>
+        request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/complete`, { json: back }),
+      signInOutcome: (orgId, id) =>
+        request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/${enc(id)}`),
+      signInClients: (orgId) => request<WorkspaceAppSignInClients>(`${org(orgId)}/workspace-app-sign-in-clients`),
+      saveSignInClient: (orgId, id, given) =>
+        request<WorkspaceAppSignInClients>(`${org(orgId)}/workspace-app-sign-in-clients/${enc(id)}`, {
+          method: "PUT",
+          json: given,
+        }),
+      removeSignInClient: (orgId, id, accounts) =>
+        request<WorkspaceAppSignInClients>(
+          `${org(orgId)}/workspace-app-sign-in-clients/${enc(id)}?accounts=${accounts}`,
+          { method: "DELETE" },
+        ),
+      accountItems: async (orgId) =>
+        (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
+      activity: (orgId, app) => request<WorkspaceAppActivity>(`${org(orgId)}/workspace-apps/${enc(app)}/activity`),
+      audit: (orgId, app, page) =>
+        request<AuditPage>(`${org(orgId)}/workspace-apps/${enc(app)}/audit`, { query: { ...page } }),
+      joinAudience: async (orgId, app) => {
+        await request(`${org(orgId)}/workspace-apps/${enc(app)}/audience/me`, { json: {} });
+      },
+      executions: (orgId, { app, tests, state, title, on }, before) =>
+        request<WorkspaceAppExecutions>(`${org(orgId)}/workspace-app-executions`, {
+          query: {
+            app,
+            tests,
+            state,
+            title,
+            function: on?.function,
+            why: on?.why,
+            step: on?.step ?? undefined,
+            before,
+          },
+        }),
+      execution: (orgId, app, id) => request<WorkspaceAppExecution>(executionPath(orgId, app, id)),
+      executionSteps: (orgId, app, id, { notDone, after }) =>
+        request<WorkspaceAppSteps>(`${executionPath(orgId, app, id)}/steps`, {
+          query: { notDone: notDone ? "1" : undefined, after },
+        }),
+      executionStep: (orgId, app, id, step) =>
+        request<WorkspaceAppStep>(`${executionPath(orgId, app, id)}/steps/${enc(step)}`),
+      decideExecutions: (orgId, app, { act, which, on }) =>
+        request<{ count: number }>(`${org(orgId)}/workspace-apps/${enc(app)}/executions/decide`, {
+          json: {
+            ...{ act, on },
+            which: "id" in which ? which : { name: which.function, why: which.why, op: which.step },
+          },
+        }),
+      schedule: (orgId, app, schedule) => request<WorkspaceAppSchedule>(schedulePath(orgId, app, schedule)),
+      firings: (orgId, app, schedule, before) =>
+        request<WorkspaceAppFirings>(`${schedulePath(orgId, app, schedule)}/firings`, { query: { before } }),
+      changeSchedule: async (orgId, app, schedule, act) => {
+        await request(`${schedulePath(orgId, app, schedule)}/change`, { json: { act } });
+      },
+      resumeMessages: async (orgId, app) => {
+        await request(`${org(orgId)}/workspace-apps/${enc(app)}/messages/resume`, { json: {} });
+      },
+      listener: (orgId, app, listener) => request<WorkspaceAppListener>(listenerPath(orgId, app, listener)),
+      listenerEndings: (orgId, app, listener, before) =>
+        request<WorkspaceAppListenerEndings>(`${listenerPath(orgId, app, listener)}/endings`, { query: { before } }),
+      listenerLog: (orgId, app, listener, before) =>
+        request<WorkspaceAppListenerLog>(`${listenerPath(orgId, app, listener)}/log`, { query: { before } }),
+      sockets: (orgId, app, of) =>
+        request<WorkspaceAppSockets>(`${org(orgId)}/workspace-apps/${enc(app)}/sockets`, { query: { ...of } }),
+      changeListener: async (orgId, app, listener, act) => {
+        await request(`${listenerPath(orgId, app, listener)}/change`, { json: { act } });
+      },
+      webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
+      webhookCalls: (orgId, app, webhook, before) =>
+        request<WorkspaceAppWebhookCalls>(`${webhookPath(orgId, app, webhook)}/calls`, { query: { before } }),
+      webhookAddress: (orgId, app, webhook) =>
+        request<{ address: string }>(`${webhookPath(orgId, app, webhook)}/address`),
+      newWebhookAddress: (orgId, app, webhook) =>
+        request<{ address: string }>(`${webhookPath(orgId, app, webhook)}/address`, { json: {} }),
+      makeWebhookSecret: (orgId, app, webhook) =>
+        request<{ secret: string }>(`${webhookPath(orgId, app, webhook)}/secret`, { json: {} }),
+      decideCalls: (orgId, app, webhook, decision) =>
+        request<{ count: number }>(`${webhookPath(orgId, app, webhook)}/decide`, { json: decision }),
+      resumeWebhook: async (orgId, app, webhook) => {
+        await request(`${webhookPath(orgId, app, webhook)}/resume`, { json: {} });
+      },
+      request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),
+      requestSkill: (orgId, id, name) =>
+        request<{ text: string }>(`${org(orgId)}/workspace-app-requests/${enc(id)}/skills/${enc(name)}`),
+      sendRequest: (orgId, id) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/send`, { json: {} }),
+      withdrawRequest: (orgId, id) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/withdraw`, { json: {} }),
+      inChannel: async (orgId, channelId) =>
+        (await request<{ apps: ChannelWorkspaceApp[] }>(`${org(orgId)}/channels/${enc(channelId)}/workspace-apps`))
+          .apps,
+      ofFile: async (orgId, id) =>
+        (await request<{ apps: FileWorkspaceApp[] }>(`${org(orgId)}/artifacts/${enc(id)}/workspace-apps`)).apps,
+      shareFile: async (orgId, id, apps) =>
+        (
+          await request<{ apps: FileWorkspaceApp[] }>(`${org(orgId)}/artifacts/${enc(id)}/workspace-apps`, {
+            method: "PUT",
+            json: { apps },
+          })
+        ).apps,
+      decideRequest: (orgId, id, approve) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/decide`, {
+          json: { approve },
+        }),
+      versions: (orgId, app, before) =>
+        request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions`, { query: { before } }),
+      version: (orgId, app, version, against) =>
+        request<WorkspaceAppVersion>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}`, {
+          query: { against },
+        }),
+      versionFile: (orgId, app, version, file) =>
+        request<WorkspaceAppVersionFile>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/file`, {
+          query: { ...file },
+        }),
+      makeLive: (orgId, app, version, live, moving) =>
+        request<WorkspaceAppWentLive>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live`, {
+          json: { live, moving },
+        }),
+      goLiveFailureRead: (orgId, app, version) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live/read`, { method: "POST" }),
+      setAlone: (orgId, app, alone) =>
+        request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/alone`, {
+          method: "PUT",
+          json: { alone },
+        }),
+      lookAtPackage: async (orgId, file, signal) =>
+        orThrow(
+          await files.upload<InBody<WorkspaceAppPackageLook | WorkspaceAppPackageRefused>>(
+            `${packages(orgId)}/look`,
+            packageForm(file),
+            { signal },
+          ),
+        ),
+      importPackage: async (orgId, file, to, signal) =>
+        orThrow(
+          await files.upload<InBody<WorkspaceAppPackageKept | WorkspaceAppPackageRefused>>(
+            packages(orgId),
+            packageForm(file, to),
+            { signal },
+          ),
+        ),
+      exportPackage: async (orgId, app, version) => {
+        const path = `${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/package`;
+        return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
+      },
+      kitFile: (path) => files.text(path),
+    },
     skills: {
       list: async (orgId) => (await request<{ skills: Skill[] }>(`${org(orgId)}/skills`)).skills,
       get: (orgId, id) => request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}`),
+      guide: async (orgId) => (await request<{ guide: BuildingGuide | null }>(`${org(orgId)}/building-guide`)).guide,
       create: (orgId, input) => request<SkillDetail>(`${org(orgId)}/skills`, { json: input }),
       import: (orgId, input, upload) =>
         request<SkillDetail | SkillPick>(`${org(orgId)}/skills/import`, {
@@ -2248,7 +2684,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       thumbUrl: (orgId, id, { version, width }) =>
         `${base}${org(orgId)}/artifacts/${enc(id)}/thumb?version=${version}&w=${width}`,
       upload: async (orgId, file, options = {}, upload) => {
-        const sent = goesInParts(file) ? await inParts(org(orgId), file, options, upload) : null;
+        const sent = goesInParts(file)
+          ? await inParts<ArtifactDetail>(`${org(orgId)}/uploads`, file, options, upload)
+          : null;
         if (sent) return sent;
         const form = new FormData();
         form.append("file", file, file.name);
@@ -2260,7 +2698,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       },
       uploadVersion: async (orgId, id, file, options = {}, upload) => {
         const target = { artifactId: id, ...options };
-        const sent = goesInParts(file) ? await inParts(org(orgId), file, target, upload) : null;
+        const sent = goesInParts(file)
+          ? await inParts<ArtifactDetail>(`${org(orgId)}/uploads`, file, target, upload)
+          : null;
         if (sent) return sent;
         const form = new FormData();
         form.append("file", file, file.name);
@@ -2656,7 +3096,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     notifications: {
       list: (orgId, query = {}) =>
         request<NotificationPage>(`${org(orgId)}/notifications`, {
-          query: { filter: query.filter, cursor: query.cursor, limit: query.limit },
+          query: { filter: query.filter, app: query.app, cursor: query.cursor, limit: query.limit },
         }),
       count: (orgId) => request<NotificationCount>(`${org(orgId)}/notifications/count`),
       waiting: (orgId, channelId) => request<WaitingList>(`${org(orgId)}/waiting`, { query: { channelId } }),
@@ -2666,10 +3106,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/done`, { json: { done } }),
       snooze: (orgId, id, until) =>
         request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/snooze`, { json: { until } }),
-      readAll: (orgId, filter) =>
-        request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: filter ? { filter } : {} }),
-      doneAll: (orgId, filter) =>
-        request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: filter ? { filter } : {} }),
+      readAll: (orgId, filter, app) =>
+        request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: { filter, app } }),
+      doneAll: (orgId, filter, app) =>
+        request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: { filter, app } }),
       prefs: (orgId) => noticePrefs(orgId),
       setPref: (orgId, category, on) => noticePrefs(orgId, { method: "PUT", json: { category, on } }),
       setPrefLevel: (orgId, level) => noticePrefs(orgId, { method: "PUT", json: { level } }),

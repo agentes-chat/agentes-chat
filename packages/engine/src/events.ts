@@ -181,7 +181,8 @@ export type ChannelEvent =
        */
       goesOn?: true;
       /**
-       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back,
+       * a Workspace app's post it edited).
        * No answer and no end of its run: the apps only redraw it.
        */
       changed?: true;
@@ -757,7 +758,7 @@ export type ChannelEvent =
   /** A message was unpinned. */
   | { type: "message.unpinned"; channelId: string; messageId: string }
   /**
-   * Its writer deleted a message (ADR 0336): it leaves every list, its pin with it, and what quotes it says it is gone.
+   * Its writer deleted a message (ADR 0336), or a Workspace app a post nobody had answered (ADR 0409 §10): it leaves every list, its pin with it, and what quotes it says it is gone.
    * `tombstone`: its thread goes on, so this stands in its place. Undo publishes `message.created` with `changed`.
    */
   | {
@@ -1124,6 +1125,8 @@ export type OrgEvent =
   | { type: "membership.revoked"; orgId: string; userId: string; channelId?: string; quiet?: true }
   /** The channel is gone for everyone. */
   | { type: "channel.archived"; orgId: string; channelId: string }
+  /** Who reads a conversation nobody is a member of may have changed: whoever listens to it is looked at again. */
+  | { type: "channel.readers_changed"; orgId: string; channelId: string }
   /** Something every member of the org may see (org-wide issues, calendar): forwarded as `scope: "org"`. */
   | { type: "org.broadcast"; orgId: string; event: { type: string; [key: string]: unknown } };
 
@@ -1183,14 +1186,14 @@ export const publishChannelsChanged = (pubsub: PubSub | undefined, orgId: string
 
 /**
  * A list any member may have open changed: the Drive's files (saved, changed, moved, deleted, restored), the calendar,
- * the routines, agents' memories learned in the background, the agents' own email (ADR 0333), or the live calls (ADR
- * 0298: one started, ended, or someone came or went). Same contract as the agents': no ids, each app reads
+ * the routines, agents' memories learned in the background, the agents' own email (ADR 0333), the live calls (ADR 0298: one
+ * started, ended, or someone came or went), or the Workspace apps with a page (ADR 0401 §8). Same contract as the agents': no ids, each app reads
  * again what its person may see.
  */
 export const publishListChanged = (
   pubsub: PubSub | undefined,
   orgId: string,
-  list: "artifacts" | "calendar" | "routines" | "memory" | "calls" | "email",
+  list: "artifacts" | "calendar" | "routines" | "memory" | "calls" | "email" | "workspace_apps",
 ) => publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: `${list}.changed` } });
 
 /** An event for one person (forwarded to every connection they have open in that organization). */

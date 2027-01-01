@@ -593,6 +593,8 @@ test("the content address answers public links alone, however its name is writte
     expect((await at("/api/auth/sign-in/email", { method: "POST", body: "{}" })).status).toBe(404);
     expect((await at(short, { method: "POST" })).status).toBe(404);
     expect(await (await at(short)).text()).toBe("poster");
+    // What a document is drawn in, for a page on this origin alone.
+    expect((await at("/api/page-frame")).headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
     expect(await (await at("/robots.txt")).text()).toBe("User-agent: *\nDisallow: /\n");
     const home = await at("/");
     expect(home.status).toBe(200);

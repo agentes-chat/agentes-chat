@@ -284,7 +284,7 @@ export async function setup(
     brains?: RunExecutorDeps["brains"];
   } = {},
 ) {
-  const { db, close } = await createTestDatabase();
+  const { db, close, pglite } = await createTestDatabase();
   const keyWrapper: KeyWrapper = createLocalKeyWrapper(SECRET);
   const owner = await addUser(db, "ana");
   const { organization: org, general } = await createOrganization(db, owner.id, {
@@ -515,6 +515,7 @@ export async function setup(
   };
 
   return {
+    pglite,
     db,
     close,
     keyWrapper,

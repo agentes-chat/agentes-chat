@@ -95,6 +95,12 @@ export async function stillWaits(tx: Executor, m: Message, now = Date.now()): Pr
     ...one(proposals, sql`${s.contextProposals}`, "pending"),
     ...one(folder, sql`${s.machineAccessRequests}`, "pending"),
     ...one(meta.browserHandoff ? [id] : [], sql`${s.browserHandoffs}`, "pending", "active"),
+    // A page of a Workspace app's browser that waits for a person (ADR 0411 §10).
+    ...has(
+      idsIn(at(meta.handOff, "id")),
+      sql`${s.workspaceAppHandOffs} h where h.org_id = ${orgId}::uuid and h.message_id = ${id}::uuid
+        and h.state in ('waiting', 'held')`,
+    ),
     ...has(
       sessions,
       sql`${s.codingTasks} c where ${mine("c", sessions)} and c.state in ('starting', 'working', 'waiting')`,

@@ -15,7 +15,6 @@ import {
   sameOrder,
   sidebarItemOrder,
   sidebarPlace,
-  sidebarSections,
 } from "@agenteschat/client/lib/sidebar-items";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -263,8 +262,8 @@ export function SidebarSetupDialog({ open, onClose }: { open: boolean; onClose: 
               <button
                 type="button"
                 className="ac-link ac-link--muted"
-                disabled={sameOrder(sections.order, sidebarSections(personal))}
-                onClick={() => sections.put([...sidebarSections(personal)])}
+                disabled={sameOrder(sections.order, sections.defaults)}
+                onClick={() => sections.put(sections.defaults)}
               >
                 {t("contextMenu.restoreOrder")}
               </button>

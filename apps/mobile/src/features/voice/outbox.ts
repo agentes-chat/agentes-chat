@@ -1,5 +1,6 @@
 import {
   ApiError,
+  type AppMessageRef,
   type ArtifactRef,
   keys,
   type LiveRef,
@@ -44,6 +45,8 @@ export interface VoiceSend {
   artifacts?: ArtifactRef[];
   /** In a live file's conversation (ADR 0199): what was selected in the file, the message's `meta.liveRef`. */
   liveRef?: LiveRef;
+  /** In an app's own conversation (ADR 0412 §12): the page it is about, the message's `meta.appRef`. */
+  appRef?: AppMessageRef;
   /** The passages quoted in `text`, each with where it is from: the message's `meta.quotes`. */
   quotes?: DraftQuote[];
   createdAt: string;

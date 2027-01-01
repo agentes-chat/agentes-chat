@@ -21,7 +21,8 @@ mock.module("../../src/features/files/source", () => ({
   localCopy: async (_api: unknown, _orgId: string, file: { title: string }) => ({ uri: file.title, source: {} }),
   downloadFile: async ({ uri }: { uri: string }) => kept.push(uri) > 0,
 }));
-const { ISOLATED_WEB_VIEW, STORAGE_STANDINS } = await import("../../src/features/blocks/logic");
+const { STORAGE_STANDINS } = await import("@agenteschat/client/lib/page-text");
+const { ISOLATED_WEB_VIEW } = await import("../../src/features/blocks/logic");
 
 const REPORT = upload("report.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 

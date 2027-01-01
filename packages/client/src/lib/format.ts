@@ -96,6 +96,10 @@ const inZone = (timeZone?: string) => (timeZone ? { timeZone } : {});
 export const formatTime = (locale: string, iso: string, timeZone?: string) =>
   dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", ...inZone(timeZone) }).format(new Date(iso));
 
+/** "10:42:07", "8:39:07 PM": a line of a log. */
+export const formatTimeToSecond = (locale: string, iso: string) =>
+  dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", second: "2-digit" }).format(new Date(iso));
+
 /** A wall-clock "HH:MM" (a routine's time, in its own zone) as the language writes a time: "8:00 AM", "08:00". */
 export function formatWallTime(locale: string, hhmm: string) {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
@@ -329,6 +333,10 @@ export function whenAt(t: TFunction, locale: string, iso: string, now = new Date
   if (days === 1) return t("format.yesterdayAt", { time: formatTime(locale, iso) });
   return formatShortDate(locale, iso);
 }
+
+/** The same with its hour however far it is, where several of one day are told apart by it. */
+export const wasAt = (t: TFunction, locale: string, iso: string, now = new Date()) =>
+  daysBetween(iso, now) < 2 ? whenAt(t, locale, iso, now) : nextLabel(locale, iso);
 
 /** "Enviada hoje às 15:06", "Enviada ontem às 9:12", "Enviada em 12 out às 18:40" (a receipt's last line). */
 export function sentAtLine(t: TFunction, locale: string, iso: string, now = new Date()) {

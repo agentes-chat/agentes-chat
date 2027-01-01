@@ -1,11 +1,18 @@
 import type { NotificationKind } from "@agenteschat/client";
 import {
+  appPageTarget,
+  appStateTarget,
+  appTalkTarget,
+  handOffTarget,
   INBOX_FILTERS,
   type InboxFilter,
+  isAppStateNotice,
+  lentTarget,
   type OpenTarget,
   ROUTINE_TROUBLE,
   WIDGET_NOTICES,
 } from "@agenteschat/client/lib/notifications";
+import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 
 /**
  * A click on a browser notification (Web Push, ADR 0071) lands where a click on the same notification in the
@@ -29,6 +36,23 @@ export interface PushOpenData {
   /** A board's notice (ADR 0135), when the push names its board and widget. */
   dashboardId?: string;
   widgetId?: string;
+  /** The Workspace app that was paused or passed on (ADR 0401). */
+  workspaceAppId?: string;
+  /** One of its webhooks (ADR 0406 §8), by its name in the app. */
+  webhook?: string;
+  /** One of its schedules, by its name in the app. */
+  schedule?: string;
+  /** About the messages it hears or a place it lost (ADR 0406 §7, ADR 0409 §13). */
+  messages?: boolean;
+  /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
+  own?: boolean;
+  /** The one execution of it that Halted (ADR 0405 §6). */
+  execution?: string;
+  /** The Version of it that didn't go live (ADR 0403 §6). */
+  version?: number;
+  /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
+  appHandle?: string;
+  appRoute?: string;
   /** A call's ring (`call_incoming`): the notification's own id is the ring's. */
   callId?: string;
   /** Whose notification it is: a browser signed in with several accounts opens it as theirs (ADR 0183). */
@@ -45,6 +69,11 @@ const PLACE_KEYS = [
   "messageId",
   "dashboardId",
   "widgetId",
+  "workspaceAppId",
+  "appHandle",
+  "webhook",
+  "schedule",
+  "execution",
   "callId",
 ] as const;
 
@@ -64,6 +93,11 @@ export function pushOpenDataOf(raw: unknown): PushOpenData | null {
   };
   for (const key of PLACE_KEYS) if (isId(data[key])) out[key] = data[key];
   if (isId(data.user)) out.user = data.user;
+  if (data.own === "true") out.own = true;
+  if (data.messages === "true") out.messages = true;
+  if (/^[1-9]\d{0,8}$/.test(String(data.version))) out.version = Number(data.version);
+  const route = appRoute(data.appRoute);
+  if (route) out.appRoute = route;
   return out;
 }
 
@@ -91,12 +125,15 @@ export function pushOpenOf(path: string): { orgId: string; notificationId: strin
 
 /**
  * The inbox's route search (`validateSearch`): `open`, a notification to open where the inbox would; `filter`, the
- * filter it starts on; `approval`, a request to open in it; `agent`, whose improvement an old link points at.
+ * filter it starts on; `approval`, a request to open in it; `item`, a notification read right in it; `agent`, whose
+ * improvement an old link points at, `app`, the Workspace app that `item` is of.
  */
 export function notificationsSearch(search: Record<string, unknown>): {
   open?: string;
   filter?: InboxFilter;
   approval?: string;
+  item?: string;
+  app?: string;
   agent?: string;
 } {
   const value = search[PUSH_OPEN_PARAM];
@@ -106,6 +143,8 @@ export function notificationsSearch(search: Record<string, unknown>): {
     ...(filter ? { filter } : {}),
     ...(filter === "proposals" && isId(search.agent) ? { agent: search.agent } : {}),
     ...(filter !== "proposals" && isId(search.approval) ? { approval: search.approval } : {}),
+    ...(filter !== "proposals" && isId(search.item) ? { item: search.item } : {}),
+    ...(filter !== "proposals" && isId(search.item) && isId(search.app) ? { app: search.app } : {}),
   };
 }
 
@@ -173,6 +212,16 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "device.folder_request")
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
+  if (kind === "workspace_app_hand_off") return data.handoffId ? handOffTarget(data.handoffId) : null;
+  if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
+  if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle, data.appRoute);
+  // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
+  if (kind && isAppStateNotice(kind))
+    return appStateTarget(data.workspaceAppId, data.version ? { ...data, statusTo: "not_live" } : data, kind);
+  // What waited in an app is gone from the inbox: its page still says how that stands.
+  if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
+  // A message of an app's own conversation (ADR 0412 §12), which has no page of its own.
+  if (data.appHandle && data.messageId) return appTalkTarget(data.appHandle, data.messageId);
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.
   if (kind && WIDGET_NOTICES.has(kind as NotificationKind))
     return data.dashboardId

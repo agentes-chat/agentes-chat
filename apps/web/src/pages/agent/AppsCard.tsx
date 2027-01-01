@@ -13,9 +13,12 @@ import { runCodeNote } from "@agenteschat/client/lib/brain";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
 import { choiceOf, fromMailLevel } from "@agenteschat/client/lib/mail";
 import { addsConnectors, can as orgCan } from "@agenteschat/client/lib/permissions";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { AGENT_PAGE } from "@agenteschat/i18n/agent-page";
 import {
+  AppMark,
   Button,
   Card,
   CardHeader,
@@ -358,7 +361,9 @@ function addableApp(t: TFunction, r: AccessResource, items: ReturnType<typeof us
     id: r.id,
     name,
     mark:
-      item && hasOwnMark(item.def, item.image) ? (
+      r.connector === WORKSPACE_APP ? (
+        <AppMark color={workspaceAppColor(r.connectionId)} name={name} size={16} />
+      ) : item && hasOwnMark(item.def, item.image) ? (
         <ConnectorIcon def={item.def} image={item.image} label={name} size="line" />
       ) : null,
   };

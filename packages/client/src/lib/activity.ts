@@ -73,6 +73,11 @@ export type ActivityKind =
   | "listingReminders"
   | "listingRoutines"
   | "checkingComputer"
+  | "buildingApp"
+  | "publishingApp"
+  | "sharingApp"
+  | "testingApp"
+  | "readingApp"
   | "writingWiki"
   | "readingWiki"
   | "linkingWiki"
@@ -306,6 +311,18 @@ const BUILTIN: Record<string, ActivityKind> = {
   read_webhook_call: "listingRoutines",
   computer_status: "checkingComputer",
   wait_for_device: "waitingForDevice",
+  create_app: "buildingApp",
+  change_app: "buildingApp",
+  submit_app: "buildingApp",
+  import_app: "buildingApp",
+  publish_app: "publishingApp",
+  share_app: "sharingApp",
+  test_app: "testingApp",
+  look_at_app: "testingApp",
+  query_app_test_data: "testingApp",
+  read_app: "readingApp",
+  read_app_activity: "readingApp",
+  fetch_app: "readingApp",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",
   list_wiki_pages: "readingWiki",
@@ -332,6 +349,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   wait_for_code: "updatingCode",
   open_pull_request: "openingPullRequest",
   hand_off: "handingOff",
+  // The one answer to work a Workspace app gave.
+  hand_in_answer: "handingOff",
   record_findings: "recordingFindings",
   complete_mission: "deliveringMission",
   request_permission: "requestingAccess",
@@ -842,14 +861,14 @@ export function barElapsed(t: TFunction, entries: ActivityEntry[], runs: LiveRun
 }
 
 /** "trabalhando", "consultando o GitHub". */
-export const activityVerb = (t: TFunction, a: Activity) =>
-  a.kind === "preparingCli"
-    ? t(`chat.activity.${a.percent != null ? "preparingCliPct" : "preparingCli"}`, {
-        app: appLabel(a),
-        computer: a.computer ?? "",
-        percent: a.percent ?? 0,
-      })
-    : t(`chat.activity.${a.kind}`, { app: appLabel(a) });
+export const activityVerb = (t: TFunction, a: Activity) => {
+  const app = appLabel(a);
+  if (a.kind !== "preparingCli") return t(`chat.activity.${a.kind}`, { app });
+  const computer = a.computer ?? "";
+  return a.percent == null
+    ? t("chat.activity.preparingCli", { app, computer })
+    : t("chat.activity.preparingCliPct", { app, computer, percent: a.percent });
+};
 
 /**
  * The app as people read it: a connector's slug ("himetrica") starts with a capital ("Himetrica"); a name with

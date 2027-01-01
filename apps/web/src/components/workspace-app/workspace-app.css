@@ -1,0 +1,203 @@
+/* A Workspace app opened (ADR 0410 §2): the product's line over it, and its page, which owns the rest. */
+.app-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pane);
+}
+/* The menu and the app's mark stay on the name's first row, a small button's 32 (the mark and a line
+   are 24), however much wraps under it. */
+.app-page__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--page-x);
+}
+.app-page__head > * {
+  flex: none;
+}
+.app-page__head > .ac-appmark {
+  margin-block: var(--space-1);
+}
+.app-page__head > .nav-toggle {
+  margin-block: calc((var(--control-h-sm) - var(--control-h-md)) / 2);
+}
+/* A long name takes the row beside the mark, its tag under it, and the buttons go under it all. */
+.app-page__head > .app-page__title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  max-width: calc(100% - 24px - var(--space-2));
+}
+/* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
+@media (max-width: 760px) {
+  .app-page__head {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  }
+  /* The menu's button stands on that row too. */
+  .app-page__head > .app-page__title {
+    flex-basis: 160px;
+  }
+}
+.app-page__name {
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--space-1);
+  font-size: var(--text-md);
+  line-height: 24px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+/* On the narrowest phone the next one goes under, never past the edge. */
+.app-page__head > .app-page__acts {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  row-gap: var(--space-2);
+}
+.app-page__strip {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--page-x);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.app-page__news {
+  flex: none;
+  margin: 0 var(--page-x) var(--space-3);
+}
+.app-page__frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Unseen until it has drawn: a frame is white before its document is. */
+.app-page__frame > iframe {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  visibility: hidden;
+}
+.app-page__frame[data-ready] > iframe {
+  visibility: visible;
+}
+.app-page__wait {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-4) var(--page-x);
+}
+.app-page > .app-page__wait {
+  position: static;
+  flex: 1 1 auto;
+}
+/* A short window scrolls it, its buttons never past the edge. */
+.app-page__state {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: safe center;
+  min-height: 0;
+  padding: var(--space-4) var(--page-x);
+  overflow-y: auto;
+}
+/* It broke: what its code said stands right under that, in the middle as one. */
+.app-page__broke {
+  margin-block: auto;
+}
+/* What the app asks of the person's own, where its page will be: a long one scrolls. */
+.app-page__card {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: safe center;
+  justify-content: safe center;
+  min-height: 0;
+  padding: var(--space-4) var(--page-x);
+  overflow-y: auto;
+}
+.app-page__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scrim);
+  background: var(--scrim);
+}
+/* An app on the page that lists them (AppsPage.tsx): the whole row opens it, its menu over that. */
+.app-listed {
+  position: relative;
+  padding-block: var(--row-py);
+}
+.app-listed:hover {
+  background: var(--plate-soft);
+}
+.app-listed__name {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.app-listed__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+html:not([data-pointer]) .app-listed__name:focus-visible {
+  outline: none;
+}
+html:not([data-pointer]) .app-listed__name:focus-visible::after {
+  box-shadow: var(--focus-ring-inset);
+}
+.app-listed__menu {
+  position: relative;
+  z-index: var(--z-raised);
+}
+/* What an app told me, in the inbox (AppNotices.tsx): a press on the row opens its page of the app. */
+.app-notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.app-notices__more {
+  align-self: flex-start;
+}
+.app-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.app-notice__words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-notice__title {
+  text-align: start;
+}
+.app-notice__line {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app-notice__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Its plate as far from the row's side as from its top. */
+.app-notice__end > button {
+  margin-inline-end: calc(-1 * var(--ghost-plate));
+}

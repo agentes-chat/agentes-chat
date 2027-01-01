@@ -59,6 +59,8 @@ export interface SettingsReach {
   feedback?: boolean;
   /** They have anything in Você's Linked accounts (`useLinksShown`). */
   links?: boolean;
+  /** The server runs Workspace apps, which may hold something of the person's (ADR 0409 §8). */
+  lent?: boolean;
   /** The server knows the choice about AI and blocks (`useTakesBlocks`): their rows in Conta. */
   takesBlocks?: boolean;
   /** The server has two-step sign-in (ADR 0352). */
@@ -165,6 +167,14 @@ function mine(reach: SettingsReach): SettingEntry[] {
       path: [ME],
       href: "/me/linked-accounts",
       words: "meetingGoogle.none",
+    },
+    reach.lent === true && {
+      id: "lent",
+      scope: "me",
+      icon: "key",
+      label: "settings.section.lent",
+      path: [ME],
+      href: "/me/lent-apps",
     },
     !!org && {
       id: "start",

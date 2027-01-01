@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { manyPeople } from "../../test/fakes/people-usage";
 import {
   apiBudgets,
   manyUsageRows,
@@ -26,6 +27,7 @@ const meta = {
         "components/usage/UsageShare.tsx",
         "components/usage/SendPicture.tsx",
         "components/usage/UsageRecap.tsx",
+        "components/PeopleUsage.tsx",
       ],
     },
   },
@@ -191,3 +193,42 @@ export const ApiBudgets: StoryObj = settingsScreen(URL_OF, {
     (await onPage('[aria-labelledby="sec-usage-api"]')).scrollIntoView({ block: "center" });
   },
 });
+
+/** Each person's month: found by its place among the tabs, as the long-text stories play in German too. */
+const people = (play?: () => Promise<void>): StoryObj => ({
+  ...settingsScreen(`/org/${ORG_ID}/settings/usage`, {
+    state: manyPeople,
+    play: async () => {
+      const tabs = await within(document.body).findAllByRole("tab", {}, { timeout: 5000 });
+      await userEvent.click(tabs.at(-1) as HTMLElement);
+      await onPage(".pu-head");
+      await play?.();
+    },
+  }),
+  tags: ["long-text", "mid-width"],
+});
+
+/** Everyone's use this month, the longest names and the largest amounts among them. */
+export const People = people();
+
+/** The same with a filter nobody is in: near the limit, then only who uses the other agent. */
+export const PeopleNobody: StoryObj = {
+  ...people(async () => {
+    await userEvent.click(await onPage(".ac-toolbar [aria-pressed]"));
+    const [, , agent] = within(document.body).getAllByRole("combobox");
+    await userEvent.click(agent as HTMLElement);
+    await userEvent.click((await within(document.body).findAllByRole("option")).at(-1) as HTMLElement);
+    await onPage(".ac-table .ac-empty");
+  }),
+  name: "People, no one in the filters",
+};
+
+/** A person's month, over the list: their limit, the agents they used, and the ones they look after. */
+export const PeopleOne: StoryObj = {
+  ...people(async () => {
+    await userEvent.click(await onPage(".ac-table tr:nth-child(3) .ac-table__open"));
+    await dialogOpen();
+    await onPage(".pu-drawer__body");
+  }),
+  name: "People, one person's month",
+};

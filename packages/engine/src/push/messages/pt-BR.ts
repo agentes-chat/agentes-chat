@@ -71,6 +71,58 @@ export const ptBR: PushStrings = {
   proposalWaitingTitle: (a) => `${a} propõe uma melhoria`,
   dashboardProposalTitle: (a) => `${a} quer publicar um painel`,
   dashboardProposalBody: (d) => (d ? `“${d}” · Toque para decidir.` : "Toque para decidir."),
+  appRequestTitle: (app) => `${app} pede sua aprovação`,
+  appRequestBody: "Toque para decidir.",
+  appDecidedTitle: (app) => `O pedido de ${app} foi respondido`,
+  appDecidedBody: "Toque para ver o que foi aprovado.",
+  appPausedTitles: {
+    killed: (app) => `${app} foi pausado porque o código dele era encerrado toda vez`,
+    outdated: (app) => `${app} está pausado até ser refeito`,
+    database: (app) => `${app} foi pausado porque os dados dele não passaram em uma verificação de segurança`,
+    files: (app) => `${app} foi pausado porque faltam arquivos dele no armazenamento`,
+    owner_left: (app) => `${app} foi pausado porque quem era dono dele saiu`,
+  },
+  appPausedTitle: (app) => `${app} foi pausado`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} arquivou ${app}` : `${by} pausou ${app}`),
+  appPausedBody: "Toque para ver o que você pode fazer.",
+  appsComputingTitle: "Os apps do workspace chegaram ao limite de processamento de hoje",
+  appsComputingBody: "Eles ficam pausados até amanhã.",
+  appPassedTitle: (app) => `Agora é você quem cuida de ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready
+      ? `${app} tem uma atualização pronta para entrar no ar`
+      : `${app} precisa de um conserto antes de ser atualizado`,
+  appNotLiveTitle: (app, version) => `A Versão ${version} de ${app} não entrou no ar`,
+  appHaltedTitle: (app, n) =>
+    n === 1 ? `${n} execução parada de ${app} espera você` : `${n} execuções paradas de ${app} esperam você`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    n === 1
+      ? `${n} chamada parada a ${webhook} de ${app} espera você`
+      : `${n} chamadas paradas a ${webhook} de ${app} esperam você`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} não conseguiu tratar ${n} ${n === 1 ? "mudança" : "mudanças"} da conta ${account}`,
+  appWebhookPausedTitle: (webhook, app) => `O webhook ${webhook} de ${app} foi pausado`,
+  appSchedulePausedTitle: (schedule, app) => `O agendamento ${schedule} de ${app} foi pausado`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `O Listener ${listener} de ${app} está parado` : `Os Listeners de ${app} estão parados`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `O agendamento ${schedule} de ${app} falhou`
+      : `O agendamento ${schedule} de ${app} falhou ${n} vezes seguidas`,
+  appMessagesPausedTitle: (app) => `${app} não ouve mais mensagens`,
+  appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} pulou uma mensagem` : `${app} pulou ${n} mensagens seguidas`),
+  appPlaceLostTitle: (app) => `${app} ainda pode ter cópias de um lugar que foi tirado dele`,
+  appWaitsForComputerTitle: (app, computer) => `${app} está esperando ${computer}, que está offline`,
+  appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
+  appHandOffTitle: (app) => `${app} precisa de uma pessoa no navegador`,
+  appAccountsTitle: (app, n) => `${n} contas de ${app} precisam reconectar`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Um certificado em ${app} termina em breve` : `${n} certificados em ${app} terminam em breve`,
+  appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
+  appAccountFieldTitle: (account, app) => `${app} pede para ler mais da sua conta ${account}`,
+  appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,
+  appViewTitle: (app) => `${app} pede para ler em seu nome`,
+  appNoticesWait: (n) => `${n} coisas esperam você`,
   joinRequestTitle: (name, org) => `${name} pede para entrar na ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} sugeriu ${name} para a ${org}`,
   joinRequestBody: "Toque para aprovar ou recusar.",

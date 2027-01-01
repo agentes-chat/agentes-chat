@@ -1,8 +1,8 @@
 # 0113. Live blocks and polls: what an agent shows to be used, not kept
 
-- Status: Accepted
+- Status: Accepted. Amended 2026-12-26 (a page is drawn in the sealed frame of ADR 0410)
 - Date: 2026-11-01 (blocks as parts the apps draw: 2026-11-06)
-- Code: `packages/ui/src/blocks/spec.ts` (`parseBlockSpec`, `viewBlock`, `dryRunBlock`) and `expr.ts` (the formula language), `packages/engine/src/blocks.ts` (`show_block`, `start_poll`, `votePoll`, `closePoll`, `replyToBlock`, `BLOCK_MANUAL`), `packages/engine/src/block-state.ts` (`setBlockState`, `drawBlock`, `blockStateNotes`, `blockShows`), `packages/db/src/schema/storage.ts` (`artifacts.in_drive`, `polls`, `poll_votes`, `block_states`), `packages/client/src/api/queries.ts` (`useSharedBlock`, `useBlockValues`), `packages/client/src/lib/block-kit.ts` (the kit), `packages/client/src/lib/blocks.ts` (the page, what a frame may say), `packages/client/src/lib/isolated-page.ts`, web `apps/web/src/components/blocks/*` (`SpecBlock.tsx`), phone `apps/mobile/src/features/blocks/*` (`SpecBlock.tsx`)
+- Code: `packages/ui/src/blocks/spec.ts` (`parseBlockSpec`, `viewBlock`, `dryRunBlock`) and `expr.ts` (the formula language), `packages/engine/src/blocks.ts` (`show_block`, `start_poll`, `votePoll`, `closePoll`, `replyToBlock`, `BLOCK_MANUAL`), `packages/engine/src/block-state.ts` (`setBlockState`, `drawBlock`, `blockStateNotes`, `blockShows`), `packages/db/src/schema/storage.ts` (`artifacts.in_drive`, `polls`, `poll_votes`, `block_states`), `packages/client/src/api/queries.ts` (`useSharedBlock`, `useBlockValues`), `packages/client/src/lib/block-kit.ts` (the kit), `packages/client/src/lib/blocks.ts` (the page, what a frame may say), `packages/client/src/lib/isolated-page.ts`, web `apps/web/src/components/blocks/*` (`SpecBlock.tsx`) over `apps/web/src/components/PageFrame.tsx`, phone `apps/mobile/src/features/blocks/*` (`SpecBlock.tsx`)
 
 ## Context
 
@@ -27,7 +27,7 @@ Two questions decide the design: how something an agent wrote can run in the con
 **Stored as an artifact, kept out of the Drive.** Kinds `block` and `poll`, `in_drive = false`. That reuses channel visibility, versions, `meta.artifacts` on the reply, events and trash. Being out of the Drive also keeps them out of `listArtifacts` and search. The message only points at the block, so its code doesn't weigh on the conversation's history. "Guardar no Drive" sets the flag and indexes it.
 
 **A page runs isolated, on every surface.**
-- Web: a sandboxed frame with an opaque origin, the policy of ADR 0019 in a fixed prefix, and `frame-src` on our pages.
+- Web: a sandboxed frame with an opaque origin, whose empty document the server answers sealed (ADR 0410 §1) and which is then handed the page, the policy of ADR 0019 in a fixed prefix, and `frame-src` on our pages.
 - Phone: the web view is the sandbox. MCP Apps requires a nested proxy frame only of hosts that are web pages, and hosts on React Native map the rules onto web view props. Ours has no cookies, storage or file access, opens no windows, and refuses every navigation in `onShouldStartLoadWithRequest` with `originWhitelist` open: an address refused by that list would be handed to the system to open, which is itself a way out.
 - It doesn't scroll by itself in the list (`scrollEnabled` and `nestedScrollEnabled` off): on Android a web view that takes a drag never gives it back to the list. Its height comes from the page. On its own pushed screen it scrolls.
 - No DNS prefetch (`x-dns-prefetch-control` before the policy): a lookup of a name the page made up would leave where the policy doesn't reach.
@@ -53,7 +53,7 @@ Two questions decide the design: how something an agent wrote can run in the con
 - Two people moving the same control at once each see the other's value arrive: the last one in stays.
 - A block made before this kept results in the page alone. Those still differ per person until the agent shows them again.
 - On the phone, at most three pages run at once; a fourth waits for a tap ("Tap to open"). Blocks of parts have no such limit.
-- `webrtc 'block'` is in the policy, but browsers that don't know that directive ignore it. There, a page could still leak a little through a lookup to a STUN or TURN server of its choosing; closing that needs a block at the browser level, which no web page can set.
+- `webrtc 'block'` is in the policy, but browsers that don't know that directive ignore it. So the fixed prefix takes the means of such a call away before the page runs, and in Chrome the frame's own answer closes it (ADR 0410 §1, which says what is left in other browsers).
 
 ## Alternatives considered
 
@@ -62,3 +62,32 @@ Two questions decide the design: how something an agent wrote can run in the con
 - **Only parts, no page at all.** The safest, but a game or a free drawing would have no way to be shown. The page stays, behind a click.
 - **The Drive card with a bigger preview.** That keeps a document in a frame: no answer comes back, and it doesn't look like the app.
 - **A nested proxy frame on the phone.** The spec doesn't ask it of native hosts, and it would add a layer between the frame and the list for no isolation the web view doesn't give.
+
+## Addendum (2026-12-21): the frame and its envelope also carry a Workspace app's page
+
+Proposed with ADR 0410, and not built. A Workspace app (ADR 0401) has a page an agent wrote, which runs in the same
+sandboxed frame as a block's page, on the web and in the phone's web view. A block's page reaches nothing. An app's
+page reads and writes its app's data, so it speaks more than a block does.
+
+1. **The frame is not loosened.** An app's page gets the sandbox attribute, the policy of ADR 0019 in its fixed
+   prefix and the phone's web view rules exactly as a block has them. What an app's page reaches, it reaches by
+   messages to the app around it, never by a wider policy.
+2. **The envelope gains a second set of types.** An app's page speaks `{agentes: 1, type}` too: the Bridge's
+   messages, which ADR 0410 lists. A block's page says the six types it always said, and `blockEvent` still reads no
+   other, so a `call` from a block is read by nobody. An app's `ready` carries the number of the wire it speaks. A
+   block's messages carry none.
+3. **Two kits.** The kit of this ADR stays the blocks': plain HTML that wears the app's look, and the `ac-` parts. An
+   app's page gets the App kit instead: React and a chosen set of parts drawn by the product's own components, put in
+   the frame by the host before the app's code. Neither frame gets the other's kit.
+4. **A block stays what it was.** It has no Bridge, no tools and no data of its own beyond its shared state, and an
+   agent still shows one with no scope and no approval.
+
+## Addendum (2026-12-26): a block's page is drawn in the frame an app's page has
+
+Built. The three pages that aren't ours on the web, an app's (ADR 0410), an agent's HTML (ADR 0019) and a block's, are
+drawn by one component in one document of the server's, `GET /api/page-frame`. The frame loads while the block's page is
+put together, one kept answer serves every block of a conversation for an hour, and its height, its state, its messages
+and what `blockEvent` reads of them are as they were. Where the document doesn't come the block says so with a button that
+tries again, which is another matter than a page that runs and never says it started: that one still offers to ask the
+agent for it again. One thing changes: in Chrome a block takes the keyboard only after a press in it (ADR 0410 §3). The
+phone's web view is still written the page itself.

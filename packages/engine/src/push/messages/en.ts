@@ -66,6 +66,63 @@ export interface PushStrings {
   proposalWaitingTitle: (actor: string) => string;
   dashboardProposalTitle: (actor: string) => string;
   dashboardProposalBody: (dashboard: string) => string;
+  /** What a Workspace app asks to reach (ADR 0401), by the app's name. */
+  appRequestTitle: (app: string) => string;
+  appRequestBody: string;
+  appDecidedTitle: (app: string) => string;
+  appDecidedBody: string;
+  /** An app agentes.chat paused, by its reason; others: `appPausedTitle`. */
+  appPausedTitles: Record<string, (app: string) => string>;
+  appPausedTitle: (app: string) => string;
+  /** Somebody paused or archived the reader's app. `by`: who did. */
+  appStoppedTitle: (by: string, app: string, archived: boolean) => string;
+  /** Under it, and under an app that is the reader's now that its owner left. */
+  appPausedBody: string;
+  /** All of a workspace's apps at once. */
+  appsComputingTitle: string;
+  appsComputingBody: string;
+  appPassedTitle: (app: string) => string;
+  /** An app built again for a newer version of agentes.chat: `ready` to go live, or something of it has to change first. */
+  appUpdateTitle: (app: string, ready: boolean) => string;
+  /** `workspace_app_update`: a Version that somebody made live and that failed (ADR 0403 §6). */
+  appNotLiveTitle: (app: string, version: number) => string;
+  /** Executions of an app that are Halted until the reader decides on them, and how many. */
+  appHaltedTitle: (app: string, count: number) => string;
+  /** Calls of outside services to one of its webhooks, Halted likewise. */
+  appHaltedCallsTitle: (app: string, webhook: string, count: number) => string;
+  /** What became of one of its accounts, which its code never took (ADR 0408 §8). */
+  appHaltedChangesTitle: (app: string, account: string, count: number) => string;
+  /** agentes.chat paused one webhook of an app, for its calls kept failing: not the app. */
+  appWebhookPausedTitle: (webhook: string, app: string) => string;
+  /** The same of one schedule: a time at which the app's code runs by itself. */
+  appSchedulePausedTitle: (schedule: string, app: string) => string;
+  /** Code of an app that kept running and is Halted until a person starts it. No `listener`: all of the app's are. */
+  appListenerHaltedTitle: (app: string, listener: string | null) => string;
+  /** What a schedule started failed, so many times since it last went well. */
+  appScheduleFailedTitle: (app: string, schedule: string, count: number) => string;
+  /** It no longer hears messages, or skipped so many of them in a row (ADR 0406 §7). */
+  appMessagesPausedTitle: (app: string) => string;
+  appMessagesSkippedTitle: (app: string, count: number) => string;
+  /** Its code failed as it was told that a place was taken back from it (ADR 0409 §13). */
+  appPlaceLostTitle: (app: string) => string;
+  /** Work of it waits for the computer of its browsers (ADR 0411 §12). */
+  appWaitsForComputerTitle: (app: string, computer: string) => string;
+  appAccountTitle: (account: string, app: string) => string;
+  /** A page of an app's browser waits for a person (ADR 0411). */
+  appHandOffTitle: (app: string) => string;
+  /** More than one of many of a kind. */
+  appAccountsTitle: (app: string, count: number) => string;
+  /** Certificates of its accounts, in their last 30 days. */
+  appCertificatesTitle: (app: string, count: number) => string;
+  /** It would go to an address its person has not agreed to. */
+  appAccountHostTitle: (account: string, app: string) => string;
+  /** Its code would read more of one. */
+  appAccountFieldTitle: (account: string, app: string) => string;
+  /** It asks for one it was never lent. */
+  appAccountNewTitle: (account: string, app: string) => string;
+  appViewTitle: (app: string) => string;
+  /** More than one of a Workspace app's own notifications waits on the person. */
+  appNoticesWait: (count: number) => string;
   joinRequestTitle: (name: string, org: string) => string;
   joinSuggestionTitle: (by: string, name: string, org: string) => string;
   joinRequestBody: string;
@@ -230,6 +287,54 @@ export const en: PushStrings = {
   proposalWaitingTitle: (a) => `${a} proposes an improvement`,
   dashboardProposalTitle: (a) => `${a} wants to publish a dashboard`,
   dashboardProposalBody: (d) => (d ? `“${d}” · Tap to decide.` : "Tap to decide."),
+  appRequestTitle: (app) => `${app} asks for your approval`,
+  appRequestBody: "Tap to decide.",
+  appDecidedTitle: (app) => `The request for ${app} was answered`,
+  appDecidedBody: "Tap to see what was approved.",
+  appPausedTitles: {
+    killed: (app) => `${app} was paused because its code kept being ended`,
+    outdated: (app) => `${app} is paused until it is rebuilt`,
+    database: (app) => `${app} was paused because its data did not pass a safety check`,
+    files: (app) => `${app} was paused because some of its files are missing from the storage`,
+    owner_left: (app) => `${app} was paused because its owner left`,
+  },
+  appPausedTitle: (app) => `${app} was paused`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} archived ${app}` : `${by} paused ${app}`),
+  appPausedBody: "Tap to see what you can do.",
+  appsComputingTitle: "The workspace's apps reached today's computing limit",
+  appsComputingBody: "They are paused until tomorrow.",
+  appPassedTitle: (app) => `${app} is now yours to look after`,
+  appUpdateTitle: (app, ready) =>
+    ready ? `${app} has an update ready to go live` : `${app} needs a fix before it can be updated`,
+  appNotLiveTitle: (app, version) => `Version ${version} of ${app} didn't go live`,
+  appHaltedTitle: (app, n) =>
+    `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    `${n} halted ${n === 1 ? "call" : "calls"} to ${webhook} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} couldn't handle ${n} ${n === 1 ? "change" : "changes"} to the account ${account}`,
+  appWebhookPausedTitle: (webhook, app) => `The webhook ${webhook} of ${app} was paused`,
+  appSchedulePausedTitle: (schedule, app) => `The schedule ${schedule} of ${app} was paused`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `The Listener ${listener} of ${app} is halted` : `The Listeners of ${app} are halted`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `The schedule ${schedule} of ${app} failed`
+      : `The schedule ${schedule} of ${app} failed ${n} times in a row`,
+  appMessagesPausedTitle: (app) => `${app} no longer hears messages`,
+  appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} skipped a message` : `${app} skipped ${n} messages in a row`),
+  appPlaceLostTitle: (app) => `${app} may still keep copies of a place taken back from it`,
+  appWaitsForComputerTitle: (app, computer) => `${app} is waiting for ${computer}, which is offline`,
+  appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
+  appHandOffTitle: (app) => `${app} needs a person in its browser`,
+  appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `A certificate in ${app} ends soon` : `${n} certificates in ${app} end soon`,
+  appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
+  appAccountFieldTitle: (account, app) => `${app} asks to read more of your account ${account}`,
+  appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,
+  appViewTitle: (app) => `${app} asks to read in your name`,
+  appNoticesWait: (n) => `${n} things wait for you`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,
   joinRequestBody: "Tap to approve or refuse.",

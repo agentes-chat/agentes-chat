@@ -72,6 +72,58 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} stelt een verbetering voor`,
   dashboardProposalTitle: (a) => `${a} wil een dashboard publiceren`,
   dashboardProposalBody: (d) => (d ? `“${d}” · Tik om te beslissen.` : "Tik om te beslissen."),
+  appRequestTitle: (app) => `${app} vraagt om je goedkeuring`,
+  appRequestBody: "Tik om te beslissen.",
+  appDecidedTitle: (app) => `Het verzoek voor ${app} is beantwoord`,
+  appDecidedBody: "Tik om te zien wat er is goedgekeurd.",
+  appPausedTitles: {
+    killed: (app) => `${app} is gepauzeerd omdat de code steeds werd beëindigd`,
+    outdated: (app) => `${app} is gepauzeerd tot de app opnieuw is gebouwd`,
+    database: (app) => `${app} is gepauzeerd omdat de gegevens niet door een veiligheidscontrole kwamen`,
+    files: (app) => `${app} is gepauzeerd omdat er bestanden in de opslag ontbreken`,
+    owner_left: (app) => `${app} is gepauzeerd omdat de eigenaar is vertrokken`,
+  },
+  appPausedTitle: (app) => `${app} is gepauzeerd`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by} heeft ${app} gearchiveerd` : `${by} heeft ${app} gepauzeerd`,
+  appPausedBody: "Tik om te zien wat je kunt doen.",
+  appsComputingTitle: "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt",
+  appsComputingBody: "Ze zijn gepauzeerd tot morgen.",
+  appPassedTitle: (app) => `Jij beheert nu ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready ? `${app} heeft een update die live kan` : `${app} moet worden hersteld voor een update mogelijk is`,
+  appNotLiveTitle: (app, version) => `Versie ${version} van ${app} ging niet live`,
+  appHaltedTitle: (app, n) =>
+    n === 1 ? `${n} gestopte uitvoering van ${app} wacht op je` : `${n} gestopte uitvoeringen van ${app} wachten op je`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    n === 1
+      ? `${n} gestopte aanroep naar ${webhook} van ${app} wacht op je`
+      : `${n} gestopte aanroepen naar ${webhook} van ${app} wachten op je`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} kon ${n} ${n === 1 ? "wijziging" : "wijzigingen"} van het account ${account} niet verwerken`,
+  appWebhookPausedTitle: (webhook, app) => `De webhook ${webhook} van ${app} is gepauzeerd`,
+  appSchedulePausedTitle: (schedule, app) => `De planning ${schedule} van ${app} is gepauzeerd`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `De Listener ${listener} van ${app} is gestopt` : `De Listeners van ${app} zijn gestopt`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `De planning ${schedule} van ${app} is mislukt`
+      : `De planning ${schedule} van ${app} is ${n} keer op rij mislukt`,
+  appMessagesPausedTitle: (app) => `${app} hoort geen berichten meer`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app} heeft een bericht overgeslagen` : `${app} heeft ${n} berichten op rij overgeslagen`,
+  appPlaceLostTitle: (app) => `${app} heeft misschien nog kopieën van een plek die ervan is afgenomen`,
+  appWaitsForComputerTitle: (app, computer) => `${app} wacht op ${computer}, die offline is`,
+  appAccountTitle: (account, app) => `Het account ${account} van ${app} moet opnieuw gekoppeld worden`,
+  appHandOffTitle: (app) => `${app} heeft iemand nodig in de browser`,
+  appAccountsTitle: (app, n) => `${n} accounts van ${app} moeten opnieuw gekoppeld worden`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Een certificaat in ${app} verloopt binnenkort` : `${n} certificaten in ${app} verlopen binnenkort`,
+  appAccountHostTitle: (account, app) => `${app} vraagt om je account ${account} op een nieuw adres te gebruiken`,
+  appAccountFieldTitle: (account, app) => `${app} vraagt om meer van je account ${account} te lezen`,
+  appAccountNewTitle: (account, app) => `${app} vraagt om ook je account ${account} te gebruiken`,
+  appViewTitle: (app) => `${app} vraagt namens jou te lezen`,
+  appNoticesWait: (n) => `${n} dingen wachten op je`,
   joinRequestTitle: (name, org) => `${name} wil lid worden van ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} heeft ${name} voorgesteld voor ${org}`,
   joinRequestBody: "Tik om goed te keuren of te weigeren.",

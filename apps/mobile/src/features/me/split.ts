@@ -19,6 +19,7 @@ export const ME_PAGES = [
   "/me/language",
   "/me/account",
   "/me/linked-accounts",
+  "/me/lent-apps",
   "/me/about",
 ] as const;
 

@@ -666,8 +666,10 @@ const PLAIN_LINE = new Set([
   // An audio file's wave: kept by the apps on their own after measuring it, silently, and only for an audio file.
   "artifact.not_audio",
   "artifact.wave_invalid",
+  "channel.app_conversation",
   "channel.file_conversation",
   "channel.task_conversation",
+  "message.app_ref",
   "message.live_ref",
   // The apps offer "Agents reply in threads" only in a regular channel's details (ADR 0214).
   "channel.reply_in_threads",
@@ -891,6 +893,28 @@ const PLAIN_LINE = new Set([
   "widget.not_this_run",
   "widget.read_changed",
   "wiki.no_free_slug",
+  // Workspace apps (ADR 0412): only an agent's `create_app`, `read_app`, `change_app` and `share_app` meet these, and it tells the
+  // person in its own words. No screen names, renames or changes an app; one that does words what it can meet.
+  // A page of a list, which the apps ask for by what the server gave them.
+  "workspace_app.bad_cursor",
+  "workspace_app.handle_fixed",
+  "workspace_app.invalid_change",
+  "workspace_app.invalid_name",
+  // The page of an agent's look, on its own computer (ADR 0412 §11).
+  "workspace_app.look_over",
+  "workspace_app.no_app",
+  "workspace_app.no_changes",
+  // An app's data asked for on Settings, whose file or app went between the page's reading and the press.
+  "workspace_app.no_download",
+  "workspace_app.no_message",
+  "workspace_app.no_person",
+  "workspace_app.not_allowed",
+  "workspace_app.outside_collaborator",
+  // `fetch_app` and `submit_app`, where the app was deleted, or the computer or the turn has no files to edit.
+  "workspace_app.deleted",
+  "workspace_app.half_fetched",
+  "workspace_app.no_file_tools",
+  "workspace_app.old_computer",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",
   "videos.model",

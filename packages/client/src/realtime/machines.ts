@@ -169,6 +169,8 @@ export function applyMachineEvent(qc: QueryClient, orgId: string, event: { type:
     void qc.invalidateQueries({ predicate: (q) => isAgentBrainKey(q.queryKey, orgId) });
     void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
     void qc.invalidateQueries({ queryKey: keys.planUsage(orgId) });
+    // Which computers open browsers for apps (ADR 0411): a request that waits for one shows it at once.
+    if (e.access !== undefined) void qc.invalidateQueries({ queryKey: keys.workspaceAppComputers(orgId), exact: true });
   }
   // The agent list carries each plan's limits (ADR 0063 §5), and the server says only when they would show otherwise.
   if (accounts) void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
@@ -526,11 +528,13 @@ function prefetchCard(
  * when someone left). `agents.changed` and `channels.changed` (the team, or the channels and who is in them) read
  * again every list that shows them, open or cached, whoever changed them and however, and so do `artifacts.changed`
  * (the Drive), `wiki.page.updated`, `calendar.changed` (with my own `calendar.invited` and `calendar.proposal`),
- * `routines.changed`, `memory.changed` (what agents learned on their own) and `email.changed` (their own addresses' email). Returns whether the event was one of
- * these.
+ * `routines.changed`, `memory.changed` (what agents learned on their own), `email.changed` (their own addresses' email) and
+ * `workspace_apps.changed`. Returns whether the event was one of these.
  */
 export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { type: string }): boolean {
   if (event.type === "agents.changed") {
+    // Whom I may ask for a Workspace app.
+    readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
     // Under `agents`: the former ones. The DMs name each agent as the server knows it.
     readList(qc, `${orgId}:agents`, { queryKey: keys.agents(orgId) });
     // A new agent's face: the statuses' own poll waits minutes while the socket is open.
@@ -570,6 +574,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
       keys.agents(orgId),
       keys.routines(orgId),
       keys.channels(orgId),
+      keys.workspaceAppList(orgId),
       // Amounts go only to who sees money: a role taken away takes them off a page that is open.
       keys.agentGroups(orgId),
       keys.planUsage(orgId),
@@ -623,6 +628,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
       ...(e.cloud === true ? { cloud: true } : {}),
     };
     const target = typeof e.orgId === "string" ? e.orgId : orgId;
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(target) });
     qc.setQueryData<Me>(keys.me, (me) =>
       me ? { ...me, organizations: me.organizations.map((o) => (o.id === target ? { ...o, standing } : o)) } : me,
     );
@@ -660,6 +666,8 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     });
     // The server's own record replaces this one.
     void qc.invalidateQueries({ queryKey: keys.me });
+    // Its apps are Paused, or run again.
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(orgId) });
     return true;
   }
   if (event.type === "org.look") {
@@ -670,6 +678,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
   }
   if (event.type === "org.limits") {
     void qc.invalidateQueries({ queryKey: keys.limits(orgId) });
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppsUsage(orgId) });
     return true;
   }
   // Someone changed their availability or line, or an agent its line (ADR 0084): the lists follow, paced as the
@@ -700,6 +709,15 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
         k[2] === "artifacts" &&
         (k[3] === "list" || k[3] === "trash" || k[3] === "folders"),
     });
+    return true;
+  }
+  // A Workspace app with a page was made, is called something else, went, or is open to others (ADR 0401 §5, §8), and
+  // what one asks was asked, decided or taken back.
+  if (event.type === "workspace_apps.changed") {
+    readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
+    readList(qc, `${orgId}:app-reach`, { queryKey: keys.workspaceAppReach(orgId) });
+    readList(qc, `${orgId}:app-versions`, { queryKey: keys.workspaceAppVersions(orgId) });
+    readList(qc, `${orgId}:managed-apps`, { queryKey: keys.managedApps(orgId) });
     return true;
   }
   if (event.type === "wiki.page.updated") {

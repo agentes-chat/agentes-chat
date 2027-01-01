@@ -24,6 +24,7 @@ import { ConflictError } from "../errors";
 import { cutText, cutTextEnd, languageName } from "../format";
 import { forwardedOf, withForwarded, wordsStamp } from "../forwarded";
 import type { ModelGateway } from "../gateway";
+import { appAuthorOf } from "../integrations/author";
 import type { IntentWriter } from "../intent-line";
 import { createLlmJudge, type Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
@@ -192,13 +193,17 @@ export async function loadThread(
   return { root, messages: all, ...(await authorNames(db, all)) };
 }
 
+/** Who no person or agent is: an app by its name (ADR 0251, ADR 0409 §10), never as the system's own word. */
+export const appNamed = ({ authorType, meta }: Pick<Message, "authorType" | "meta">) =>
+  authorType === "app" ? `the app ${appAuthorOf(meta)?.name ?? "of the workspace"}` : "system";
+
 export const authorOf = (t: Pick<ThreadView, "names">, m: Message) =>
   noticeWriter(m.meta) ??
   (m.authorUserId
     ? speakerMark(t.names.get(m.authorUserId) ?? "someone")
     : m.authorAgentId
       ? speakerMark(t.names.get(m.authorAgentId) ?? "an agent")
-      : "system");
+      : appNamed(m));
 
 const KEEP_CORRECTIONS =
   "Preserve the goal, constraints, decisions, confirmed results, owners and open tasks. Newer corrections override earlier statements and any earlier summary. At most 200 words, plain text, same language as the conversation.";

@@ -125,6 +125,42 @@
   "common.table": {
     "value": "Table"
   },
+  "common.tableWords.sortBy": {
+    "value": "Sort by"
+  },
+  "common.tableWords.order": {
+    "value": "Order"
+  },
+  "common.tableWords.ascending": {
+    "value": "Ascending"
+  },
+  "common.tableWords.descending": {
+    "value": "Descending"
+  },
+  "common.tableWords.inside": {
+    "value": {
+      "one": "{{count}} more inside",
+      "other": "{{count}} more inside"
+    }
+  },
+  "common.tableWords.more": {
+    "value": "Show more"
+  },
+  "common.tableWords.pick": {
+    "value": "Select {{name}}"
+  },
+  "common.tableWords.pickAll": {
+    "value": "Select all"
+  },
+  "common.tableWords.picked": {
+    "value": {
+      "one": "{{count}} selected",
+      "other": "{{count}} selected"
+    }
+  },
+  "common.tableWords.clear": {
+    "value": "Clear selection"
+  },
   "common.tableRows": {
     "value": {
       "one": "Table · {{count}} row",
@@ -953,6 +989,15 @@
   "permissions.manage_agents.short": {
     "value": "edit agents"
   },
+  "permissions.build_apps.title": {
+    "value": "Ask for Workspace apps"
+  },
+  "permissions.build_apps.desc": {
+    "value": "An agent that builds apps writes one of their own."
+  },
+  "permissions.build_apps.short": {
+    "value": "ask for Workspace apps"
+  },
   "permissions.pair_computers.title": {
     "value": "Connect computers"
   },
@@ -1006,6 +1051,15 @@
   },
   "permissions.manage_connectors.short": {
     "value": "connect apps"
+  },
+  "permissions.manage_apps.title": {
+    "value": "Manage Workspace apps"
+  },
+  "permissions.manage_apps.desc": {
+    "value": "Which of an app's tools agents get, and any app's data."
+  },
+  "permissions.manage_apps.short": {
+    "value": "manage Workspace apps"
   },
   "permissions.manage_credentials.title": {
     "value": "AI keys"
@@ -8873,6 +8927,18 @@
   "rightHand.action.set_my_status": {
     "value": "Set your status: <b>{{what}}</b>"
   },
+  "rightHand.action.app_state_pause": {
+    "value": "Pause the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_resume": {
+    "value": "Resume the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_archive": {
+    "value": "Archive the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_restore": {
+    "value": "Restore the app <b>{{app}}</b>"
+  },
   "rightHand.action.set_notifications_on": {
     "value": "Turn on your notifications for <b>{{category}}</b>"
   },
@@ -12248,6 +12314,21 @@
   "agentActions.workspace.changed_set_my_status": {
     "value": "Set your status: <b>{{what}}</b>"
   },
+  "agentActions.workspace.changed_app_state_pause": {
+    "value": "Paused the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_resume": {
+    "value": "Resumed the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_resume_waits": {
+    "value": "Resumed the app <b>{{app}}</b>, still paused by agentes.chat for now"
+  },
+  "agentActions.workspace.changed_app_state_archive": {
+    "value": "Archived the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_restore": {
+    "value": "Restored the app <b>{{app}}</b>"
+  },
   "agentActions.workspace.changed_set_notifications_on": {
     "value": "Turned on your notifications for <b>{{category}}</b>"
   },
@@ -14342,11 +14423,38 @@
   "vault.use.edit": {
     "value": "{{who}} changed it"
   },
+  "vault.use.app": {
+    "value": "{{app}}, on {{host}}"
+  },
+  "vault.use.appSomewhere": {
+    "value": "{{app}} used it"
+  },
   "vault.use.for": {
     "value": "for {{name}}"
   },
   "vault.use.routine": {
     "value": "Routine {{name}}"
+  },
+  "vault.apps.title": {
+    "value": "Workspace apps"
+  },
+  "vault.apps.field": {
+    "value": "{{field}} of {{account}}"
+  },
+  "vault.apps.fieldBy": {
+    "value": "{{field}} of {{account}}, picked by {{name}}"
+  },
+  "vault.apps.remove": {
+    "value": "Remove"
+  },
+  "vault.apps.removeName": {
+    "value": "Remove {{app}}"
+  },
+  "vault.apps.removing": {
+    "value": "Stop {{app}} using this item?"
+  },
+  "vault.apps.removingLine": {
+    "value": "Its account stops working at once, until someone connects it again."
   },
   "vault.access.title": {
     "value": "Who has access"
@@ -30449,6 +30557,21 @@
   "skills.page.taught": {
     "value": "{{name}} knows {{skill}} now."
   },
+  "skills.guide.title": {
+    "value": "Building guide"
+  },
+  "skills.guide.line": {
+    "value": "How to build a Workspace app"
+  },
+  "skills.guide.builtIn": {
+    "value": "comes with agentes.chat"
+  },
+  "skills.guide.about": {
+    "value": "What an agent reads before it builds a Workspace app. It comes with agentes.chat and nobody edits it."
+  },
+  "skills.guide.topics": {
+    "value": "Topics"
+  },
   "skills.page.waiting": {
     "value": "Waiting for you"
   },
@@ -37715,6 +37838,9 @@
   "access.area.vault": {
     "value": "Vault"
   },
+  "access.area.apps": {
+    "value": "Workspace apps"
+  },
   "access.areaText.context.read": {
     "value": "Searches messages, summaries and facts in the channels."
   },
@@ -37765,6 +37891,9 @@
   },
   "access.areaText.desktop.write": {
     "value": "Uses any app on their own desktop on their computer, while people watch or take control. Needs Run code too."
+  },
+  "access.areaText.apps.write": {
+    "value": "Builds Workspace apps for whoever asked, and changes the ones that person owns."
   },
   "access.areaText.vault.read": {
     "value": "Sees and uses what the Vault shares with them, without seeing passwords or keys."
@@ -38083,9 +38212,6 @@
   },
   "artifacts.htmlFrame": {
     "value": "Page: {{title}}"
-  },
-  "artifacts.htmlFailed": {
-    "value": "The page didn't open in this browser. Download it to open elsewhere."
   },
   "artifacts.htmlError": {
     "value": "The page hit an error: {{message}}"
@@ -38890,6 +39016,15 @@
   },
   "storage.copyProgress": {
     "value": "Copy progress"
+  },
+  "storage.waits.uploads": {
+    "value": "Waiting for an upload that began before the change to finish. It can take up to a day."
+  },
+  "storage.waits.recordings": {
+    "value": "Waiting for a call's recording to be saved."
+  },
+  "storage.waits.computers": {
+    "value": "Waiting for a computer to fetch a file. It takes a few minutes."
   },
   "storage.copyDone": {
     "value": "Copy finished: {{total}} files in your bucket."
@@ -44123,6 +44258,42 @@
   "toolNames.label.read_skill_file": {
     "value": "Read skill file"
   },
+  "toolNames.label.create_app": {
+    "value": "Start a Workspace app"
+  },
+  "toolNames.label.read_app": {
+    "value": "Read Workspace app"
+  },
+  "toolNames.label.change_app": {
+    "value": "Change Workspace app"
+  },
+  "toolNames.label.fetch_app": {
+    "value": "Put Workspace app's code on computer"
+  },
+  "toolNames.label.submit_app": {
+    "value": "Send in Workspace app's code"
+  },
+  "toolNames.label.import_app": {
+    "value": "Bring a Workspace app in from a file"
+  },
+  "toolNames.label.share_app": {
+    "value": "Ask to share Workspace app"
+  },
+  "toolNames.label.publish_app": {
+    "value": "Make Version of Workspace app live"
+  },
+  "toolNames.label.test_app": {
+    "value": "Try Workspace app"
+  },
+  "toolNames.label.query_app_test_data": {
+    "value": "Look into a test's data"
+  },
+  "toolNames.label.read_app_activity": {
+    "value": "Read what a Workspace app did"
+  },
+  "toolNames.label.look_at_app": {
+    "value": "Look at a Workspace app's page"
+  },
   "toolNames.label.update_skill": {
     "value": "Change skill"
   },
@@ -48056,6 +48227,9 @@
   "errors.skill.zipTooBig": {
     "value": "This .zip is larger than {{maxMb}} MB, the most a skill install takes."
   },
+  "errors.skill.nameReserved": {
+    "value": "This name belongs to a skill that comes with agentes.chat. Choose another."
+  },
   "errors.skill.invalidName": {
     "value": "The name must use lowercase letters, numbers and hyphens, up to {{max}} characters."
   },
@@ -48389,6 +48563,282 @@
   "errors.feedback.filesPending": {
     "value": "Too many files are waiting to be sent. Send or remove some, then try again."
   },
+  "errors.workspaceApps.noMemory": {
+    "value": "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later."
+  },
+  "errors.workspaceApps.appsLimit": {
+    "value": "This workspace has {{count}} of {{limit}} apps. Archive or delete one to make another."
+  },
+  "errors.workspaceApps.notBuilding": {
+    "value": "The server isn't building apps right now. Nothing is wrong with the app: submit it again later."
+  },
+  "errors.workspaceApps.staleBase": {
+    "value": "The app has a newer Version. Make the change on that one and submit it again."
+  },
+  "errors.workspaceApps.notOpen": {
+    "value": "This app isn't open to you. Ask its owner to share it with you."
+  },
+  "errors.workspaceApps.notManager": {
+    "value": "Your roles don't let you manage Workspace apps. Ask someone who manages apps."
+  },
+  "errors.workspaceApps.toolChanged": {
+    "value": "The app has a new Version, and this tool changed. Look at it again before you decide."
+  },
+  "errors.workspaceApps.requestClosed": {
+    "value": "This request isn't open any more. Look at what became of it."
+  },
+  "errors.workspaceApps.noVersion": {
+    "value": "The app has nothing to share yet. Its first Version has to be built."
+  },
+  "errors.workspaceApps.subjectGone": {
+    "value": "Someone or a role you picked isn't in the workspace any more."
+  },
+  "errors.workspaceApps.liveChanged": {
+    "value": "Another Version went live meanwhile. Look at what changes now."
+  },
+  "errors.workspaceApps.onlyCancel": {
+    "value": "It reached a limit and would halt again at once. It can only be cancelled."
+  },
+  "errors.workspaceApps.versionUnfit": {
+    "value": "That Version can't go on with it. Try it again on another one."
+  },
+  "errors.workspaceApps.needsApproval": {
+    "value": "Something in Version {{version}} has to be approved before it can go live."
+  },
+  "errors.workspaceApps.notRebuilt": {
+    "value": "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it."
+  },
+  "errors.workspaceApps.notTester": {
+    "value": "Only the app's owner and whoever can change it open its Versions as tests."
+  },
+  "errors.workspaceApps.isLive": {
+    "value": "Version {{version}} is live. Open the app itself."
+  },
+  "errors.workspaceApps.noBuilder": {
+    "value": "No agent builds {{app}} now. Call one with @ in the app's conversation."
+  },
+  "errors.workspaceApps.executionNotHalted": {
+    "value": "This execution isn't halted any more."
+  },
+  "errors.workspaceApps.testRefused": {
+    "value": "The test can't do this right now. Try again in a little while."
+  },
+  "errors.workspaceApps.testNotMade": {
+    "value": "This Version can't be tested. What it changes in the app's tables fails. Ask whoever builds it."
+  },
+  "errors.workspaceApps.testNotMadeNow": {
+    "value": "The server can't make the data of a test right now. Nothing is wrong with the app: try again later."
+  },
+  "errors.workspaceApps.filesLost": {
+    "value": "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them."
+  },
+  "errors.workspaceApps.packageNotOne": {
+    "value": "This file isn't an App package."
+  },
+  "errors.workspaceApps.packageNewer": {
+    "value": "This App package comes from a newer version of agentes.chat, which has to be updated here first."
+  },
+  "errors.workspaceApps.packageDamaged": {
+    "value": "This App package is damaged. Ask for it to be exported again."
+  },
+  "errors.workspaceApps.packageTooLarge": {
+    "value": "This App package holds more than an app can have."
+  },
+  "errors.workspaceApps.notOfPackage": {
+    "value": "This App package isn't of that app. Import it as a separate copy."
+  },
+  "errors.workspaceApps.invalidHandle": {
+    "value": "Use lowercase letters, digits and hyphens, a letter first, up to {{max}} characters."
+  },
+  "errors.workspaceApps.handleTaken": {
+    "value": "{{handle}} is taken in this workspace. Pick another name."
+  },
+  "errors.workspaceApps.notOwner": {
+    "value": "Only the app's owner or someone who manages apps can do this."
+  },
+  "errors.workspaceApps.audienceFull": {
+    "value": "An app can name at most {{max}} people and roles. A role can hold as many people as you like."
+  },
+  "errors.workspaceApps.off": {
+    "value": "Workspace apps are off"
+  },
+  "errors.workspaceApps.archived": {
+    "value": "This app is archived. Restore it first."
+  },
+  "errors.workspaceApps.accountNotYours": {
+    "value": "Only the app's owner or someone who manages apps can do this. Ask one of them."
+  },
+  "errors.workspaceApps.accountNotServed": {
+    "value": "This kind of account can't be connected yet."
+  },
+  "errors.workspaceApps.accountNotApproved": {
+    "value": "The app's use of this account waits for approval."
+  },
+  "errors.workspaceApps.accountChanged": {
+    "value": "Someone connected or disconnected this account meanwhile. Nothing was changed."
+  },
+  "errors.workspaceApps.accountFieldMissing": {
+    "value": "Every field needs something in it."
+  },
+  "errors.workspaceApps.accountFieldTooLarge": {
+    "value": "What you put in {{field}} is too large. A field holds 16 KB."
+  },
+  "errors.workspaceApps.certificatePassword": {
+    "value": "This password doesn't open the file."
+  },
+  "errors.workspaceApps.certificateUnreadable": {
+    "value": "This file isn't a certificate that can be used here."
+  },
+  "errors.workspaceApps.certificateNoKey": {
+    "value": "This file has no private key. Export the certificate again, with its key."
+  },
+  "errors.workspaceApps.certificateNoCertificate": {
+    "value": "This file has a key, but not its certificate."
+  },
+  "errors.workspaceApps.certificateManyKeys": {
+    "value": "This file has more than one key. Pick one with a single certificate."
+  },
+  "errors.workspaceApps.certificateDates": {
+    "value": "This certificate expired, or isn't valid yet."
+  },
+  "errors.workspaceApps.certificateTooLarge": {
+    "value": "This file is too large for a certificate."
+  },
+  "errors.workspaceApps.certificateNoProgram": {
+    "value": "This file can't be opened here: the server lacks openssl, or its older algorithms."
+  },
+  "errors.workspaceApps.webhookNotLive": {
+    "value": "The live Version doesn't have this webhook. Nothing was changed."
+  },
+  "errors.workspaceApps.scheduleNotLive": {
+    "value": "The live Version doesn't have this schedule. Nothing was changed."
+  },
+  "errors.workspaceApps.listenerNotLive": {
+    "value": "The live Version doesn't have this Listener. Nothing was changed."
+  },
+  "errors.workspaceApps.listenerKeys": {
+    "value": "An app keeps at most {{max}} Listeners running. Stop one first."
+  },
+  "errors.workspaceApps.listenerKeysWorkspace": {
+    "value": "The workspace's apps keep at most {{max}} Listeners running. Stop one first."
+  },
+  "errors.workspaceApps.viewsFull": {
+    "value": "This app already reads in the names of {{max}} people, the most it may."
+  },
+  "errors.workspaceApps.notInChannel": {
+    "value": "Only a member of that channel who manages apps can do this."
+  },
+  "errors.workspaceApps.privatePlaces": {
+    "value": "The app reads private channels. Look at the request again before you open it to more people."
+  },
+  "errors.workspaceApps.privateChannel": {
+    "value": "This channel is private now. Read the request again before you approve it."
+  },
+  "errors.workspaceApps.placesFull": {
+    "value": "This app reads {{max}} places, the most it can. Someone has to take one back first."
+  },
+  "errors.workspaceApps.placeGone": {
+    "value": "The app can't be given that place. Pick another one."
+  },
+  "errors.workspaceApps.noComputer": {
+    "value": "The app can't use that computer. Pick another one."
+  },
+  "errors.workspaceApps.notInDrive": {
+    "value": "The app reads nothing of the Drive any more, so it can't be given a file."
+  },
+  "errors.workspaceApps.notShareable": {
+    "value": "Apps can't be given this file."
+  },
+  "errors.workspaceApps.fileRefOver": {
+    "value": "The page showed this too long ago. Open the app again."
+  },
+  "errors.workspaceApps.accountItemUnusable": {
+    "value": "This Vault item can't be used here any more. Pick another one."
+  },
+  "errors.workspaceApps.accountsFull": {
+    "value": "This app keeps {{max}} accounts, the most it can. Someone has to take one back first."
+  },
+  "errors.workspaceApps.accountKeyInvalid": {
+    "value": "The name takes up to {{max}} characters, on a single line."
+  },
+  "errors.workspaceApps.accountKeyTaken": {
+    "value": "There is an account with this name already. Pick another name."
+  },
+  "errors.workspaceApps.accountsEncoding": {
+    "value": "This file isn't a CSV file in UTF-8. Save it again as CSV UTF-8."
+  },
+  "errors.workspaceApps.accountsQuote": {
+    "value": "A quotation mark on row {{row}} is out of place, and the rest of the file can't be read."
+  },
+  "errors.workspaceApps.accountsEmpty": {
+    "value": "This file has no accounts under its first line."
+  },
+  "errors.workspaceApps.accountsNoColumn": {
+    "value": "This file has no column called {{column}}."
+  },
+  "errors.workspaceApps.accountsUnknownColumn": {
+    "value": "The title of column {{column}} isn't one this account has. The empty file has them all."
+  },
+  "errors.workspaceApps.accountsSameColumn": {
+    "value": "Column {{column}} has the title of another one."
+  },
+  "errors.workspaceApps.accountsRows": {
+    "value": "This file has more than {{max}} accounts, the most there can be."
+  },
+  "errors.workspaceApps.accountsAdding": {
+    "value": "Another file is being added in this workspace. Try again once it ends."
+  },
+  "errors.workspaceApps.accountsBusy": {
+    "value": "The server is adding other files. Try again in a few minutes."
+  },
+  "errors.workspaceApps.accountsFileTwice": {
+    "value": "Two of the certificates picked are called {{file}}. Give one another name."
+  },
+  "errors.workspaceApps.accountsFileTooLarge": {
+    "value": "This is too large to add at once. The most is {{max}} MB."
+  },
+  "errors.workspaceApps.accountsNotChosen": {
+    "value": "The file named here wasn't picked."
+  },
+  "errors.workspaceApps.accountsRowTwice": {
+    "value": "Rows {{rows}} have the same name. Keep one of them."
+  },
+  "errors.workspaceApps.accountsRowWide": {
+    "value": "This row has more cells than there are columns."
+  },
+  "errors.workspaceApps.accountsNoAnswer": {
+    "value": "The check got no answer many times in a row, so the rest wasn't tried."
+  },
+  "errors.workspaceApps.accountsBrokeOff": {
+    "value": "It broke off. What is connected stays. Add the same file again to go on."
+  },
+  "errors.workspaceApps.noSignInClient": {
+    "value": "This workspace has no Sign-in client for {{host}} yet."
+  },
+  "errors.workspaceApps.signInUnreachable": {
+    "value": "{{host}} didn't answer. Try again in a moment."
+  },
+  "errors.workspaceApps.signInMismatch": {
+    "value": "{{host}} gives other addresses than the ones in the app, so nobody was sent there. Ask for the app to be fixed."
+  },
+  "errors.workspaceApps.signInWait": {
+    "value": "{{host}} asks to wait before anyone signs in again. Try again later."
+  },
+  "errors.workspaceApps.signInOver": {
+    "value": "This sign-in is over. Sign in again."
+  },
+  "errors.workspaceApps.signInClientId": {
+    "value": "This client ID can't be right. Copy it from the service again."
+  },
+  "errors.workspaceApps.signInClientSecret": {
+    "value": "This client secret can't be right. Copy it from the service again."
+  },
+  "errors.workspaceApps.signInClientInUse": {
+    "value": "Other accounts use this Sign-in client by now. Look at them before you go on."
+  },
+  "errors.workspaceApps.signInClientsFull": {
+    "value": "{{max}} Sign-in clients are saved here, the most there can be. Remove one you don't use."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -48691,6 +49141,9 @@
   },
   "machines.oneClick.tools.terminal": {
     "value": "the terminal"
+  },
+  "machines.oneClick.tools.apps": {
+    "value": "browsers for apps"
   },
   "machines.oneClick.allow": {
     "value": "Turn on {{tool}}"
@@ -49136,6 +49589,12 @@
   "machines.access.toolText.commands": {
     "value": "Runs Terminal commands, like tests and builds."
   },
+  "machines.access.toolText.apps": {
+    "value": "The apps your workspace approves for this computer open a browser here. What they keep in it stays in this computer's own user, and no certificate is installed here."
+  },
+  "machines.access.toolText.appsSystem": {
+    "value": "The apps your workspace approves for this computer open a browser here, each as a user of its own. What one keeps in it stays in that user. A certificate that an app shows is here only while its browser is open."
+  },
   "machines.access.commandsWarn": {
     "value": "Commands can reach other parts of the computer, not only the allowed folders."
   },
@@ -49165,6 +49624,9 @@
   },
   "machines.access.disabled": {
     "value": "{{tool}} turned off."
+  },
+  "machines.access.appsOff": {
+    "value": "Apps can't open a browser on this computer any more. One that is open closes, and what it was doing stops."
   },
   "machines.access.grantTitle": {
     "value": "To allow more"
@@ -52328,6 +52790,15 @@
   "audit.operatorRead.what.support_request": {
     "value": "a support request"
   },
+  "audit.operatorRead.what.app": {
+    "value": "a Workspace app's details"
+  },
+  "audit.operatorRead.what.app_version": {
+    "value": "a Workspace app's code"
+  },
+  "audit.operatorRead.what.app_work": {
+    "value": "a record of what a Workspace app did"
+  },
   "audit.operatorRead.what.direct": {
     "value": "something in a private conversation"
   },
@@ -52463,6 +52934,486 @@
   "audit.change.outside.left": {
     "value": "Left the workspace, an outside collaborator for {{outsideOf}}"
   },
+  "audit.change.workspaceAppData": {
+    "value": "Asked for a file with all the data of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFiles.all": {
+    "value": "Asked for a zip of all the files of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFiles.folder": {
+    "value": "Asked for a zip of one folder of the files of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFiles.restored": {
+    "value": {
+      "one": "Restored {{count}} file that the Workspace app {{app}} had deleted",
+      "other": "Restored {{count}} files that the Workspace app {{app}} had deleted"
+    }
+  },
+  "audit.change.workspaceAppTool.offered": {
+    "value": "Offered {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppTool.withdrawn": {
+    "value": "Stopped offering {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppTool.changed": {
+    "value": "Made a new Version of the Workspace app {{app}}, so {{tool}} is no longer offered to agents"
+  },
+  "audit.change.workspaceAppTool.ask": {
+    "value": "Set {{tool}} of the Workspace app {{app}} to ask every time"
+  },
+  "audit.change.workspaceAppTool.app": {
+    "value": "Let the Workspace app {{app}} decide when {{tool}} asks"
+  },
+  "audit.change.workspaceAppTool.never": {
+    "value": "Set {{tool}} of the Workspace app {{app}} to never ask"
+  },
+  "audit.change.workspaceAppVersion.live": {
+    "value": "Made Version {{version}} of the Workspace app {{app}} live"
+  },
+  "audit.change.workspaceAppVersion.back": {
+    "value": "Took the Workspace app {{app}} back to Version {{version}}"
+  },
+  "audit.change.workspaceAppVersion.aloneOn": {
+    "value": "Let new Versions of the Workspace app {{app}} go live by themselves"
+  },
+  "audit.change.workspaceAppVersion.aloneOff": {
+    "value": "Stopped letting new Versions of the Workspace app {{app}} go live by themselves"
+  },
+  "audit.change.workspaceAppVersion.imported": {
+    "value": "Imported an App package as Version {{version}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppVersion.exported": {
+    "value": "Exported Version {{version}} of the Workspace app {{app}} as an App package"
+  },
+  "audit.change.workspaceAppExecutions.retried": {
+    "value": {
+      "one": "Tried {{count}} halted execution of the Workspace app {{app}} again",
+      "other": "Tried {{count}} halted executions of the Workspace app {{app}} again"
+    }
+  },
+  "audit.change.workspaceAppExecutions.cancelled": {
+    "value": {
+      "one": "Cancelled {{count}} execution of the Workspace app {{app}}",
+      "other": "Cancelled {{count}} executions of the Workspace app {{app}}"
+    }
+  },
+  "audit.change.workspaceAppSchedule.paused": {
+    "value": "Paused the schedule {{schedule}} of the Workspace app {{app}}: it kept failing"
+  },
+  "audit.change.workspaceAppSchedule.resumed": {
+    "value": "Resumed the schedule {{schedule}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSchedule.off": {
+    "value": "Switched off the schedule {{schedule}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSchedule.on": {
+    "value": "Switched on the schedule {{schedule}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppListener.started": {
+    "value": "Started the Listener {{listener}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppListener.startedTogether": {
+    "value": {
+      "one": "Started {{count}} halted Listener of the Workspace app {{app}}",
+      "other": "Started {{count}} halted Listeners of the Workspace app {{app}}"
+    }
+  },
+  "audit.change.workspaceAppListener.stopped": {
+    "value": "Stopped the Listener {{listener}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppListener.restarted": {
+    "value": "Restarted the Listener {{listener}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.retried": {
+    "value": {
+      "one": "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
+      "other": "Tried {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}} again"
+    }
+  },
+  "audit.change.workspaceAppWebhook.discarded": {
+    "value": {
+      "one": "Discarded {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}}",
+      "other": "Discarded {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}}"
+    }
+  },
+  "audit.change.workspaceAppWebhook.paused": {
+    "value": "Paused the webhook {{webhook}} of the Workspace app {{app}}: its calls kept failing"
+  },
+  "audit.change.workspaceAppWebhook.resumed": {
+    "value": "Resumed the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.address": {
+    "value": "Made a new address for the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.secretMade": {
+    "value": "Made the secret of the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.secretReplaced": {
+    "value": "Replaced the secret of the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.created": {
+    "value": "Made the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.paused": {
+    "value": "Paused the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.resumed": {
+    "value": "Resumed the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.held": {
+    "value": "agentes.chat paused the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.archived": {
+    "value": "Archived the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.restored": {
+    "value": "Restored the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.deleted": {
+    "value": "Deleted the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.passed": {
+    "value": "Passed on the Workspace app {{app}}, whose owner left"
+  },
+  "audit.change.workspaceAppState.over": {
+    "value": "Ended agentes.chat's pause of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.computingReached": {
+    "value": "Paused the Workspace apps until tomorrow: they reached the day's computing limit"
+  },
+  "audit.change.workspaceAppState.computingOver": {
+    "value": "Let the Workspace apps go on: they are within the day's computing limit again"
+  },
+  "audit.change.workspaceAppPaused.killed": {
+    "value": "Paused the Workspace app {{app}}: its code kept being ended"
+  },
+  "audit.change.workspaceAppPaused.outdated": {
+    "value": "Paused the Workspace app {{app}}: it needs an update"
+  },
+  "audit.change.workspaceAppPaused.database": {
+    "value": "Paused the Workspace app {{app}}: its data did not pass a safety check"
+  },
+  "audit.change.workspaceAppPaused.files": {
+    "value": "Paused the Workspace app {{app}}: some of its files are missing from the storage"
+  },
+  "audit.change.workspaceAppPaused.owner_left": {
+    "value": "Paused the Workspace app {{app}}: its owner left the workspace"
+  },
+  "audit.change.workspaceAppPaused.owner_away": {
+    "value": "Paused the Workspace app {{app}}: its owner cannot use the workspace"
+  },
+  "audit.change.workspaceAppNotified": {
+    "value": {
+      "one": "Notified {{count}} person",
+      "other": "Notified {{count}} people"
+    }
+  },
+  "audit.change.workspaceAppPost.posted": {
+    "value": "Posted a message"
+  },
+  "audit.change.workspaceAppPost.post_edited": {
+    "value": "Edited a message of its own"
+  },
+  "audit.change.workspaceAppPost.post_deleted": {
+    "value": "Deleted a message of its own"
+  },
+  "audit.change.workspaceAppMessages.paused": {
+    "value": "Stopped telling the Workspace app {{app}} of messages: it kept failing"
+  },
+  "audit.change.workspaceAppMessages.resumed": {
+    "value": "Had the Workspace app {{app}} told again of what its code failed on"
+  },
+  "audit.change.workspaceAppReach.everyone": {
+    "value": "everyone in the workspace"
+  },
+  "audit.change.workspaceAppReach.requested": {
+    "value": "Asked to open the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.approved": {
+    "value": "Opened the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.approvedEdit": {
+    "value": "Let {{who}} use and change the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.declined": {
+    "value": "Did not open the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.takenBack": {
+    "value": "Closed the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.lowered": {
+    "value": "Stopped letting {{who}} change the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.toolRequested": {
+    "value": "Asked to offer {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppReach.toolDeclined": {
+    "value": "Did not offer {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppReach.anySite": {
+    "value": "any public site"
+  },
+  "audit.change.workspaceAppReach.hostRequested": {
+    "value": "Asked to let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostApproved": {
+    "value": "Let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostDeclined": {
+    "value": "Did not let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.accountRequested": {
+    "value": "Asked to let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountApproved": {
+    "value": "Let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountDeclined": {
+    "value": "Did not let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.webhookRequested": {
+    "value": "Asked to let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookApproved": {
+    "value": "Let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookDeclined": {
+    "value": "Did not let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookTakenBack": {
+    "value": "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.listenerRequested": {
+    "value": "Asked to let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerApproved": {
+    "value": "Let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerDeclined": {
+    "value": "Did not let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.placeRequested": {
+    "value": "Asked to let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeApproved": {
+    "value": "Let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeHistory": {
+    "value": "Let the Workspace app {{app}} read {{place}} with its history"
+  },
+  "audit.change.workspaceAppReach.placeAgain": {
+    "value": "Let the Workspace app {{app}} back into {{place}}, now that it is private"
+  },
+  "audit.change.workspaceAppReach.placeDeclined": {
+    "value": "Did not let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeTakenBack": {
+    "value": "Took {{place}} away from the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.postRequested": {
+    "value": "Asked to let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.postApproved": {
+    "value": "Let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.postDeclined": {
+    "value": "Did not let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.bothRequested": {
+    "value": "Asked to let the Workspace app {{app}} read {{place}} and post in it"
+  },
+  "audit.change.workspaceAppReach.bothApproved": {
+    "value": "Let the Workspace app {{app}} read {{place}} and post in it"
+  },
+  "audit.change.workspaceAppReach.bothHistory": {
+    "value": "Let the Workspace app {{app}} read {{place}} with its history and post in it"
+  },
+  "audit.change.workspaceAppReach.bothDeclined": {
+    "value": "Did not let the Workspace app {{app}} read {{place}} and post in it"
+  },
+  "audit.change.workspaceAppReach.places.channel": {
+    "value": "a channel"
+  },
+  "audit.change.workspaceAppReach.places.folder": {
+    "value": "files of the Drive"
+  },
+  "audit.change.workspaceAppReach.places.wiki": {
+    "value": "the wiki"
+  },
+  "audit.change.workspaceAppReach.places.directory": {
+    "value": "the list of people"
+  },
+  "audit.change.workspaceAppReach.places.emails": {
+    "value": "people's email addresses"
+  },
+  "audit.change.workspaceAppReach.places.view": {
+    "value": "what people can see, in their name"
+  },
+  "audit.change.workspaceAppReach.notifyRequested": {
+    "value": "Asked to let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyApproved": {
+    "value": "Let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyDeclined": {
+    "value": "Did not let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.agentRequested": {
+    "value": "Asked to let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentApproved": {
+    "value": "Let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentDeclined": {
+    "value": "Did not let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.browserRequested": {
+    "value": "Asked to let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserApproved": {
+    "value": "Let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserDeclined": {
+    "value": "Did not let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.profilesDeleted": {
+    "value": "Deleted browser profiles of {{app}} on {{computer}}"
+  },
+  "audit.change.workspaceAppReach.browserOpened": {
+    "value": "Opened a browser on {{computer}} for {{host}}"
+  },
+  "audit.change.workspaceAppReach.personRequested": {
+    "value": "Asked to let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personApproved": {
+    "value": "Let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personDeclined": {
+    "value": "Did not let the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.personTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} call {{who}} to its browser"
+  },
+  "audit.change.workspaceAppReach.browserTaken": {
+    "value": "Took control of a browser of the Workspace app {{app}} on {{computer}}"
+  },
+  "audit.change.workspaceAppFile.shared": {
+    "value": "Shared {{file}} with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.taken": {
+    "value": "Stopped sharing {{file}} with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.sharedUnnamed": {
+    "value": "Shared a file with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.takenUnnamed": {
+    "value": "Stopped sharing a file with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.connected": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.replaced": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppAccount.disconnected": {
+    "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.removed": {
+    "value": "Removed one of the accounts {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.retried": {
+    "value": "Had the Workspace app {{app}} told again what changed in its account {{account}}"
+  },
+  "audit.change.workspaceAppAccount.discarded": {
+    "value": "Discarded what the Workspace app {{app}} couldn't handle of its account {{account}}"
+  },
+  "audit.change.workspaceAppOwnAccount.lent": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} while they use it"
+  },
+  "audit.change.workspaceAppOwnAccount.lentAway": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}}, also when they're away"
+  },
+  "audit.change.workspaceAppOwnAccount.signedIn": {
+    "value": "Signed in to their own account {{account}} in the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppOwnAccount.renewed": {
+    "value": "Connected their own account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppOwnAccount.inUse": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} only while they use it"
+  },
+  "audit.change.workspaceAppOwnAccount.away": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} also when they're away"
+  },
+  "audit.change.workspaceAppOwnAccount.hostAgreed": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} at a new address"
+  },
+  "audit.change.workspaceAppOwnAccount.fieldAgreed": {
+    "value": "Let the Workspace app {{app}} read more of their own account {{account}}"
+  },
+  "audit.change.workspaceAppOwnAccount.takenBack": {
+    "value": "Took their own account {{account}} back from the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppOwnAccount.left": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}} as they left the workspace"
+  },
+  "audit.change.workspaceAppOwnAccount.closed": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more"
+  },
+  "audit.change.workspaceAppOwnAccount.reach": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more"
+  },
+  "audit.change.workspaceAppOwnAccount.app": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, as the app itself let go of it"
+  },
+  "audit.change.workspaceAppOwnView.inUse": {
+    "value": "Let the Workspace app {{app}} read in their name while they use it"
+  },
+  "audit.change.workspaceAppOwnView.away": {
+    "value": "Let the Workspace app {{app}} read in their name, also when they're away"
+  },
+  "audit.change.workspaceAppOwnView.takenBack": {
+    "value": "Stopped the Workspace app {{app}} reading in their name"
+  },
+  "audit.change.workspaceAppOwnView.ended": {
+    "value": "Stopped the Workspace app {{app}} reading in a person's name"
+  },
+  "audit.change.workspaceAppAgent.gave": {
+    "value": "Gave work to {{agent}}"
+  },
+  "audit.change.workspaceAppAgent.on": {
+    "value": "Let {{agent}} take work from the Workspace app {{app}}, up to {{share}}% of the budget"
+  },
+  "audit.change.workspaceAppAgent.off": {
+    "value": "Stopped {{agent}} taking work from the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSignInClient.saved": {
+    "value": "Saved the Sign-in client for {{host}}"
+  },
+  "audit.change.workspaceAppSignInClient.replaced": {
+    "value": "Replaced the Sign-in client for {{host}}"
+  },
+  "audit.change.workspaceAppSignInClient.removed": {
+    "value": "Removed the Sign-in client for {{host}}"
+  },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
   },
@@ -52531,6 +53482,9 @@
   },
   "audit.change.vault.item_used": {
     "value": "Used a Vault item"
+  },
+  "audit.change.vault.app_removed": {
+    "value": "Stopped a Workspace app from using a Vault item"
   },
   "audit.change.vault.imported": {
     "value": "Imported passwords into the Vault"
@@ -52934,6 +53888,9 @@
   "settings.section.download": {
     "value": "agentes.chat apps"
   },
+  "settings.section.lent": {
+    "value": "Workspace apps"
+  },
   "settings.section.general": {
     "value": "General"
   },
@@ -53029,6 +53986,9 @@
   },
   "settings.sectionText.download": {
     "value": "The same workspace on your computer and your phone, with your account."
+  },
+  "settings.sectionText.lent": {
+    "value": "What each app made in this workspace holds of yours, and taking it back."
   },
   "settings.sectionText.general": {
     "value": "Name, time zone and what every agent knows about the workspace."
@@ -53588,6 +54548,66 @@
   "settings.mode.toPersonal": {
     "value": "Switch to personal"
   },
+  "settings.workspaceApps.title": {
+    "value": "Workspace apps"
+  },
+  "settings.workspaceApps.sandbox": {
+    "value": "App sandbox"
+  },
+  "settings.workspaceApps.database": {
+    "value": "Database"
+  },
+  "settings.workspaceApps.state.off": {
+    "value": "Off"
+  },
+  "settings.workspaceApps.state.on": {
+    "value": "On"
+  },
+  "settings.workspaceApps.state.unreachable": {
+    "value": "Not answering"
+  },
+  "settings.workspaceApps.state.unsupported": {
+    "value": "Can't run here"
+  },
+  "settings.workspaceApps.line.off": {
+    "value": "Workspace apps are off until whoever runs this server starts the App sandbox (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.line.on": {
+    "value": "The code of Workspace apps runs in the App sandbox, apart from this server."
+  },
+  "settings.workspaceApps.line.unreachable": {
+    "value": "Workspace apps don't run while the App sandbox isn't answering, and come back by themselves when it does."
+  },
+  "settings.workspaceApps.line.unsupported": {
+    "value": "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}."
+  },
+  "settings.workspaceApps.databaseLine.built_in": {
+    "value": "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it."
+  },
+  "settings.workspaceApps.databaseLine.version": {
+    "value": "Workspace apps are off: this server's database is older than PostgreSQL 17."
+  },
+  "settings.workspaceApps.databaseLine.roles": {
+    "value": "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.open": {
+    "value": "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler": {
+    "value": "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler_small": {
+    "value": "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool."
+  },
+  "settings.workspaceApps.databaseLine.unreachable": {
+    "value": "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute."
+  },
+  "settings.workspaceApps.databaseLine.unsafe": {
+    "value": "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does."
+  },
+  "settings.workspaceApps.databaseLine.unbounded": {
+    "value": "One query of an app may fill the database's disk: no limit is set (see `SELF_HOSTING.md`)."
+  },
   "settings.telemetry.title": {
     "value": "Usage statistics"
   },
@@ -53638,6 +54658,33 @@
   },
   "settings.import.whatsIn": {
     "value": "What's in the file"
+  },
+  "settings.import.apps.title": {
+    "value": "Workspace apps' data"
+  },
+  "settings.import.apps.line": {
+    "value": "Zip files of what an app keeps, its tables and its files, each here for a day."
+  },
+  "settings.import.apps.tables": {
+    "value": "{{app}}: tables"
+  },
+  "settings.import.apps.files": {
+    "value": "{{app}}: files"
+  },
+  "settings.import.apps.prepare": {
+    "value": "Prepare the file"
+  },
+  "settings.import.apps.preparing": {
+    "value": "Preparing the file"
+  },
+  "settings.import.apps.ready": {
+    "value": "Ready, {{size}}. It stays here until {{date}}."
+  },
+  "settings.import.apps.failed": {
+    "value": "The file couldn't be prepared."
+  },
+  "settings.import.apps.again": {
+    "value": "Prepare a new file"
   },
   "settings.readOnly": {
     "value": "Only admins change settings."
@@ -54709,6 +55756,9 @@
   },
   "peopleUsage.empty": {
     "value": "When someone talks to an agent, this month's usage shows up here."
+  },
+  "peopleUsage.none": {
+    "value": "Nobody matches these filters."
   },
   "peopleUsage.emptyTitle": {
     "value": "See what each person does with the agents"
@@ -56498,6 +57548,21 @@
   "chat.work.step.readingWiki": {
     "value": "Read the wiki"
   },
+  "chat.work.step.buildingApp": {
+    "value": "Built a Workspace app"
+  },
+  "chat.work.step.sharingApp": {
+    "value": "Asked to share a Workspace app"
+  },
+  "chat.work.step.publishingApp": {
+    "value": "Worked on making a Version live"
+  },
+  "chat.work.step.testingApp": {
+    "value": "Tried a Workspace app"
+  },
+  "chat.work.step.readingApp": {
+    "value": "Looked at a Workspace app"
+  },
   "chat.work.step.linkingWiki": {
     "value": "Linked a wiki page"
   },
@@ -56930,6 +57995,21 @@
   "chat.activity.readingWiki": {
     "value": "reading the wiki"
   },
+  "chat.activity.buildingApp": {
+    "value": "building a Workspace app"
+  },
+  "chat.activity.sharingApp": {
+    "value": "asking to share a Workspace app"
+  },
+  "chat.activity.publishingApp": {
+    "value": "making a Version live"
+  },
+  "chat.activity.testingApp": {
+    "value": "trying a Workspace app"
+  },
+  "chat.activity.readingApp": {
+    "value": "looking at a Workspace app"
+  },
   "chat.activity.linkingWiki": {
     "value": "linking a wiki page"
   },
@@ -57227,6 +58307,129 @@
   "chat.suggest.general3": {
     "value": "Help me plan the week?"
   },
+  "chat.workspaceApp.label": {
+    "value": "Workspace app {{name}}"
+  },
+  "chat.workspaceApp.open": {
+    "value": "Open"
+  },
+  "chat.workspaceApp.openName": {
+    "value": "Open {{name}}"
+  },
+  "chat.workspaceApp.live": {
+    "value": "Version {{version}}, live"
+  },
+  "chat.workspaceApp.waiting": {
+    "value": "Version {{version}}, not live yet"
+  },
+  "chat.workspaceApp.notBuilt": {
+    "value": "Didn't build"
+  },
+  "chat.workspaceApp.notLive": {
+    "value": "Didn't go live"
+  },
+  "chat.workspaceApp.notMade": {
+    "value": "Not made"
+  },
+  "chat.workspaceApp.onlyYou": {
+    "value": "Only you can use it."
+  },
+  "chat.workspaceApp.onlyThem": {
+    "value": "Only {{name}} can use it."
+  },
+  "chat.workspaceApp.shared": {
+    "value": "Everyone it is shared with has this Version."
+  },
+  "chat.workspaceApp.needsApproval": {
+    "value": "It asks for something that has to be approved before it goes live."
+  },
+  "chat.workspaceApp.codeErrors": {
+    "value": "There are errors in its code."
+  },
+  "chat.workspaceApp.dataUnchanged": {
+    "value": "The change to its data failed, so nothing was changed."
+  },
+  "chat.workspaceApp.dataLater": {
+    "value": "The change to its data didn't get through, so nothing was changed. It can be tried again."
+  },
+  "chat.workspaceApp.ready": {
+    "value": "Version {{version}}, ready"
+  },
+  "chat.workspaceApp.readyMine": {
+    "value": "Nothing changes for the others until you make it live."
+  },
+  "chat.workspaceApp.readyTheirs": {
+    "value": "It goes live when its owner or someone who manages apps says so."
+  },
+  "chat.workspaceApp.held": {
+    "value": "It is kept to be tried first."
+  },
+  "chat.workspaceApp.stopped": {
+    "value": "The build stopped: {{limit}}."
+  },
+  "chat.workspaceApp.stillLive": {
+    "value": "Version {{version}} stays live."
+  },
+  "chat.workspaceApp.drafts": {
+    "value": "You have {{max}} Drafts. Share, archive or delete one to start another."
+  },
+  "chat.workspaceApp.draftsOf": {
+    "value": "{{name}} has {{max}} Drafts, the most one person can have."
+  },
+  "chat.workspaceApp.limits.tools": {
+    "value": "it has too many tools"
+  },
+  "chat.workspaceApp.limits.sourceFiles": {
+    "value": "it has too many files"
+  },
+  "chat.workspaceApp.limits.sourceBytes": {
+    "value": "its files are too large together"
+  },
+  "chat.workspaceApp.limits.fileBytes": {
+    "value": "one of its files is too large"
+  },
+  "chat.workspaceApp.limits.typescriptBytes": {
+    "value": "it has too much TypeScript"
+  },
+  "chat.workspaceApp.limits.packages": {
+    "value": "it uses too many npm packages"
+  },
+  "chat.workspaceApp.limits.packagesBytes": {
+    "value": "its npm packages are too large"
+  },
+  "chat.workspaceApp.limits.bundleBytes": {
+    "value": "its code is too large once built"
+  },
+  "chat.workspaceApp.limits.pageBytes": {
+    "value": "its page is too large once built"
+  },
+  "chat.workspaceApp.limits.memory": {
+    "value": "it needed too much memory"
+  },
+  "chat.workspaceApp.limits.time": {
+    "value": "it took too long"
+  },
+  "chat.workspaceApp.limits.skills": {
+    "value": "it has too many App skills"
+  },
+  "chat.workspaceApp.limits.skillChars": {
+    "value": "one of its App skills is too long"
+  },
+  "chat.workspaceApp.limits.hosts": {
+    "value": "it calls too many outside addresses"
+  },
+  "chat.workspaceApp.limits.accounts": {
+    "value": "it uses too many accounts"
+  },
+  "chat.workspaceApp.limits.accountFields": {
+    "value": "one of its accounts has too many fields"
+  },
+  "chat.workspaceApp.limits.accountHosts": {
+    "value": "one of its accounts has too many addresses"
+  },
+  "chat.workspaceApp.limits.other": {
+    "value": "it met a limit"
+  },
   "chat.issueWork.label": {
     "value": "Requested task"
   },
@@ -57256,6 +58459,21 @@
   },
   "chat.body.autonomy_proposal.long": {
     "value": "This is taking many steps, and nobody asked for it directly. May I keep going?"
+  },
+  "chat.body.post_deleted": {
+    "value": "This message was deleted."
+  },
+  "chat.body.app_fix_page": {
+    "value": "The page of Version {{version}} failed. Find out why and fix it."
+  },
+  "chat.body.app_fix_page_any": {
+    "value": "The app's page failed. Find out why and fix it."
+  },
+  "chat.body.app_fix_rebuild": {
+    "value": "The rebuild of Version {{version}} failed. Find out why and fix it."
+  },
+  "chat.body.app_fix_halted": {
+    "value": "An execution of {{function}} halted. Find out why and fix it."
   },
   "chat.body.autonomy_digest": {
     "value": {
@@ -58154,6 +59372,78 @@
   "builtinTools.load_skill.description": {
     "value": "Loads a skill's instructions."
   },
+  "builtinTools.create_app.label": {
+    "value": "Start a Workspace app"
+  },
+  "builtinTools.create_app.description": {
+    "value": "Makes an empty Draft for the person who asked."
+  },
+  "builtinTools.read_app.label": {
+    "value": "Read a Workspace app"
+  },
+  "builtinTools.read_app.description": {
+    "value": "Reads the code of an app the person who asked owns or may have changed."
+  },
+  "builtinTools.change_app.label": {
+    "value": "Change a Workspace app"
+  },
+  "builtinTools.change_app.description": {
+    "value": "Changes the code of an app the person who asked owns or may have changed, and builds it."
+  },
+  "builtinTools.fetch_app.label": {
+    "value": "Put an app's code on its computer"
+  },
+  "builtinTools.fetch_app.description": {
+    "value": "Lays the code of an app in a folder there, for an agent that edits files itself."
+  },
+  "builtinTools.submit_app.label": {
+    "value": "Send in an app's code from its computer"
+  },
+  "builtinTools.submit_app.description": {
+    "value": "Builds what the agent changed in that folder. The rest is as when it changes an app."
+  },
+  "builtinTools.import_app.label": {
+    "value": "Bring a Workspace app in from a file"
+  },
+  "builtinTools.import_app.description": {
+    "value": "Builds an App package sent in the conversation, as a Draft of the person who asked."
+  },
+  "builtinTools.publish_app.label": {
+    "value": "Make a Workspace app's Version live"
+  },
+  "builtinTools.publish_app.description": {
+    "value": "At once where only its owner uses the app. Where others do, its owner makes it live."
+  },
+  "builtinTools.share_app.label": {
+    "value": "Ask to share a Workspace app"
+  },
+  "builtinTools.share_app.description": {
+    "value": "Prepares the request to open an app to others. Someone who manages apps approves it."
+  },
+  "builtinTools.test_app.label": {
+    "value": "Try a Workspace app"
+  },
+  "builtinTools.test_app.description": {
+    "value": "Runs a piece of a Version on data of its own. Calls to approved outside services are real."
+  },
+  "builtinTools.query_app_test_data.label": {
+    "value": "Look into a test's data"
+  },
+  "builtinTools.query_app_test_data.description": {
+    "value": "Reads and fills the tables a Version is tried on, never the app's own."
+  },
+  "builtinTools.read_app_activity.label": {
+    "value": "Read what a Workspace app did"
+  },
+  "builtinTools.read_app_activity.description": {
+    "value": "Reads how an app's calls, executions and Listeners went, with what its code logged."
+  },
+  "builtinTools.look_at_app.label": {
+    "value": "Look at a Workspace app's page"
+  },
+  "builtinTools.look_at_app.description": {
+    "value": "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app."
+  },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"
   },
@@ -58714,6 +60004,24 @@
   },
   "browser.profiles.deleted": {
     "value": "Profile {{name}} deleted."
+  },
+  "browser.profiles.kept": {
+    "value": {
+      "one": "{{count}} profile",
+      "other": "{{count}} profiles"
+    }
+  },
+  "browser.profiles.keptBy": {
+    "value": "Browser profiles of {{name}}"
+  },
+  "browser.profiles.deleteAll": {
+    "value": "Delete all"
+  },
+  "browser.profiles.deleteAllTitle": {
+    "value": "Delete all the browser profiles of {{name}}?"
+  },
+  "browser.profiles.deleteLater": {
+    "value": "{{computer}} is offline. The profiles are deleted once it is back."
   },
   "browser.profiles.sameUser": {
     "value": "On this computer the agents run as the same user, so any agent with a terminal can reach the profiles."
@@ -61247,9 +62555,6 @@
   "taskManager.sections.delegated": {
     "value": "Asked by agents"
   },
-  "taskManager.sections.background": {
-    "value": "Routines in the background"
-  },
   "taskManager.sections.returns": {
     "value": "Follow-ups"
   },
@@ -63499,6 +64804,15 @@
   },
   "share.groupAgents": {
     "value": "Agents"
+  },
+  "share.groupApps": {
+    "value": "Apps"
+  },
+  "share.app": {
+    "value": "App"
+  },
+  "share.appOf": {
+    "value": "App, by {{name}}"
   },
   "share.addRow": {
     "value": "Add"
@@ -70189,5 +71503,4304 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "workspaceApps.package.message": {
+    "value": "Brought in from an App package, where it was Version {{version}}"
+  },
+  "workspaceApps.package.import": {
+    "value": "Import an App package"
+  },
+  "workspaceApps.package.stepOf": {
+    "value": "Step {{n}} of {{total}} · {{step}}"
+  },
+  "workspaceApps.package.steps.file": {
+    "value": "The file"
+  },
+  "workspaceApps.package.steps.declares": {
+    "value": "What it declares"
+  },
+  "workspaceApps.package.steps.where": {
+    "value": "Where it goes"
+  },
+  "workspaceApps.package.drop": {
+    "value": "Drop an App package here"
+  },
+  "workspaceApps.package.dropLine": {
+    "value": "The .zip file an app was exported as"
+  },
+  "workspaceApps.package.choose": {
+    "value": "Choose a file"
+  },
+  "workspaceApps.package.another": {
+    "value": "Choose another file"
+  },
+  "workspaceApps.package.says": {
+    "value": "It says it is {{name}}, Version {{version}}."
+  },
+  "workspaceApps.package.building": {
+    "value": "Building it to read what it declares"
+  },
+  "workspaceApps.package.buildingLine": {
+    "value": "This can take a few minutes. Nothing is kept yet."
+  },
+  "workspaceApps.package.importing": {
+    "value": "Building it to keep it"
+  },
+  "workspaceApps.package.opened": {
+    "value": "The file is whole"
+  },
+  "workspaceApps.package.openedLine": {
+    "value": "{{files}}, {{size}}"
+  },
+  "workspaceApps.package.built": {
+    "value": "It was built here"
+  },
+  "workspaceApps.package.withPackages": {
+    "value": {
+      "one": "With {{count}} npm package",
+      "other": "With {{count}} npm packages"
+    }
+  },
+  "workspaceApps.package.noPackages": {
+    "value": "It uses no npm package."
+  },
+  "workspaceApps.package.found": {
+    "value": "The build found all of this in its source. What the file says of itself isn't shown here."
+  },
+  "workspaceApps.package.unsigned": {
+    "value": "An App package isn't signed. If you don't know who made it, read its source."
+  },
+  "workspaceApps.package.groups.itself": {
+    "value": "Runs by itself"
+  },
+  "workspaceApps.package.groups.tools": {
+    "value": "Tools and App skills"
+  },
+  "workspaceApps.package.groups.app": {
+    "value": "The app"
+  },
+  "workspaceApps.package.tables": {
+    "value": {
+      "one": "{{count}} change makes its tables, which start empty",
+      "other": "{{count}} changes make its tables, which start empty"
+    }
+  },
+  "workspaceApps.package.cantLive": {
+    "value": "It can't go live yet"
+  },
+  "workspaceApps.package.cantLiveLine": {
+    "value": "It arrives all the same and waits for what apps can't be given yet: {{things}}."
+  },
+  "workspaceApps.package.readSource": {
+    "value": "Read its source"
+  },
+  "workspaceApps.package.allFiles": {
+    "value": "All its files"
+  },
+  "workspaceApps.package.newVersion": {
+    "value": "A new Version of {{name}}"
+  },
+  "workspaceApps.package.newVersionLine": {
+    "value": "It becomes Version {{version}} and keeps the app's data."
+  },
+  "workspaceApps.package.copy": {
+    "value": "A separate copy"
+  },
+  "workspaceApps.package.copyLine": {
+    "value": "A new app with no data"
+  },
+  "workspaceApps.package.handle": {
+    "value": "Name in addresses and tools"
+  },
+  "workspaceApps.package.handleExample": {
+    "value": "Such as {{example}}"
+  },
+  "workspaceApps.package.arrivesDraft": {
+    "value": "It arrives as a Draft that only you use. Nothing is approved and no account is connected."
+  },
+  "workspaceApps.package.arrivesVersion": {
+    "value": "What it asks for beyond what {{name}} already has waits for approval."
+  },
+  "workspaceApps.package.refused": {
+    "value": "It wasn't imported"
+  },
+  "workspaceApps.package.next": {
+    "value": "Next"
+  },
+  "workspaceApps.package.importIt": {
+    "value": "Import"
+  },
+  "workspaceApps.package.imported": {
+    "value": "{{name}} arrived as a Draft"
+  },
+  "workspaceApps.package.importedVersion": {
+    "value": "Version {{version}} of {{name}} is built"
+  },
+  "workspaceApps.package.export": {
+    "value": "Export an App package"
+  },
+  "workspaceApps.package.everyVersion": {
+    "value": "Every Version"
+  },
+  "workspaceApps.package.exportTitle": {
+    "value": "Export {{name}} as an App package"
+  },
+  "workspaceApps.package.exportLead": {
+    "value": "One .zip file that another workspace can import"
+  },
+  "workspaceApps.package.liveOne": {
+    "value": "Version {{version}}, the live one"
+  },
+  "workspaceApps.package.version": {
+    "value": "Version"
+  },
+  "workspaceApps.package.holds": {
+    "value": "It holds"
+  },
+  "workspaceApps.package.holdsSource": {
+    "value": "The app's source as it is"
+  },
+  "workspaceApps.package.holdsName": {
+    "value": "Its name and what it declares"
+  },
+  "workspaceApps.package.leaves": {
+    "value": "It leaves here"
+  },
+  "workspaceApps.package.leavesData": {
+    "value": "Its data and its files"
+  },
+  "workspaceApps.package.leavesAccounts": {
+    "value": "Its accounts and every secret"
+  },
+  "workspaceApps.package.leavesReach": {
+    "value": "Who uses it and what was approved"
+  },
+  "workspaceApps.package.exportUnsigned": {
+    "value": "An App package isn't signed. Whoever imports it approves everything again."
+  },
+  "workspaceApps.package.download": {
+    "value": "Download"
+  },
+  "workspaceApps.page": {
+    "value": "Page of {{name}}"
+  },
+  "workspaceApps.draft": {
+    "value": "Draft"
+  },
+  "workspaceApps.draftLine": {
+    "value": "Only you can use this app while it is a Draft."
+  },
+  "workspaceApps.onHold": {
+    "value": "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed."
+  },
+  "workspaceApps.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.archived": {
+    "value": "Archived"
+  },
+  "workspaceApps.standing.person": {
+    "value": "Paused by {{name}}. People can read it. Nothing can be changed and it does nothing by itself."
+  },
+  "workspaceApps.standing.personGone": {
+    "value": "Paused. People can read it. Nothing can be changed and it does nothing by itself."
+  },
+  "workspaceApps.standing.held": {
+    "value": "Paused by agentes.chat."
+  },
+  "workspaceApps.standing.heldTold": {
+    "value": "Paused by agentes.chat. Its owner, {{name}}, was told."
+  },
+  "workspaceApps.standing.computing": {
+    "value": "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit."
+  },
+  "workspaceApps.standing.killed": {
+    "value": "Paused by agentes.chat. Its code kept being ended for using too much memory or computing."
+  },
+  "workspaceApps.standing.outdated": {
+    "value": "Paused by agentes.chat. It needs an update. It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it."
+  },
+  "workspaceApps.standing.ownerLeft": {
+    "value": "Paused by agentes.chat. The person who owned it left the workspace. It is now {{name}}'s, who can resume it."
+  },
+  "workspaceApps.standing.ownerLeftNobody": {
+    "value": "Paused by agentes.chat. The person who owned it left the workspace."
+  },
+  "workspaceApps.standing.ownerAway": {
+    "value": "Paused by agentes.chat. Its owner cannot use this workspace right now."
+  },
+  "workspaceApps.standing.database": {
+    "value": "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does."
+  },
+  "workspaceApps.standing.files": {
+    "value": "Paused by agentes.chat. Some of its files are missing from the storage. It comes back by itself once they are restored."
+  },
+  "workspaceApps.standing.archived": {
+    "value": "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept."
+  },
+  "workspaceApps.standing.archivedGone": {
+    "value": "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept."
+  },
+  "workspaceApps.act.pause": {
+    "value": "Pause"
+  },
+  "workspaceApps.act.resume": {
+    "value": "Resume"
+  },
+  "workspaceApps.act.archive": {
+    "value": "Archive"
+  },
+  "workspaceApps.act.restore": {
+    "value": "Restore"
+  },
+  "workspaceApps.act.delete": {
+    "value": "Delete"
+  },
+  "workspaceApps.archiving.title": {
+    "value": "Archive {{name}}?"
+  },
+  "workspaceApps.archiving.line": {
+    "value": "It stops for everyone, agents too. Its data is kept, and you can restore it."
+  },
+  "workspaceApps.deleting.title": {
+    "value": "Delete {{name}}?"
+  },
+  "workspaceApps.deleting.goes": {
+    "value": "Its data, files, Versions and accounts are deleted now and for good. Its posts stay, marked as from a deleted app."
+  },
+  "workspaceApps.deleting.signIns": {
+    "value": "Sign-ins it holds at {{services}} may stay listed there. Remove them at the service."
+  },
+  "workspaceApps.deleting.backups": {
+    "value": "The server's backups may keep a copy for some days."
+  },
+  "workspaceApps.deleting.done": {
+    "value": "{{name}} was deleted."
+  },
+  "workspaceApps.deleting.notLoggedOut": {
+    "value": "It could not log out of {{services}}. It is deleted all the same."
+  },
+  "workspaceApps.update.ready": {
+    "value": "{{name}} has an update ready to go live"
+  },
+  "workspaceApps.update.failed": {
+    "value": "{{name}} needs a fix before it can be updated"
+  },
+  "workspaceApps.update.until": {
+    "value": "The live Version works until {{date}}."
+  },
+  "workspaceApps.update.by": {
+    "value": "Rebuilt by agentes.chat"
+  },
+  "workspaceApps.pausedNotice.killed": {
+    "value": "{{name}} was paused because its code kept being ended"
+  },
+  "workspaceApps.pausedNotice.outdated": {
+    "value": "{{name}} is paused until it is rebuilt"
+  },
+  "workspaceApps.pausedNotice.database": {
+    "value": "{{name}} was paused because its data did not pass a safety check"
+  },
+  "workspaceApps.pausedNotice.files": {
+    "value": "{{name}} was paused because some of its files are missing from the storage"
+  },
+  "workspaceApps.pausedNotice.ownerLeft": {
+    "value": "{{name}} was paused because its owner left"
+  },
+  "workspaceApps.pausedNotice.webhook": {
+    "value": "The webhook {{webhook}} of {{name}} was paused because its calls kept failing"
+  },
+  "workspaceApps.pausedNotice.schedule": {
+    "value": "The schedule {{schedule}} of {{name}} was paused because it kept failing"
+  },
+  "workspaceApps.pausedNotice.messages": {
+    "value": "{{name}} no longer hears messages, because its code kept failing on them"
+  },
+  "workspaceApps.pausedNotice.computing": {
+    "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
+  },
+  "workspaceApps.pausedNotice.person": {
+    "value": "{{by}} paused {{name}}"
+  },
+  "workspaceApps.pausedNotice.archived": {
+    "value": "{{by}} archived {{name}}"
+  },
+  "workspaceApps.pausedNotice.other": {
+    "value": "{{name}} was paused"
+  },
+  "workspaceApps.limitNotice": {
+    "value": "{{app}} reached a limit: {{what}}"
+  },
+  "workspaceApps.nearNotice": {
+    "value": "The workspace's apps used {{percent}}% of today's computing limit"
+  },
+  "workspaceApps.passedNotice": {
+    "value": "{{name}} is now yours to look after"
+  },
+  "workspaceApps.halted.waits": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} waits for your decision",
+      "other": "{{count}} halted executions of {{app}} wait for your decision"
+    }
+  },
+  "workspaceApps.halted.because": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} waits for your decision: {{why}}",
+      "other": "{{count}} halted executions of {{app}} wait for your decision: {{why}}"
+    }
+  },
+  "workspaceApps.halted.why.step_failed": {
+    "value": "the step “{{step}}” failed"
+  },
+  "workspaceApps.halted.why.another_path": {
+    "value": "the code no longer fits the steps already done"
+  },
+  "workspaceApps.halted.why.body_failed": {
+    "value": "the code failed"
+  },
+  "workspaceApps.halted.why.too_many_steps": {
+    "value": "the limit of steps was reached"
+  },
+  "workspaceApps.halted.why.too_old": {
+    "value": "the time limit was reached"
+  },
+  "workspaceApps.halted.why.restored": {
+    "value": "the app was archived meanwhile"
+  },
+  "workspaceApps.halted.why.not_declared": {
+    "value": "the live Version has no such webhook"
+  },
+  "workspaceApps.halted.why.taken_back": {
+    "value": "the webhook was taken back"
+  },
+  "workspaceApps.halted.why.files_lost": {
+    "value": "the code is missing from the storage"
+  },
+  "workspaceApps.halted.calls": {
+    "value": {
+      "one": "{{count}} halted call to {{webhook}} of {{app}} waits for your decision",
+      "other": "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision"
+    }
+  },
+  "workspaceApps.halted.callsBecause": {
+    "value": {
+      "one": "{{count}} halted call to {{webhook}} of {{app}} waits for your decision: {{why}}",
+      "other": "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision: {{why}}"
+    }
+  },
+  "workspaceApps.halted.callsOver": {
+    "value": {
+      "one": "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
+      "other": "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days"
+    }
+  },
+  "workspaceApps.halted.scheduleOnce": {
+    "value": "The schedule {{schedule}} of {{app}} failed"
+  },
+  "workspaceApps.halted.schedule": {
+    "value": {
+      "one": "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
+      "other": "The schedule {{schedule}} of {{app}} failed {{count}} times in a row"
+    }
+  },
+  "workspaceApps.halted.messages": {
+    "value": {
+      "one": "{{app}} skipped {{count}} message, because its code failed on it",
+      "other": "{{app}} skipped {{count}} messages in a row, because its code failed on them"
+    }
+  },
+  "workspaceApps.halted.takenBack": {
+    "value": "{{app}} may still keep copies of a place taken back from it, because its code failed"
+  },
+  "workspaceApps.halted.computer": {
+    "value": "{{app}} is waiting for {{computer}}, which is offline"
+  },
+  "workspaceApps.halted.listener": {
+    "value": {
+      "one": "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
+      "other": "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row"
+    }
+  },
+  "workspaceApps.halted.listenersMemory": {
+    "value": "The Listeners of {{app}} are halted. Its code used too much memory {{times}} times in a row."
+  },
+  "workspaceApps.halted.listenersComputing": {
+    "value": "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row."
+  },
+  "workspaceApps.halted.changes": {
+    "value": {
+      "one": "{{app}} couldn't handle {{count}} change to the account {{account}}",
+      "other": "{{app}} couldn't handle {{count}} changes to the account {{account}}"
+    }
+  },
+  "workspaceApps.halted.changesOver": {
+    "value": {
+      "one": "{{count}} change to an account of {{app}} was discarded, for nobody decided on it in 30 days",
+      "other": "{{count}} changes to accounts of {{app}} were discarded, for nobody decided on them in 30 days"
+    }
+  },
+  "workspaceApps.halted.over": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
+      "other": "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days"
+    }
+  },
+  "workspaceApps.notices.more": {
+    "value": {
+      "one": "{{count}} more from {{app}}",
+      "other": "{{count}} more from {{app}}"
+    }
+  },
+  "workspaceApps.notices.moreToday": {
+    "value": {
+      "one": "{{count}} more from {{app}} today",
+      "other": "{{count}} more from {{app}} today"
+    }
+  },
+  "workspaceApps.notices.others": {
+    "value": {
+      "one": "and {{count}} more",
+      "other": "and {{count}} more"
+    }
+  },
+  "workspaceApps.notices.noisy": {
+    "value": "{{app}} sent {{name}} more than {{limit}} notifications today. The rest became one."
+  },
+  "workspaceApps.notices.noisyYou": {
+    "value": "{{app}} sent you more than {{limit}} notifications today. The rest became one."
+  },
+  "workspaceApps.notices.mute": {
+    "value": "Mute"
+  },
+  "workspaceApps.notices.unmute": {
+    "value": "Unmute"
+  },
+  "workspaceApps.notices.muted": {
+    "value": "Muted"
+  },
+  "workspaceApps.notices.mutedLine": {
+    "value": "{{app}} is muted. What it sends stays in your inbox."
+  },
+  "workspaceApps.one": {
+    "value": "Workspace app"
+  },
+  "workspaceApps.more": {
+    "value": "More apps"
+  },
+  "workspaceApps.all": {
+    "value": "All apps"
+  },
+  "workspaceApps.ask": {
+    "value": "Ask an agent for an app"
+  },
+  "workspaceApps.askDraft": {
+    "value": "I'd like an app. What it should do:"
+  },
+  "workspaceApps.places.show": {
+    "value": "Show in the sidebar"
+  },
+  "workspaceApps.places.toMore": {
+    "value": "Move to More apps"
+  },
+  "workspaceApps.places.hide": {
+    "value": "Hide from the sidebar"
+  },
+  "workspaceApps.places.shown": {
+    "value": "In the sidebar"
+  },
+  "workspaceApps.places.hidden": {
+    "value": "Hidden from the sidebar"
+  },
+  "workspaceApps.none.title": {
+    "value": "No apps yet"
+  },
+  "workspaceApps.none.line": {
+    "value": "The apps you can use show up here."
+  },
+  "workspaceApps.none.ask": {
+    "value": "Say what you need and an agent builds a small app for it. It starts as a Draft that only you can use."
+  },
+  "workspaceApps.none.noBuilder": {
+    "value": "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use."
+  },
+  "workspaceApps.newVersion.line": {
+    "value": "This app has a new Version. Opening it clears what you haven't saved here."
+  },
+  "workspaceApps.newVersion.open": {
+    "value": "Open new Version"
+  },
+  "workspaceApps.states.off.line": {
+    "value": "Nobody can open an app until they are turned on."
+  },
+  "workspaceApps.states.gone.title": {
+    "value": "This app isn't here"
+  },
+  "workspaceApps.states.gone.line": {
+    "value": "It was deleted, or the address is wrong."
+  },
+  "workspaceApps.states.archived.title": {
+    "value": "{{name}} is archived"
+  },
+  "workspaceApps.states.notOpen.title": {
+    "value": "{{name}} isn't open to you"
+  },
+  "workspaceApps.states.notOpen.line": {
+    "value": "Ask {{owner}} to share it with you."
+  },
+  "workspaceApps.states.notOpen.noOwner": {
+    "value": "Ask someone who manages apps to share it with you."
+  },
+  "workspaceApps.states.nothingLive.title": {
+    "value": "{{name}} has nothing to open yet"
+  },
+  "workspaceApps.states.nothingLive.line": {
+    "value": "It opens here once a Version of it is live."
+  },
+  "workspaceApps.states.noPage.title": {
+    "value": "{{name}} has no page"
+  },
+  "workspaceApps.states.noPage.line": {
+    "value": "It is used through its tools."
+  },
+  "workspaceApps.states.filesLost.title": {
+    "value": "{{name}} can't open right now"
+  },
+  "workspaceApps.states.needsUpdate.title": {
+    "value": "{{name}} needs an update"
+  },
+  "workspaceApps.states.needsUpdate.line": {
+    "value": "It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it."
+  },
+  "workspaceApps.states.failed.title": {
+    "value": "{{name}} didn't open"
+  },
+  "workspaceApps.states.failed.line": {
+    "value": "Its page met a problem as it started. Whoever builds the app can read what went wrong."
+  },
+  "workspaceApps.files.title": {
+    "value": "Add files to {{name}}"
+  },
+  "workspaceApps.files.tooLarge": {
+    "value": "{{name}} is larger than {{max}}."
+  },
+  "workspaceApps.files.thisTooLarge": {
+    "value": "This file is larger than {{max}}."
+  },
+  "workspaceApps.files.atMost": {
+    "value": {
+      "one": "Choose only one file.",
+      "other": "Choose at most {{count}} files."
+    }
+  },
+  "workspaceApps.recorder.title": {
+    "value": "Record for {{name}}"
+  },
+  "workspaceApps.recorder.who": {
+    "value": "{{name}} gets the recording only when you add it."
+  },
+  "workspaceApps.recorder.add": {
+    "value": "Add recording"
+  },
+  "workspaceApps.recorder.longest": {
+    "value": "This is as long as a recording can be. Listen to it, then add it."
+  },
+  "workspaceApps.recorder.lost": {
+    "value": "The microphone stopped. What you said until then is kept."
+  },
+  "workspaceApps.recorder.inCall": {
+    "value": "You're in a call. You can record once it ends."
+  },
+  "workspaceApps.refusals.unknownTool": {
+    "value": "This app has no such tool."
+  },
+  "workspaceApps.refusals.invalidInput": {
+    "value": "What was sent is not what this tool takes."
+  },
+  "workspaceApps.refusals.notARead": {
+    "value": "Only a read can be kept fresh."
+  },
+  "workspaceApps.refusals.denied": {
+    "value": "The app doesn't allow this."
+  },
+  "workspaceApps.refusals.tooManyWatches": {
+    "value": "A page can keep at most 20 reads fresh."
+  },
+  "workspaceApps.refusals.messageTooLarge": {
+    "value": "This is larger than the app takes at once."
+  },
+  "workspaceApps.refusals.answerTooLarge": {
+    "value": "The answer was too large to show."
+  },
+  "workspaceApps.refusals.paused": {
+    "value": "This app is paused. Nothing can be changed until it is resumed."
+  },
+  "workspaceApps.refusals.updating": {
+    "value": "This app is being updated. Try again in a moment."
+  },
+  "workspaceApps.refusals.unreachable": {
+    "value": "The app did not answer. Try again."
+  },
+  "workspaceApps.refusals.timedOut": {
+    "value": "This took too long and was stopped."
+  },
+  "workspaceApps.refusals.failed": {
+    "value": "The app's code failed."
+  },
+  "workspaceApps.refusals.hostNotApproved": {
+    "value": "The app is not approved to call {{host}}."
+  },
+  "workspaceApps.refusals.notBound": {
+    "value": "{{what}} is not bound to anything yet."
+  },
+  "workspaceApps.refusals.needsReconnect": {
+    "value": "The account {{what}} needs reconnecting."
+  },
+  "workspaceApps.refusals.notLentAccount": {
+    "value": "You have not let this app use your account {{what}}."
+  },
+  "workspaceApps.refusals.notLentView": {
+    "value": "You have not let this app read the workspace in your name."
+  },
+  "workspaceApps.refusals.needsApproval": {
+    "value": "{{what}} is not approved yet."
+  },
+  "workspaceApps.refusals.stopping": {
+    "value": "The app is stopping and takes nothing new."
+  },
+  "workspaceApps.refusals.notRunning": {
+    "value": "What this was sent to isn't running."
+  },
+  "workspaceApps.refusals.tooManySockets": {
+    "value": "The app has too many connections open."
+  },
+  "workspaceApps.refusals.redirected": {
+    "value": "{{host}} sent the call elsewhere ({{status}}), and it was not followed."
+  },
+  "workspaceApps.refusals.handshakeFailed": {
+    "value": "The connection to {{host}} could not be opened."
+  },
+  "workspaceApps.refusals.navigationStalled": {
+    "value": "{{host}} did not finish loading."
+  },
+  "workspaceApps.refusals.certificateStalled": {
+    "value": "The page may be asking for a certificate from outside the account's addresses."
+  },
+  "workspaceApps.refusals.insecureAddress": {
+    "value": "A Visit opens only https addresses."
+  },
+  "workspaceApps.refusals.elementNotFound": {
+    "value": "Not there after {{seconds}} s."
+  },
+  "workspaceApps.refusals.fieldMasked": {
+    "value": "That field holds a typed secret and can't be read."
+  },
+  "workspaceApps.refusals.visitExpired": {
+    "value": "The Visit's browser was closed."
+  },
+  "workspaceApps.refusals.noBrowser": {
+    "value": "No browser was free in time."
+  },
+  "workspaceApps.refusals.schemeRefused": {
+    "value": "This certificate cannot sign that way."
+  },
+  "workspaceApps.refusals.readOnly": {
+    "value": "This call may only read."
+  },
+  "workspaceApps.refusals.sqlRefused": {
+    "value": "The app's data refused a statement: {{what}}."
+  },
+  "workspaceApps.refusals.sqlError": {
+    "value": "A statement on the app's data failed."
+  },
+  "workspaceApps.refusals.ambiguousColumns": {
+    "value": "Two columns of an answer have the same name."
+  },
+  "workspaceApps.refusals.workspaceFull": {
+    "value": "The workspace's storage is full."
+  },
+  "workspaceApps.refusals.appFull": {
+    "value": "This app's data is full."
+  },
+  "workspaceApps.refusals.rateLimited": {
+    "value": "Too many at once. Try again in {{seconds}} s."
+  },
+  "workspaceApps.refusals.limitReached": {
+    "value": "The app reached a limit: {{what}}."
+  },
+  "workspaceApps.limits.calls": {
+    "value": "too many calls at the same time"
+  },
+  "workspaceApps.limits.bytes": {
+    "value": "too much data on its way at the same time"
+  },
+  "workspaceApps.limits.requests": {
+    "value": "too many calls to outside addresses at the same time"
+  },
+  "workspaceApps.limits.uploads": {
+    "value": "how much can be stored in a day"
+  },
+  "workspaceApps.limits.reads": {
+    "value": "how often it can read the workspace in a day"
+  },
+  "workspaceApps.limits.listeners": {
+    "value": "how many Listeners may run"
+  },
+  "workspaceApps.limits.sockets": {
+    "value": "how many connections it may have open"
+  },
+  "workspaceApps.limits.input": {
+    "value": "how large what it is sent may be"
+  },
+  "workspaceApps.limits.answer": {
+    "value": "how large an answer may be"
+  },
+  "workspaceApps.limits.time": {
+    "value": "how long one call may take"
+  },
+  "workspaceApps.limits.rate": {
+    "value": "too much in a short time"
+  },
+  "workspaceApps.limits.posts": {
+    "value": "how often it can post in a day"
+  },
+  "workspaceApps.limits.executions": {
+    "value": "how many executions may go on at the same time"
+  },
+  "workspaceApps.limits.assignments": {
+    "value": "how much work may wait for an agent"
+  },
+  "workspaceApps.limits.statement": {
+    "value": "how large a statement on its data may be"
+  },
+  "workspaceApps.limits.data": {
+    "value": "how much data it may keep"
+  },
+  "workspaceApps.limits.other": {
+    "value": "what one app may use"
+  },
+  "workspaceApps.oneOf": {
+    "value": "Workspace app"
+  },
+  "workspaceApps.made": {
+    "value": "Made in this workspace"
+  },
+  "workspaceApps.noOwner": {
+    "value": "No owner"
+  },
+  "workspaceApps.nothingLive": {
+    "value": "Nothing live yet"
+  },
+  "workspaceApps.openApp": {
+    "value": "Open the app"
+  },
+  "workspaceApps.running": {
+    "value": "State"
+  },
+  "workspaceApps.live": {
+    "value": "It runs for whoever can use it."
+  },
+  "workspaceApps.tools.title": {
+    "value": "Tools for agents"
+  },
+  "workspaceApps.tools.hint": {
+    "value": "Whoever manages an agent can give it the tools offered here."
+  },
+  "workspaceApps.tools.offeredOf": {
+    "value": "Offered to agents: {{offered}} of {{total}}"
+  },
+  "workspaceApps.tools.offer": {
+    "value": "Offer {{tool}} to agents"
+  },
+  "workspaceApps.tools.off": {
+    "value": "Not offered"
+  },
+  "workspaceApps.tools.none": {
+    "value": "No tools for agents yet"
+  },
+  "workspaceApps.tools.pageOnly": {
+    "value": "Only for its page"
+  },
+  "workspaceApps.tools.ask": {
+    "value": "You can stop offering a tool. To offer one, ask someone who manages apps."
+  },
+  "workspaceApps.tools.skills.unread": {
+    "value": "No agent has this app, so none reads its App skills."
+  },
+  "workspaceApps.tools.skills.noTools": {
+    "value": "They come with a tool, and it has none for agents."
+  },
+  "workspaceApps.tools.skills.offer": {
+    "value": "Offer one of its tools first."
+  },
+  "workspaceApps.tools.skills.give": {
+    "value": "Whoever manages an agent gives it the app, on the agent's page."
+  },
+  "workspaceApps.tools.kind.read": {
+    "value": "Only reads"
+  },
+  "workspaceApps.tools.kind.internal": {
+    "value": "Changes the app's own data"
+  },
+  "workspaceApps.tools.kind.external": {
+    "value": "Acts outside the workspace"
+  },
+  "workspaceApps.tools.choice.label": {
+    "value": "Before an agent uses {{tool}}"
+  },
+  "workspaceApps.tools.choice.ask": {
+    "value": "Ask every time"
+  },
+  "workspaceApps.tools.choice.app": {
+    "value": "The app decides"
+  },
+  "workspaceApps.tools.choice.never": {
+    "value": "Never ask"
+  },
+  "workspaceApps.outside.hint": {
+    "value": "Services on the internet that a person let this app call. It reaches no other."
+  },
+  "workspaceApps.outside.web": {
+    "value": "Any public site"
+  },
+  "workspaceApps.outside.unused": {
+    "value": "The live Version doesn't call it"
+  },
+  "workspaceApps.outside.takeBack": {
+    "value": "Take back"
+  },
+  "workspaceApps.outside.takeBackName": {
+    "value": "Take back {{host}}"
+  },
+  "workspaceApps.outside.asking": {
+    "value": "Stop {{name}} calling {{host}}?"
+  },
+  "workspaceApps.outside.askingLine": {
+    "value": "Its calls there end at once. Calling it again takes a new approval."
+  },
+  "workspaceApps.accounts.hint": {
+    "value": "Accounts at outside services that this app uses. Their secrets go to that service alone."
+  },
+  "workspaceApps.accounts.connected": {
+    "value": "Connected"
+  },
+  "workspaceApps.accounts.as": {
+    "value": "Connected as {{name}}"
+  },
+  "workspaceApps.accounts.by": {
+    "value": "Connected by {{name}}"
+  },
+  "workspaceApps.accounts.not": {
+    "value": "Not connected"
+  },
+  "workspaceApps.accounts.needs": {
+    "value": "Needs reconnecting"
+  },
+  "workspaceApps.accounts.notice": {
+    "value": "An account of {{name}} needs reconnecting"
+  },
+  "workspaceApps.accounts.goesTo": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.accounts.waits": {
+    "value": "Waiting for approval"
+  },
+  "workspaceApps.accounts.unused": {
+    "value": "The live Version doesn't use it"
+  },
+  "workspaceApps.accounts.missing": {
+    "value": "Taken back. The live Version still uses it and is refused."
+  },
+  "workspaceApps.accounts.why.app": {
+    "value": "The app says it stopped working."
+  },
+  "workspaceApps.accounts.why.said": {
+    "value": "The app says: {{said}}"
+  },
+  "workspaceApps.accounts.why.vaultGone": {
+    "value": "The Vault item it used was deleted."
+  },
+  "workspaceApps.accounts.why.vaultUnshared": {
+    "value": "The Vault item it used is no longer shared with whoever picked it."
+  },
+  "workspaceApps.accounts.why.vaultRemoved": {
+    "value": "The app was taken off the Vault item it used."
+  },
+  "workspaceApps.accounts.why.vaultEmpty": {
+    "value": "The Vault item it used has nothing in it any more."
+  },
+  "workspaceApps.accounts.why.unreadable": {
+    "value": "What was saved for it can't be opened any more."
+  },
+  "workspaceApps.accounts.why.fields": {
+    "value": "The app asks for something else now."
+  },
+  "workspaceApps.accounts.why.signIn": {
+    "value": "The app needs a new sign-in, for it asks for something else at the service now."
+  },
+  "workspaceApps.accounts.why.refused": {
+    "value": "The service ended the sign-in."
+  },
+  "workspaceApps.accounts.why.refusedSaid": {
+    "value": "The service ended the sign-in: {{said}}"
+  },
+  "workspaceApps.accounts.why.ended": {
+    "value": "Its sign-in ran out and nothing renews it."
+  },
+  "workspaceApps.accounts.why.expired": {
+    "value": "Its certificate expired."
+  },
+  "workspaceApps.accounts.why.clientRefused": {
+    "value": "The service doesn't accept the Sign-in client any more."
+  },
+  "workspaceApps.accounts.why.clientGone": {
+    "value": "The Sign-in client it used was removed or replaced."
+  },
+  "workspaceApps.accounts.why.unpaired": {
+    "value": "You haven't signed in on the app's page yet."
+  },
+  "workspaceApps.accounts.act.connect": {
+    "value": "Connect"
+  },
+  "workspaceApps.accounts.act.reconnect": {
+    "value": "Reconnect"
+  },
+  "workspaceApps.accounts.act.replace": {
+    "value": "Replace"
+  },
+  "workspaceApps.accounts.act.disconnect": {
+    "value": "Disconnect"
+  },
+  "workspaceApps.accounts.title.connect": {
+    "value": "Connect {{account}}"
+  },
+  "workspaceApps.accounts.title.reconnect": {
+    "value": "Reconnect {{account}}"
+  },
+  "workspaceApps.accounts.title.replace": {
+    "value": "Replace {{account}}"
+  },
+  "workspaceApps.accounts.title.add": {
+    "value": "Add an account to {{account}}"
+  },
+  "workspaceApps.accounts.line": {
+    "value": "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address."
+  },
+  "workspaceApps.accounts.fill": {
+    "value": "Fill from a Vault item"
+  },
+  "workspaceApps.accounts.use": {
+    "value": "Use the Vault"
+  },
+  "workspaceApps.accounts.typeIt": {
+    "value": "Type it"
+  },
+  "workspaceApps.accounts.readable": {
+    "value": "The app can read this"
+  },
+  "workspaceApps.accounts.readableHint": {
+    "value": "The app's code gets this value itself, and can show it or send it on. It never gets the others."
+  },
+  "workspaceApps.accounts.optional": {
+    "value": "optional"
+  },
+  "workspaceApps.accounts.clear": {
+    "value": "Leave empty"
+  },
+  "workspaceApps.accounts.signs": {
+    "value": "The app calls and signs with this certificate, and never gets its key."
+  },
+  "workspaceApps.accounts.filePassword": {
+    "value": "File password, if it has one"
+  },
+  "workspaceApps.accounts.issuedBy": {
+    "value": "Issued by {{name}}"
+  },
+  "workspaceApps.accounts.validUntil": {
+    "value": "Valid until {{date}}"
+  },
+  "workspaceApps.accounts.ends": {
+    "value": {
+      "one": "Its certificate ends on {{date}}",
+      "other": "{{count}} certificates end soon, the first on {{date}}"
+    }
+  },
+  "workspaceApps.accounts.kept": {
+    "value": "Saved"
+  },
+  "workspaceApps.accounts.new": {
+    "value": "New value"
+  },
+  "workspaceApps.accounts.empty": {
+    "value": "Nothing yet"
+  },
+  "workspaceApps.accounts.fromVault": {
+    "value": "From the Vault: {{title}}"
+  },
+  "workspaceApps.accounts.vaultOf": {
+    "value": "A Vault item picked by {{name}}"
+  },
+  "workspaceApps.accounts.vaultSome": {
+    "value": "A Vault item"
+  },
+  "workspaceApps.accounts.change": {
+    "value": "Change"
+  },
+  "workspaceApps.accounts.keep": {
+    "value": "Keep the saved one"
+  },
+  "workspaceApps.accounts.set": {
+    "value": "{{count}} of {{total}} filled in"
+  },
+  "workspaceApps.accounts.check.failed": {
+    "value": "It isn't connected. The check answered:"
+  },
+  "workspaceApps.accounts.check.silent": {
+    "value": "It isn't connected. The check didn't pass."
+  },
+  "workspaceApps.accounts.check.timed_out": {
+    "value": "It isn't connected. The check took too long."
+  },
+  "workspaceApps.accounts.check.unavailable": {
+    "value": "It isn't connected. The app can't run its check right now."
+  },
+  "workspaceApps.accounts.without": {
+    "value": "Connect without the check"
+  },
+  "workspaceApps.accounts.disconnecting": {
+    "value": "Disconnect {{account}}?"
+  },
+  "workspaceApps.accounts.disconnectingLine": {
+    "value": "What was filled in is deleted, and {{app}} can't use it until someone connects it again."
+  },
+  "workspaceApps.accounts.asking": {
+    "value": "Stop {{app}} using {{account}}?"
+  },
+  "workspaceApps.accounts.askingLine": {
+    "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
+  },
+  "workspaceApps.accounts.disconnectingSignIn": {
+    "value": "The service keeps the permission it gave until someone removes it at {{host}}."
+  },
+  "workspaceApps.accounts.disconnectingHeld": {
+    "value": "{{app}} stops using it now and signs out at {{hosts}} by itself. If that fails, the sign-in may stay listed there."
+  },
+  "workspaceApps.accounts.askingHeld": {
+    "value": "{{app}} can't reach {{hosts}} any more, not even to sign out, so its sign-in may stay listed there. Disconnect it first to have the app sign out."
+  },
+  "workspaceApps.accounts.onPage": {
+    "value": "Someone signs in on a page of the app."
+  },
+  "workspaceApps.accounts.openPage": {
+    "value": "Open the app's page"
+  },
+  "workspaceApps.accounts.many": {
+    "value": {
+      "one": "{{count}} connected",
+      "other": "{{count}} connected"
+    }
+  },
+  "workspaceApps.accounts.manyBroken": {
+    "value": {
+      "one": "{{count}} needs reconnecting",
+      "other": "{{count}} need reconnecting"
+    }
+  },
+  "workspaceApps.accounts.seeMany": {
+    "value": "See them"
+  },
+  "workspaceApps.accounts.addFirst": {
+    "value": "Add accounts"
+  },
+  "workspaceApps.accounts.addOne": {
+    "value": "Add one"
+  },
+  "workspaceApps.accounts.name": {
+    "value": "Name in the app"
+  },
+  "workspaceApps.accounts.nameHint": {
+    "value": "What tells this account from the others, such as the client's number. It can't be changed later."
+  },
+  "workspaceApps.accounts.several.open": {
+    "value": "Add several"
+  },
+  "workspaceApps.accounts.several.title": {
+    "value": "Add several to {{account}}"
+  },
+  "workspaceApps.accounts.several.line": {
+    "value": "They come from a CSV file, an account on each row. No app and no agent sees the files, and they aren't kept."
+  },
+  "workspaceApps.accounts.several.columns": {
+    "value": "The file's columns"
+  },
+  "workspaceApps.accounts.several.columnsHint": {
+    "value": "Under key goes what the app calls each account, such as the client's number."
+  },
+  "workspaceApps.accounts.several.columnsFiles": {
+    "value": "Under a certificate goes the name of its file, such as company.pfx."
+  },
+  "workspaceApps.accounts.several.empty": {
+    "value": "Download the empty file"
+  },
+  "workspaceApps.accounts.several.file": {
+    "value": "CSV file"
+  },
+  "workspaceApps.accounts.several.certificates": {
+    "value": "Certificate files"
+  },
+  "workspaceApps.accounts.several.certificatesHint": {
+    "value": "All those the CSV file names, picked together."
+  },
+  "workspaceApps.accounts.several.files": {
+    "value": {
+      "one": "{{count}} file",
+      "other": "{{count}} files"
+    }
+  },
+  "workspaceApps.accounts.several.add": {
+    "value": "Add them"
+  },
+  "workspaceApps.accounts.several.reading": {
+    "value": "Reading the file"
+  },
+  "workspaceApps.accounts.several.done": {
+    "value": "{{done}} of {{total}}"
+  },
+  "workspaceApps.accounts.several.stays": {
+    "value": "Closing this page stops it. What is connected by then stays."
+  },
+  "workspaceApps.accounts.several.had": {
+    "value": {
+      "one": "{{count}} was there already and was left as it was",
+      "other": "{{count}} were there already and were left as they were"
+    }
+  },
+  "workspaceApps.accounts.several.failed": {
+    "value": {
+      "one": "{{count}} wasn't connected",
+      "other": "{{count}} weren't connected"
+    }
+  },
+  "workspaceApps.accounts.several.left": {
+    "value": {
+      "one": "{{count}} wasn't tried",
+      "other": "{{count}} weren't tried"
+    }
+  },
+  "workspaceApps.accounts.several.unchecked": {
+    "value": {
+      "one": "{{count}} was connected without the app's check, which can't run right now",
+      "other": "{{count}} were connected without the app's check, which can't run right now"
+    }
+  },
+  "workspaceApps.accounts.several.unnamed": {
+    "value": {
+      "one": "{{count}} certificate is named by no row",
+      "other": "{{count}} certificates are named by no row"
+    }
+  },
+  "workspaceApps.accounts.several.row": {
+    "value": "Row {{row}}"
+  },
+  "workspaceApps.accounts.several.noName": {
+    "value": "No name"
+  },
+  "workspaceApps.accounts.several.mend": {
+    "value": "Mend those rows and add the same file again. The ones that are connected are left as they are."
+  },
+  "workspaceApps.accounts.several.again": {
+    "value": "Add a file again"
+  },
+  "workspaceApps.accounts.several.waits": {
+    "value": "Once it runs again, several can be added from a file. The same file again adds only the ones that are missing."
+  },
+  "workspaceApps.accounts.several.onWeb": {
+    "value": "Several at once are added on the web."
+  },
+  "workspaceApps.accounts.findMany": {
+    "value": "Search by name"
+  },
+  "workspaceApps.accounts.noneFound": {
+    "value": "None has that name."
+  },
+  "workspaceApps.accounts.noticeMany": {
+    "value": {
+      "one": "{{count}} account of {{app}} needs reconnecting",
+      "other": "{{count}} accounts of {{app}} need reconnecting"
+    }
+  },
+  "workspaceApps.accounts.noticeEnds": {
+    "value": {
+      "one": "A certificate in {{app}} ends on {{date}}",
+      "other": "{{count}} certificates in {{app}} end soon, the first on {{date}}"
+    }
+  },
+  "workspaceApps.lending.title": {
+    "value": {
+      "one": "Let {{app}} use your account?",
+      "other": "Let {{app}} use your accounts?"
+    }
+  },
+  "workspaceApps.lending.own": {
+    "value": "Your own account. The app never sees the sign-in."
+  },
+  "workspaceApps.lending.ownReads": {
+    "value": "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in."
+  },
+  "workspaceApps.lending.when": {
+    "value": "When {{app}} may use {{account}}"
+  },
+  "workspaceApps.lending.inUse": {
+    "value": "While I use it"
+  },
+  "workspaceApps.lending.away": {
+    "value": "Also when I'm away"
+  },
+  "workspaceApps.lending.inUseLine": {
+    "value": "Only in what you do with the app, on its page or through an agent."
+  },
+  "workspaceApps.lending.awayLine": {
+    "value": "Also in work the app does while you aren't there, such as something that takes days."
+  },
+  "workspaceApps.lending.newHost": {
+    "value": "It asks to use it at a new address too: {{hosts}}."
+  },
+  "workspaceApps.lending.newField": {
+    "value": "It asks to read {{fields}} too. Until you allow it, it doesn't use your account."
+  },
+  "workspaceApps.lending.allow": {
+    "value": "Allow"
+  },
+  "workspaceApps.lending.strip.notLent": {
+    "value": "{{app}} doesn't use your account {{account}}. Some of this page stays empty."
+  },
+  "workspaceApps.lending.strip.needsReconnect": {
+    "value": "Your account {{account}} needs reconnecting."
+  },
+  "workspaceApps.lending.strip.newHost": {
+    "value": "{{app}} asks to use your account {{account}} at a new address."
+  },
+  "workspaceApps.lending.strip.newField": {
+    "value": "{{app}} asks to read more of your account {{account}}. Until you allow it, it doesn't use the account."
+  },
+  "workspaceApps.lending.notice": {
+    "value": "Your account in {{name}} needs reconnecting"
+  },
+  "workspaceApps.lending.noticeHost": {
+    "value": "{{name}} asks to use your account at a new address"
+  },
+  "workspaceApps.lending.noticeField": {
+    "value": "{{name}} asks to read more of your account"
+  },
+  "workspaceApps.lending.noticeNew": {
+    "value": "{{name}} asks to use another account of yours"
+  },
+  "workspaceApps.lending.open": {
+    "value": "What it holds of yours"
+  },
+  "workspaceApps.lending.holds": {
+    "value": {
+      "one": "Uses your account {{accounts}}",
+      "other": "Uses your accounts {{accounts}}"
+    }
+  },
+  "workspaceApps.lending.holdsNothing": {
+    "value": "Holds nothing of yours"
+  },
+  "workspaceApps.lending.needs": {
+    "value": "An account needs reconnecting"
+  },
+  "workspaceApps.lending.search": {
+    "value": "Search apps"
+  },
+  "workspaceApps.lending.holding": {
+    "value": "Holding something"
+  },
+  "workspaceApps.lending.none": {
+    "value": "No app here. Turn a filter off to see the others."
+  },
+  "workspaceApps.lending.accounts": {
+    "value": "Your accounts"
+  },
+  "workspaceApps.lending.asksNothing": {
+    "value": "This app asks for nothing of yours."
+  },
+  "workspaceApps.lending.notLent": {
+    "value": "You don't lend it. The app asks for it on its page."
+  },
+  "workspaceApps.lending.takenBack": {
+    "value": "You took it back {{when}}. The app asks for it again on its page."
+  },
+  "workspaceApps.lending.notices": {
+    "value": "Notifications"
+  },
+  "workspaceApps.lending.muteLine": {
+    "value": "They stay in your inbox and stop reaching your devices."
+  },
+  "workspaceApps.lending.takeBack": {
+    "value": "Take it back"
+  },
+  "workspaceApps.lending.keep": {
+    "value": "Keep it"
+  },
+  "workspaceApps.lending.taking": {
+    "value": "Take {{account}} back from {{app}}?"
+  },
+  "workspaceApps.lending.takingLine": {
+    "value": "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them."
+  },
+  "workspaceApps.lending.view.title": {
+    "value": "Let {{app}} read in your name?"
+  },
+  "workspaceApps.lending.view.both": {
+    "value": "What {{app}} asks of you"
+  },
+  "workspaceApps.lending.view.name": {
+    "value": "What you can see"
+  },
+  "workspaceApps.lending.view.line": {
+    "value": "It reads what you yourself can see, short of your direct conversations. It only reads, and you can take this back."
+  },
+  "workspaceApps.lending.view.strip": {
+    "value": "{{app}} reads nothing of the workspace in your name. Some of this page stays empty."
+  },
+  "workspaceApps.lending.view.notice": {
+    "value": "{{name}} asks to read in your name"
+  },
+  "workspaceApps.lending.view.holds": {
+    "value": "Reads in your name"
+  },
+  "workspaceApps.lending.view.taking": {
+    "value": "Stop {{app}} reading in your name?"
+  },
+  "workspaceApps.lending.view.takingLine": {
+    "value": "It stops reading at once. Copies it already made may remain in its data."
+  },
+  "workspaceApps.lending.view.closed": {
+    "value": "This app isn't open to you any more."
+  },
+  "workspaceApps.lending.view.reads": {
+    "value": "What it read in your name"
+  },
+  "workspaceApps.lending.view.readsHint": {
+    "value": "The last 90 days. Only you can see this."
+  },
+  "workspaceApps.lending.view.readsNone": {
+    "value": "It read nothing in your name in the last 90 days."
+  },
+  "workspaceApps.lending.view.readsNoneLike": {
+    "value": "It read nothing like this in your name."
+  },
+  "workspaceApps.lending.view.find": {
+    "value": "Search by channel or by what started it"
+  },
+  "workspaceApps.lending.view.channels": {
+    "value": "The list of your channels"
+  },
+  "workspaceApps.lending.view.left": {
+    "value": "A channel you are no longer in"
+  },
+  "workspaceApps.lending.view.amount": {
+    "value": "Items: {{items}}. Reads: {{reads}}."
+  },
+  "workspaceApps.lending.view.using": {
+    "value": "While you used it"
+  },
+  "workspaceApps.lending.view.away": {
+    "value": "While you were away: {{by}}"
+  },
+  "workspaceApps.lending.view.message": {
+    "value": "A new message"
+  },
+  "workspaceApps.lending.view.last": {
+    "value": "Last read"
+  },
+  "workspaceApps.lending.view.ended": {
+    "value": "How it ended"
+  },
+  "workspaceApps.lending.view.amounts": {
+    "value": "How much"
+  },
+  "workspaceApps.signIn.go": {
+    "value": "Sign in at {{host}}"
+  },
+  "workspaceApps.signIn.scopes": {
+    "value": "What it asks for there"
+  },
+  "workspaceApps.signIn.noScopes": {
+    "value": "It asks for nothing in particular."
+  },
+  "workspaceApps.signIn.with": {
+    "value": "Uses the workspace's Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withOwn": {
+    "value": "Uses this app's own Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withItself": {
+    "value": "Uses the Sign-in client the app got from the service by itself."
+  },
+  "workspaceApps.signIn.itself": {
+    "value": "The app asks {{host}} for a Sign-in client by itself as you sign in."
+  },
+  "workspaceApps.signIn.none": {
+    "value": "This workspace has no Sign-in client for {{host}} yet."
+  },
+  "workspaceApps.signIn.noneAdd": {
+    "value": "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it."
+  },
+  "workspaceApps.signIn.noneAsk": {
+    "value": "Someone who manages apps has to add one first."
+  },
+  "workspaceApps.signIn.noneWeb": {
+    "value": "Add one in agentes.chat on the web, in Settings › Apps."
+  },
+  "workspaceApps.signIn.refusedClient": {
+    "value": "{{host}} didn't give the app a Sign-in client."
+  },
+  "workspaceApps.signIn.add": {
+    "value": "Add a Sign-in client"
+  },
+  "workspaceApps.signIn.ended.denied": {
+    "value": "{{host}} says the sign-in was cancelled. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.wrong_service": {
+    "value": "Another service answered in place of {{host}}. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.refused": {
+    "value": "{{host}} didn't accept the sign-in."
+  },
+  "workspaceApps.signIn.ended.client_refused": {
+    "value": "{{host}} didn't accept the Sign-in client. Check its ID and its secret."
+  },
+  "workspaceApps.signIn.ended.unreachable": {
+    "value": "{{host}} didn't answer. Try again in a moment."
+  },
+  "workspaceApps.signIn.ended.changed": {
+    "value": "Someone connected this account meanwhile, or the app changed. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.not_allowed": {
+    "value": "You can't connect this account any more."
+  },
+  "workspaceApps.signIn.over": {
+    "value": "This sign-in is over. Sign in again."
+  },
+  "workspaceApps.clients.title": {
+    "value": "Sign-in clients"
+  },
+  "workspaceApps.clients.hint": {
+    "value": "What an outside service knows this workspace by when someone signs in there to connect an app's account."
+  },
+  "workspaceApps.clients.for": {
+    "value": "Sign-in client for {{host}}"
+  },
+  "workspaceApps.clients.line": {
+    "value": "Create it at {{host}}, where an administrator may have to approve it."
+  },
+  "workspaceApps.clients.returnUrl": {
+    "value": "Return address"
+  },
+  "workspaceApps.clients.returnHint": {
+    "value": "Paste it at {{host}} exactly as it is. People come back to it after they sign in."
+  },
+  "workspaceApps.clients.id": {
+    "value": "Client ID"
+  },
+  "workspaceApps.clients.idMissing": {
+    "value": "Paste the client ID."
+  },
+  "workspaceApps.clients.secret": {
+    "value": "Client secret"
+  },
+  "workspaceApps.clients.secretHint": {
+    "value": "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none."
+  },
+  "workspaceApps.clients.secretSaved": {
+    "value": "Saved. Leave it empty to keep it."
+  },
+  "workspaceApps.clients.elsewhere": {
+    "value": "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service."
+  },
+  "workspaceApps.clients.scopes": {
+    "value": "Scopes"
+  },
+  "workspaceApps.clients.scopesHint": {
+    "value": "What this workspace's apps ask for there. Allow them if the service wants a list."
+  },
+  "workspaceApps.clients.whose": {
+    "value": "Who uses it"
+  },
+  "workspaceApps.clients.all": {
+    "value": "Every app of the workspace"
+  },
+  "workspaceApps.clients.only": {
+    "value": "Only {{app}}"
+  },
+  "workspaceApps.clients.hasSecret": {
+    "value": "Client ID {{client}}, with a secret"
+  },
+  "workspaceApps.clients.noSecret": {
+    "value": "Client ID {{client}}, without a secret"
+  },
+  "workspaceApps.clients.registered": {
+    "value": "{{app}} got it from the service by itself"
+  },
+  "workspaceApps.clients.named": {
+    "value": "Its name there is {{name}}"
+  },
+  "workspaceApps.clients.saved": {
+    "value": "Added by {{name}} {{when}}"
+  },
+  "workspaceApps.clients.accounts": {
+    "value": {
+      "one": "{{count}} account of {{apps}} uses it",
+      "other": "{{count}} accounts of {{apps}} use it"
+    }
+  },
+  "workspaceApps.clients.unused": {
+    "value": "No account uses it"
+  },
+  "workspaceApps.clients.wanted": {
+    "value": "{{app}} signs in there and has no Sign-in client yet"
+  },
+  "workspaceApps.clients.wantedItself": {
+    "value": "{{app}} asks the service for one by itself as someone signs in"
+  },
+  "workspaceApps.clients.add": {
+    "value": "Add"
+  },
+  "workspaceApps.clients.change": {
+    "value": "Change"
+  },
+  "workspaceApps.clients.remove": {
+    "value": "Remove"
+  },
+  "workspaceApps.clients.removing": {
+    "value": "Remove the Sign-in client for {{host}}?"
+  },
+  "workspaceApps.clients.removingLine": {
+    "value": {
+      "one": "{{count}} account of {{apps}} stops working.",
+      "other": "{{count}} accounts of {{apps}} stop working."
+    }
+  },
+  "workspaceApps.clients.removingUnused": {
+    "value": "No account uses it."
+  },
+  "workspaceApps.clients.removingThere": {
+    "value": "Delete the client at {{host}} as well, and remove the grant there."
+  },
+  "workspaceApps.clients.removingItself": {
+    "value": "The client stays at {{host}}, unused."
+  },
+  "workspaceApps.clients.replacing": {
+    "value": {
+      "one": "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
+      "other": "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again."
+    }
+  },
+  "workspaceApps.clients.replace": {
+    "value": "Replace it"
+  },
+  "workspaceApps.schedules.title": {
+    "value": "Schedules"
+  },
+  "workspaceApps.schedules.hint": {
+    "value": "When this app's code runs by itself. Nobody has to approve it, for it reaches nothing more that way."
+  },
+  "workspaceApps.schedules.of": {
+    "value": "Schedule of {{app}}"
+  },
+  "workspaceApps.schedules.cron": {
+    "value": "By the cron {{cron}}"
+  },
+  "workspaceApps.schedules.off": {
+    "value": "Off"
+  },
+  "workspaceApps.schedules.next": {
+    "value": "Next {{when}}"
+  },
+  "workspaceApps.schedules.last": {
+    "value": "Last ran {{when}}"
+  },
+  "workspaceApps.schedules.lastFailed": {
+    "value": "Failed {{when}}"
+  },
+  "workspaceApps.schedules.never": {
+    "value": "Not run yet"
+  },
+  "workspaceApps.schedules.gone": {
+    "value": "The live Version doesn't have it, so it doesn't run."
+  },
+  "workspaceApps.schedules.times": {
+    "value": "Times"
+  },
+  "workspaceApps.schedules.often": {
+    "value": "How often"
+  },
+  "workspaceApps.schedules.nextTime": {
+    "value": "Next time"
+  },
+  "workspaceApps.schedules.switch": {
+    "value": "Runs by itself"
+  },
+  "workspaceApps.schedules.switchHint": {
+    "value": "Switched off, it skips its times until someone switches it on."
+  },
+  "workspaceApps.schedules.stands.appPaused": {
+    "value": "{{app}} is paused. Once it goes on, this schedule runs once for all it missed."
+  },
+  "workspaceApps.schedules.stands.appArchived": {
+    "value": "{{app}} is archived. This schedule doesn't run."
+  },
+  "workspaceApps.schedules.stands.paused": {
+    "value": "Paused by agentes.chat, for it kept failing. Once resumed, it runs once for all it missed."
+  },
+  "workspaceApps.schedules.stands.off": {
+    "value": "Switched off {{when}}. It skips its times until someone switches it on."
+  },
+  "workspaceApps.schedules.missed": {
+    "value": {
+      "one": "It has missed {{count}} time.",
+      "other": "It has missed {{count}} times."
+    }
+  },
+  "workspaceApps.schedules.goesOn": {
+    "value": "{{schedule}} runs again"
+  },
+  "workspaceApps.schedules.switchedOff": {
+    "value": "{{schedule}} is off"
+  },
+  "workspaceApps.schedules.ran.title": {
+    "value": "When it ran"
+  },
+  "workspaceApps.schedules.ran.older": {
+    "value": "Show older ones"
+  },
+  "workspaceApps.schedules.ran.state.going": {
+    "value": "Running"
+  },
+  "workspaceApps.schedules.ran.state.retrying": {
+    "value": "Failed, tries again"
+  },
+  "workspaceApps.schedules.ran.state.started": {
+    "value": "Under way"
+  },
+  "workspaceApps.schedules.ran.state.done": {
+    "value": "Done"
+  },
+  "workspaceApps.schedules.ran.state.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.schedules.ran.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.schedules.ran.state.left": {
+    "value": "Given up"
+  },
+  "workspaceApps.schedules.ran.missed": {
+    "value": {
+      "one": "Also for {{count}} it missed",
+      "other": "Also for {{count}} it missed"
+    }
+  },
+  "workspaceApps.schedules.ran.skipped": {
+    "value": {
+      "one": "{{count}} time skipped as it ran",
+      "other": "{{count}} times skipped as it ran"
+    }
+  },
+  "workspaceApps.schedules.ran.started": {
+    "value": {
+      "one": "Started {{count}} execution:",
+      "other": "Started {{count}} executions:"
+    }
+  },
+  "workspaceApps.schedules.ran.why.off": {
+    "value": "Someone switched it off"
+  },
+  "workspaceApps.schedules.ran.why.not_declared": {
+    "value": "The live Version no longer had it"
+  },
+  "workspaceApps.schedules.ran.why.restored": {
+    "value": "The app was archived meanwhile"
+  },
+  "workspaceApps.listeners.title": {
+    "value": "Listeners"
+  },
+  "workspaceApps.listeners.hint": {
+    "value": "Code of this app that keeps running all the time, even when nobody uses the app."
+  },
+  "workspaceApps.listeners.of": {
+    "value": "Listener of {{app}}"
+  },
+  "workspaceApps.listeners.oneOf": {
+    "value": "Listener {{listener}} of {{app}}"
+  },
+  "workspaceApps.listeners.keys": {
+    "value": {
+      "one": "The app started {{count}}",
+      "other": "The app started {{count}}"
+    }
+  },
+  "workspaceApps.listeners.noKeys": {
+    "value": "The app hasn't started it"
+  },
+  "workspaceApps.listeners.unused": {
+    "value": "The live Version doesn't have it, so it doesn't run."
+  },
+  "workspaceApps.listeners.missing": {
+    "value": "Taken back. The live Version still has it, and it doesn't run."
+  },
+  "workspaceApps.listeners.takeBackName": {
+    "value": "Take back {{listener}}"
+  },
+  "workspaceApps.listeners.asking": {
+    "value": "Stop {{name}} keeping {{listener}} running?"
+  },
+  "workspaceApps.listeners.askingLine": {
+    "value": "It is told to end at once, and stays stopped. Running it again takes a new approval."
+  },
+  "workspaceApps.listeners.state.starting": {
+    "value": "Starting"
+  },
+  "workspaceApps.listeners.state.running": {
+    "value": "Running"
+  },
+  "workspaceApps.listeners.state.waiting": {
+    "value": "Waiting to start again"
+  },
+  "workspaceApps.listeners.state.stopped": {
+    "value": "Stopped"
+  },
+  "workspaceApps.listeners.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.listeners.state.paused": {
+    "value": "Paused with the app"
+  },
+  "workspaceApps.listeners.since": {
+    "value": "Since {{when}}"
+  },
+  "workspaceApps.listeners.next": {
+    "value": "Starts again {{when}}"
+  },
+  "workspaceApps.listeners.restarts": {
+    "value": {
+      "one": "Ended {{count, number}} time in 24 hours",
+      "other": "Ended {{count, number}} times in 24 hours"
+    }
+  },
+  "workspaceApps.listeners.lastEnded": {
+    "value": "Last ended {{when}}: {{why}}"
+  },
+  "workspaceApps.listeners.ended.returned": {
+    "value": "its code came to an end"
+  },
+  "workspaceApps.listeners.ended.threw": {
+    "value": "its code failed"
+  },
+  "workspaceApps.listeners.ended.memory": {
+    "value": "the app used too much memory"
+  },
+  "workspaceApps.listeners.ended.computing": {
+    "value": "the app computed for too long"
+  },
+  "workspaceApps.listeners.ended.crashed": {
+    "value": "the app's code stopped running"
+  },
+  "workspaceApps.listeners.ended.person": {
+    "value": "a person stopped it"
+  },
+  "workspaceApps.listeners.ended.app": {
+    "value": "the app stopped it"
+  },
+  "workspaceApps.listeners.ended.new_version": {
+    "value": "another Version went live"
+  },
+  "workspaceApps.listeners.ended.new_process": {
+    "value": "agentes.chat restarted"
+  },
+  "workspaceApps.listeners.ended.paused": {
+    "value": "the app was paused"
+  },
+  "workspaceApps.listeners.ended.workspace_hold": {
+    "value": "the workspace was put on hold"
+  },
+  "workspaceApps.listeners.ended.platform": {
+    "value": "apps couldn't run"
+  },
+  "workspaceApps.listeners.ended.other": {
+    "value": "it ended"
+  },
+  "workspaceApps.listeners.halted.endings": {
+    "value": {
+      "one": "Ended {{count}} time in a row",
+      "other": "Ended {{count}} times in a row"
+    }
+  },
+  "workspaceApps.listeners.halted.memory": {
+    "value": {
+      "one": "The app's code was ended {{count}} time in a row, for using too much memory",
+      "other": "The app's code was ended {{count}} times in a row, for using too much memory"
+    }
+  },
+  "workspaceApps.listeners.halted.computing": {
+    "value": {
+      "one": "The app's code was ended {{count}} time in a row, for computing too long",
+      "other": "The app's code was ended {{count}} times in a row, for computing too long"
+    }
+  },
+  "workspaceApps.listeners.stoppedBy.person": {
+    "value": "A person stopped it"
+  },
+  "workspaceApps.listeners.stoppedBy.app": {
+    "value": "The app stopped it"
+  },
+  "workspaceApps.listeners.stoppedBy.approval": {
+    "value": "Nobody lets it keep running any more"
+  },
+  "workspaceApps.listeners.stands.appPaused": {
+    "value": "{{app}} is paused. This Listener starts again once the app goes on."
+  },
+  "workspaceApps.listeners.stands.appArchived": {
+    "value": "{{app}} is archived. This Listener doesn't run."
+  },
+  "workspaceApps.listeners.stands.halted": {
+    "value": "Halted {{when}}. It runs again once someone starts it."
+  },
+  "workspaceApps.listeners.stands.person": {
+    "value": "A person stopped it {{when}}. The app can't start it, only a person can."
+  },
+  "workspaceApps.listeners.stands.app": {
+    "value": "The app stopped it {{when}}. It runs again once the app or a person starts it."
+  },
+  "workspaceApps.listeners.stands.approval": {
+    "value": "Nobody lets it keep running any more. It runs again once someone who manages apps approves it."
+  },
+  "workspaceApps.listeners.together": {
+    "value": {
+      "one": "Starting it starts {{count}} more that halted with it.",
+      "other": "Starting it starts {{count}} more that halted with it."
+    }
+  },
+  "workspaceApps.listeners.fact.status": {
+    "value": "Doing now"
+  },
+  "workspaceApps.listeners.fact.since": {
+    "value": "Since"
+  },
+  "workspaceApps.listeners.fact.next": {
+    "value": "Starts again"
+  },
+  "workspaceApps.listeners.fact.restarts": {
+    "value": "Ended"
+  },
+  "workspaceApps.listeners.fact.last": {
+    "value": "Last ended"
+  },
+  "workspaceApps.listeners.inADay": {
+    "value": {
+      "one": "{{count, number}} time in 24 hours",
+      "other": "{{count, number}} times in 24 hours"
+    }
+  },
+  "workspaceApps.listeners.act.start": {
+    "value": "Start"
+  },
+  "workspaceApps.listeners.act.stop": {
+    "value": "Stop"
+  },
+  "workspaceApps.listeners.act.restart": {
+    "value": "Restart"
+  },
+  "workspaceApps.listeners.done.start": {
+    "value": "{{listener}} starts"
+  },
+  "workspaceApps.listeners.done.stop": {
+    "value": "{{listener}} stops, and stays stopped until a person starts it"
+  },
+  "workspaceApps.listeners.done.restart": {
+    "value": "{{listener}} starts again"
+  },
+  "workspaceApps.listeners.endings": {
+    "value": "How it ended"
+  },
+  "workspaceApps.listeners.never": {
+    "value": "It hasn't ended yet"
+  },
+  "workspaceApps.listeners.older": {
+    "value": "Show older ones"
+  },
+  "workspaceApps.listeners.ran": {
+    "value": "Ran {{time}}"
+  },
+  "workspaceApps.listeners.noLog": {
+    "value": "Nothing in the last 30 days"
+  },
+  "workspaceApps.listeners.olderLog": {
+    "value": "Show older lines"
+  },
+  "workspaceApps.listeners.all": {
+    "value": "All its Listeners"
+  },
+  "workspaceApps.handOff.title": {
+    "value": "{{name}} needs a person in its browser"
+  },
+  "workspaceApps.handOff.done": {
+    "value": "{{name}} did it at {{time}}"
+  },
+  "workspaceApps.handOff.gaveUp": {
+    "value": "{{name}} gave up at {{time}}"
+  },
+  "workspaceApps.handOff.missed": {
+    "value": "Nobody did it in time."
+  },
+  "workspaceApps.handOff.closed": {
+    "value": "The browser closed, so nobody is needed."
+  },
+  "workspaceApps.handOff.since": {
+    "value": "In the hands of {{name}} since {{time}}"
+  },
+  "workspaceApps.handOff.typed": {
+    "value": "What the app typed stays hidden, and nobody can change it."
+  },
+  "workspaceApps.sockets.open": {
+    "value": "Open connections"
+  },
+  "workspaceApps.sockets.closed": {
+    "value": "Closed connections"
+  },
+  "workspaceApps.sockets.hint": {
+    "value": "Connections of this app to outside services that stay open, for messages both ways."
+  },
+  "workspaceApps.sockets.openedBy": {
+    "value": "Opened by {{name}}"
+  },
+  "workspaceApps.sockets.lasted": {
+    "value": "Open for {{time}}"
+  },
+  "workspaceApps.sockets.received": {
+    "value": {
+      "one": "{{count, number}} message received ({{size}})",
+      "other": "{{count, number}} messages received ({{size}})"
+    }
+  },
+  "workspaceApps.sockets.sent": {
+    "value": {
+      "one": "{{count, number}} message sent ({{size}})",
+      "other": "{{count, number}} messages sent ({{size}})"
+    }
+  },
+  "workspaceApps.sockets.code": {
+    "value": "{{why}} (code {{code}})"
+  },
+  "workspaceApps.sockets.why.app": {
+    "value": "The app closed it"
+  },
+  "workspaceApps.sockets.why.service": {
+    "value": "The service ended it"
+  },
+  "workspaceApps.sockets.why.host": {
+    "value": "A person took back the address it was open to"
+  },
+  "workspaceApps.sockets.why.account": {
+    "value": "The account it used was taken away"
+  },
+  "workspaceApps.sockets.why.large": {
+    "value": "A message was too large"
+  },
+  "workspaceApps.sockets.why.slow": {
+    "value": "One side took too long to read its messages"
+  },
+  "workspaceApps.sockets.why.restarted": {
+    "value": "agentes.chat restarted"
+  },
+  "workspaceApps.sockets.why.ended": {
+    "value": "What opened it came to an end"
+  },
+  "workspaceApps.sockets.why.unreadable": {
+    "value": "The service sent something that can't be read"
+  },
+  "workspaceApps.sockets.why.crashed": {
+    "value": "The app's code stopped running"
+  },
+  "workspaceApps.sockets.why.other": {
+    "value": "agentes.chat closed it"
+  },
+  "workspaceApps.webhooks.hint": {
+    "value": "Addresses of this app that outside services call. Each answers once a person approved it."
+  },
+  "workspaceApps.webhooks.none": {
+    "value": "No outside service can call it."
+  },
+  "workspaceApps.webhooks.of": {
+    "value": "Webhook of {{app}}"
+  },
+  "workspaceApps.webhooks.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.webhooks.methods": {
+    "value": "Called with {{methods}}."
+  },
+  "workspaceApps.webhooks.unused": {
+    "value": "The live Version doesn't have it, so it answers nobody."
+  },
+  "workspaceApps.webhooks.missing": {
+    "value": "Taken back. The live Version still has it, and it answers nobody."
+  },
+  "workspaceApps.webhooks.gone": {
+    "value": "Taken back. It answers nobody."
+  },
+  "workspaceApps.webhooks.halted": {
+    "value": {
+      "one": "{{count}} halted call waits for a decision.",
+      "other": "{{count}} halted calls wait for a decision."
+    }
+  },
+  "workspaceApps.webhooks.asking": {
+    "value": "Stop outside services calling {{name}} at {{webhook}}?"
+  },
+  "workspaceApps.webhooks.askingLine": {
+    "value": "Its address answers nobody from then on, and calls still to be handled halt. Opening it again takes a new approval."
+  },
+  "workspaceApps.webhooks.stands.appPaused": {
+    "value": "{{app}} is paused. Calls are kept and handled once it runs again, the oldest first."
+  },
+  "workspaceApps.webhooks.stands.appArchived": {
+    "value": "{{app}} is archived. This webhook answers nobody."
+  },
+  "workspaceApps.webhooks.stands.paused": {
+    "value": "Paused by agentes.chat, for its calls kept failing. New ones are kept until someone resumes it."
+  },
+  "workspaceApps.webhooks.waiting": {
+    "value": {
+      "one": "{{count}} call is kept and not handled yet",
+      "other": "{{count}} calls are kept and not handled yet"
+    }
+  },
+  "workspaceApps.webhooks.resumed": {
+    "value": "{{webhook}} takes calls again"
+  },
+  "workspaceApps.webhooks.address.title": {
+    "value": "Its address"
+  },
+  "workspaceApps.webhooks.address.hint": {
+    "value": "Give it to the service that calls. It stays the same for every Version of the app. Whoever has it can call it, so show it only to those who need it."
+  },
+  "workspaceApps.webhooks.address.hidden": {
+    "value": "Hidden"
+  },
+  "workspaceApps.webhooks.address.show": {
+    "value": "Show the address"
+  },
+  "workspaceApps.webhooks.address.copied": {
+    "value": "Address copied"
+  },
+  "workspaceApps.webhooks.address.renew": {
+    "value": "Make a new address"
+  },
+  "workspaceApps.webhooks.address.asking": {
+    "value": "Make a new address for {{webhook}}?"
+  },
+  "workspaceApps.webhooks.address.askingLine": {
+    "value": "The one it has now stops at once. No call gets in until the service has the new one."
+  },
+  "workspaceApps.webhooks.address.renewed": {
+    "value": "The new address is ready. The one before answers nobody."
+  },
+  "workspaceApps.webhooks.check.title": {
+    "value": "Address and checks"
+  },
+  "workspaceApps.webhooks.check.takes": {
+    "value": "Called with"
+  },
+  "workspaceApps.webhooks.check.size": {
+    "value": "Up to"
+  },
+  "workspaceApps.webhooks.check.signed": {
+    "value": "Who calls"
+  },
+  "workspaceApps.webhooks.check.hmac": {
+    "value": "By a signature in {{header}}"
+  },
+  "workspaceApps.webhooks.check.standard": {
+    "value": "By a signature, as Standard Webhooks has it"
+  },
+  "workspaceApps.webhooks.check.none": {
+    "value": "Nobody checks who calls. Whoever has the address can send anything."
+  },
+  "workspaceApps.webhooks.check.get": {
+    "value": "A GET carries no signature, so it runs the app's code for whoever has the address."
+  },
+  "workspaceApps.webhooks.check.secret": {
+    "value": "Its secret"
+  },
+  "workspaceApps.webhooks.check.account": {
+    "value": "{{field}} of the account {{account}}"
+  },
+  "workspaceApps.webhooks.check.made": {
+    "value": "Made {{when}}"
+  },
+  "workspaceApps.webhooks.check.notMade": {
+    "value": "None yet. Until there is one, signed calls are turned away."
+  },
+  "workspaceApps.webhooks.check.make": {
+    "value": "Make the secret"
+  },
+  "workspaceApps.webhooks.check.replace": {
+    "value": "Replace the secret"
+  },
+  "workspaceApps.webhooks.check.asking": {
+    "value": "Replace the secret of {{webhook}}?"
+  },
+  "workspaceApps.webhooks.check.askingLine": {
+    "value": "Calls signed with the one it has now are turned away at once, until the service has the new one."
+  },
+  "workspaceApps.webhooks.check.once": {
+    "value": "Copy it now and give it to the service. It isn't shown again."
+  },
+  "workspaceApps.webhooks.check.copied": {
+    "value": "Secret copied"
+  },
+  "workspaceApps.webhooks.check.repeats": {
+    "value": "Repeats"
+  },
+  "workspaceApps.webhooks.check.repeatsBy": {
+    "value": "Known by {{header}}, for a day"
+  },
+  "workspaceApps.webhooks.check.repeatsNone": {
+    "value": "The app tells them apart itself"
+  },
+  "workspaceApps.webhooks.waits.title": {
+    "value": "Waiting for a decision"
+  },
+  "workspaceApps.webhooks.waits.hint": {
+    "value": "Calls that couldn't be handled. The service was told they arrived, so it won't send them again."
+  },
+  "workspaceApps.webhooks.waits.count": {
+    "value": {
+      "one": "{{count}} call",
+      "other": "{{count}} calls"
+    }
+  },
+  "workspaceApps.webhooks.waits.between": {
+    "value": "{{first}} to {{last}}"
+  },
+  "workspaceApps.webhooks.waits.why.failed": {
+    "value": "The app's code failed"
+  },
+  "workspaceApps.webhooks.waits.why.not_declared": {
+    "value": "The live Version has no such webhook"
+  },
+  "workspaceApps.webhooks.waits.why.restored": {
+    "value": "The app was archived meanwhile"
+  },
+  "workspaceApps.webhooks.waits.why.taken_back": {
+    "value": "The webhook was taken back"
+  },
+  "workspaceApps.webhooks.waits.retry": {
+    "value": "Try again"
+  },
+  "workspaceApps.webhooks.waits.retryAll": {
+    "value": "Try all again"
+  },
+  "workspaceApps.webhooks.waits.discard": {
+    "value": "Discard"
+  },
+  "workspaceApps.webhooks.waits.discardAll": {
+    "value": "Discard all"
+  },
+  "workspaceApps.webhooks.waits.retried": {
+    "value": {
+      "one": "{{count}} call is handled again",
+      "other": "{{count}} calls are handled again"
+    }
+  },
+  "workspaceApps.webhooks.waits.discarded": {
+    "value": {
+      "one": "{{count}} call was discarded",
+      "other": "{{count}} calls were discarded"
+    }
+  },
+  "workspaceApps.webhooks.waits.asking": {
+    "value": {
+      "one": "Discard {{count}} call?",
+      "other": "Discard {{count}} calls?"
+    }
+  },
+  "workspaceApps.webhooks.waits.askingLine": {
+    "value": "What the service sent is deleted, and the app never handles it."
+  },
+  "workspaceApps.webhooks.waits.more": {
+    "value": "The rest fall under trying or discarding all."
+  },
+  "workspaceApps.webhooks.calls.title": {
+    "value": "Calls"
+  },
+  "workspaceApps.webhooks.calls.none": {
+    "value": "No call yet"
+  },
+  "workspaceApps.webhooks.calls.older": {
+    "value": "Show older calls"
+  },
+  "workspaceApps.webhooks.calls.state.kept": {
+    "value": "Kept"
+  },
+  "workspaceApps.webhooks.calls.state.answering": {
+    "value": "Being answered"
+  },
+  "workspaceApps.webhooks.calls.state.handled": {
+    "value": "Handled"
+  },
+  "workspaceApps.webhooks.calls.state.answered": {
+    "value": "Answered"
+  },
+  "workspaceApps.webhooks.calls.state.unanswered": {
+    "value": "Not answered"
+  },
+  "workspaceApps.webhooks.calls.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.webhooks.calls.state.discarded": {
+    "value": "Discarded"
+  },
+  "workspaceApps.webhooks.calls.state.refused": {
+    "value": "Turned away"
+  },
+  "workspaceApps.webhooks.calls.state.repeat": {
+    "value": "Repeat"
+  },
+  "workspaceApps.webhooks.calls.said": {
+    "value": "Answered {{status}}"
+  },
+  "workspaceApps.webhooks.calls.times": {
+    "value": {
+      "one": "{{count}} within a minute",
+      "other": "{{count}} within a minute"
+    }
+  },
+  "workspaceApps.webhooks.calls.attempts": {
+    "value": {
+      "one": "{{count}} try failed",
+      "other": "{{count}} tries failed"
+    }
+  },
+  "workspaceApps.webhooks.calls.next": {
+    "value": "Next try {{when}}"
+  },
+  "workspaceApps.webhooks.calls.why.method": {
+    "value": "It isn't called with this"
+  },
+  "workspaceApps.webhooks.calls.why.too_large": {
+    "value": "Larger than it takes"
+  },
+  "workspaceApps.webhooks.calls.why.rate": {
+    "value": "More in a minute than it takes"
+  },
+  "workspaceApps.webhooks.calls.why.signature": {
+    "value": "The signature is missing or wrong"
+  },
+  "workspaceApps.webhooks.calls.why.no_secret": {
+    "value": "There is no secret to check it with"
+  },
+  "workspaceApps.webhooks.calls.why.full": {
+    "value": "No room is left for more kept calls"
+  },
+  "workspaceApps.webhooks.calls.why.busy": {
+    "value": "Too many at once"
+  },
+  "workspaceApps.webhooks.calls.why.paused": {
+    "value": "It was paused"
+  },
+  "workspaceApps.webhooks.calls.why.away": {
+    "value": "Apps couldn't run"
+  },
+  "workspaceApps.activity.outside": {
+    "value": "You aren't in this app's audience, so the titles, inputs, results, logs and errors its code wrote are hidden."
+  },
+  "workspaceApps.activity.outsideSome": {
+    "value": "Apps you aren't in the audience of show without the titles their code wrote."
+  },
+  "workspaceApps.activity.join": {
+    "value": "Add me to its audience"
+  },
+  "workspaceApps.activity.joined": {
+    "value": "You're in the app's audience now"
+  },
+  "workspaceApps.activity.none": {
+    "value": "Nothing yet. Work the app does by itself shows here."
+  },
+  "workspaceApps.activity.needs.title": {
+    "value": "Needs a person"
+  },
+  "workspaceApps.activity.needs.hint": {
+    "value": "Work that stopped. It never goes on by itself."
+  },
+  "workspaceApps.activity.needs.none": {
+    "value": "Nothing waits for a person"
+  },
+  "workspaceApps.activity.needs.since": {
+    "value": "since {{when}}"
+  },
+  "workspaceApps.activity.needs.halted": {
+    "value": {
+      "one": "{{count}} halted",
+      "other": "{{count}} halted"
+    }
+  },
+  "workspaceApps.activity.needs.paused": {
+    "value": "Paused, for its calls kept failing"
+  },
+  "workspaceApps.activity.needs.failing": {
+    "value": "Paused, for it kept failing"
+  },
+  "workspaceApps.activity.needs.messages": {
+    "value": "Messages it hears"
+  },
+  "workspaceApps.activity.needs.takenBack": {
+    "value": "Taken back, but it may still keep copies"
+  },
+  "workspaceApps.activity.needs.skipped": {
+    "value": {
+      "one": "{{count}} skipped",
+      "other": "{{count}} skipped"
+    }
+  },
+  "workspaceApps.activity.needs.changes": {
+    "value": {
+      "one": "The app couldn't handle {{count}} change to this account",
+      "other": "The app couldn't handle {{count}} changes to this account"
+    }
+  },
+  "workspaceApps.activity.needs.askingChanges": {
+    "value": "Discard what changed in {{account}}?"
+  },
+  "workspaceApps.activity.needs.askingChangesLine": {
+    "value": "The app is never told. If it was to sign out at the service, the sign-in may stay listed there."
+  },
+  "workspaceApps.activity.needs.more": {
+    "value": "The rest shows once these are decided."
+  },
+  "workspaceApps.activity.executions": {
+    "value": "Executions"
+  },
+  "workspaceApps.activity.all": {
+    "value": "See all executions"
+  },
+  "workspaceApps.activity.allApps": {
+    "value": "See the executions of every app"
+  },
+  "workspaceApps.activity.everyApp": {
+    "value": "Executions of every app"
+  },
+  "workspaceApps.activity.startsItself": {
+    "value": "Schedules and webhooks"
+  },
+  "workspaceApps.activity.cut.tab": {
+    "value": {
+      "one": "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+      "other": "{{count}} executions were cut off while the workspace was unavailable ({{when}})."
+    }
+  },
+  "workspaceApps.activity.cut.wentOn": {
+    "value": "Cut off while the workspace was unavailable, then went on"
+  },
+  "workspaceApps.activity.cut.waits": {
+    "value": "Cut off while the workspace was unavailable, now waits for a person"
+  },
+  "workspaceApps.activity.cut.only": {
+    "value": "Cut off while the workspace was unavailable"
+  },
+  "workspaceApps.activity.noCall": {
+    "value": "No call yet"
+  },
+  "workspaceApps.activity.lastCall": {
+    "value": "Last call {{when}}"
+  },
+  "workspaceApps.activity.list.search": {
+    "value": "Search titles"
+  },
+  "workspaceApps.activity.list.state": {
+    "value": "State"
+  },
+  "workspaceApps.activity.list.anyState": {
+    "value": "Any state"
+  },
+  "workspaceApps.activity.list.app": {
+    "value": "App"
+  },
+  "workspaceApps.activity.list.anyApp": {
+    "value": "Any app"
+  },
+  "workspaceApps.activity.list.none": {
+    "value": "No execution yet"
+  },
+  "workspaceApps.activity.list.noneLike": {
+    "value": "No execution like this"
+  },
+  "workspaceApps.activity.list.noneYet": {
+    "value": "None among the newest ones"
+  },
+  "workspaceApps.activity.list.further": {
+    "value": "Look further back"
+  },
+  "workspaceApps.activity.list.older": {
+    "value": "Show older executions"
+  },
+  "workspaceApps.activity.list.started": {
+    "value": "Started {{when}}"
+  },
+  "workspaceApps.activity.list.took": {
+    "value": "Took {{time}}"
+  },
+  "workspaceApps.activity.execution.one": {
+    "value": "Execution"
+  },
+  "workspaceApps.activity.execution.of": {
+    "value": "Execution of {{app}}"
+  },
+  "workspaceApps.activity.execution.gone": {
+    "value": "This app has no such execution."
+  },
+  "workspaceApps.activity.execution.halted": {
+    "value": "Halted {{when}}. It never goes on by itself: someone tries it again or cancels it."
+  },
+  "workspaceApps.activity.execution.onlyCancel": {
+    "value": "Halted {{when}}. Trying again would halt it at once, so it can only be cancelled."
+  },
+  "workspaceApps.activity.execution.retry": {
+    "value": "Try again"
+  },
+  "workspaceApps.activity.execution.retryOn": {
+    "value": "Try again on Version {{version}}"
+  },
+  "workspaceApps.activity.execution.retryAll": {
+    "value": "Try all again"
+  },
+  "workspaceApps.activity.execution.retryAllOn": {
+    "value": "Try all again on Version {{version}}"
+  },
+  "workspaceApps.activity.execution.cancel": {
+    "value": "Cancel execution"
+  },
+  "workspaceApps.activity.execution.cancelAll": {
+    "value": "Cancel all"
+  },
+  "workspaceApps.activity.execution.asking": {
+    "value": {
+      "one": "Cancel {{count}} execution?",
+      "other": "Cancel {{count}} executions?"
+    }
+  },
+  "workspaceApps.activity.execution.askingLine": {
+    "value": "No other step starts, and one that runs now is told to stop. What was done stays done."
+  },
+  "workspaceApps.activity.execution.retried": {
+    "value": {
+      "one": "{{count}} execution goes on",
+      "other": "{{count}} executions go on"
+    }
+  },
+  "workspaceApps.activity.execution.cancelled": {
+    "value": {
+      "one": "{{count}} execution was cancelled",
+      "other": "{{count}} executions were cancelled"
+    }
+  },
+  "workspaceApps.activity.execution.decided": {
+    "value": "Nothing was left to decide"
+  },
+  "workspaceApps.activity.execution.startedBy": {
+    "value": "Started by"
+  },
+  "workspaceApps.activity.execution.via.page": {
+    "value": "The app's page"
+  },
+  "workspaceApps.activity.execution.via.agent": {
+    "value": "An agent"
+  },
+  "workspaceApps.activity.execution.via.webhook": {
+    "value": "The webhook {{name}}"
+  },
+  "workspaceApps.activity.execution.via.schedule": {
+    "value": "The schedule {{name}}"
+  },
+  "workspaceApps.activity.execution.via.listener": {
+    "value": "A Listener of the app"
+  },
+  "workspaceApps.activity.execution.via.execution": {
+    "value": "Another execution"
+  },
+  "workspaceApps.activity.execution.via.other": {
+    "value": "The app"
+  },
+  "workspaceApps.activity.execution.started": {
+    "value": "Started"
+  },
+  "workspaceApps.activity.execution.starts": {
+    "value": "Starts"
+  },
+  "workspaceApps.activity.execution.ended": {
+    "value": "Ended"
+  },
+  "workspaceApps.activity.execution.version": {
+    "value": "Version"
+  },
+  "workspaceApps.activity.execution.movesTo": {
+    "value": "{{version}}, then {{next}} from its next step"
+  },
+  "workspaceApps.activity.execution.function": {
+    "value": "Function"
+  },
+  "workspaceApps.activity.execution.link": {
+    "value": "In the app"
+  },
+  "workspaceApps.activity.execution.input": {
+    "value": "Input"
+  },
+  "workspaceApps.activity.execution.result": {
+    "value": "Result"
+  },
+  "workspaceApps.activity.execution.log": {
+    "value": "What its code logged"
+  },
+  "workspaceApps.activity.execution.cut": {
+    "value": "There is more than is shown here."
+  },
+  "workspaceApps.activity.execution.gone30": {
+    "value": "It ended over 30 days ago, so its input, result, steps and log are gone."
+  },
+  "workspaceApps.activity.execution.seeRest": {
+    "value": "Show all of it"
+  },
+  "workspaceApps.activity.execution.seeLess": {
+    "value": "Show less"
+  },
+  "workspaceApps.activity.step.title": {
+    "value": "Steps"
+  },
+  "workspaceApps.activity.step.filter": {
+    "value": "Show steps"
+  },
+  "workspaceApps.activity.step.all": {
+    "value": "All"
+  },
+  "workspaceApps.activity.step.notDone": {
+    "value": "Worth a look"
+  },
+  "workspaceApps.activity.step.none": {
+    "value": "No step yet"
+  },
+  "workspaceApps.activity.step.noneLeft": {
+    "value": "Every step was done on its first try"
+  },
+  "workspaceApps.activity.step.more": {
+    "value": "Show more steps"
+  },
+  "workspaceApps.activity.step.gone": {
+    "value": "This execution has no such step."
+  },
+  "workspaceApps.activity.step.nth": {
+    "value": "{{name}} ({{nth}})"
+  },
+  "workspaceApps.activity.step.waitsFor": {
+    "value": "The end of another execution"
+  },
+  "workspaceApps.activity.step.waitsForAgent": {
+    "value": "An agent's answer"
+  },
+  "workspaceApps.activity.step.waitsForPerson": {
+    "value": "A person in its browser"
+  },
+  "workspaceApps.activity.step.work.unfit": {
+    "value": "Its answer didn't fit what the app asked for"
+  },
+  "workspaceApps.activity.step.work.confidential": {
+    "value": "It read something confidential, so the app gets nothing"
+  },
+  "workspaceApps.activity.step.work.outOfBudget": {
+    "value": "The app's share of the agent's budget ran out"
+  },
+  "workspaceApps.activity.step.work.unavailable": {
+    "value": "The agent takes no work from the app"
+  },
+  "workspaceApps.activity.step.cleanup": {
+    "value": "Clean-up"
+  },
+  "workspaceApps.activity.step.state.running": {
+    "value": "Running"
+  },
+  "workspaceApps.activity.step.state.queued": {
+    "value": "Waits its turn"
+  },
+  "workspaceApps.activity.step.state.again": {
+    "value": "Next try {{when}}"
+  },
+  "workspaceApps.activity.step.state.browser": {
+    "value": "Waiting for its browser"
+  },
+  "workspaceApps.activity.step.state.sleeping": {
+    "value": "Sleeping"
+  },
+  "workspaceApps.activity.step.state.sleepingUntil": {
+    "value": "Sleeping until {{when}}"
+  },
+  "workspaceApps.activity.step.state.waiting": {
+    "value": "Waiting"
+  },
+  "workspaceApps.activity.step.state.waitingUntil": {
+    "value": "Waiting until {{when}} at the latest"
+  },
+  "workspaceApps.activity.step.state.done": {
+    "value": "Done"
+  },
+  "workspaceApps.activity.step.state.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.activity.step.state.left": {
+    "value": "Not finished"
+  },
+  "workspaceApps.activity.step.state.aside": {
+    "value": "Set aside by a retry"
+  },
+  "workspaceApps.activity.step.tries": {
+    "value": {
+      "one": "{{count}} try",
+      "other": "{{count}} tries"
+    }
+  },
+  "workspaceApps.activity.step.tried": {
+    "value": "Tries"
+  },
+  "workspaceApps.activity.step.try": {
+    "value": "Try {{n}}"
+  },
+  "workspaceApps.activity.step.cutOff": {
+    "value": "Cut off, and doesn't count"
+  },
+  "workspaceApps.activity.step.going": {
+    "value": "Going on"
+  },
+  "workspaceApps.activity.step.limits": {
+    "value": {
+      "one": "Tried again up to {{count}} time, {{time}} each try",
+      "other": "Tried again up to {{count}} times, {{time}} each try"
+    }
+  },
+  "workspaceApps.activity.step.changed": {
+    "value": "Changed in its data"
+  },
+  "workspaceApps.activity.step.rows": {
+    "value": {
+      "one": "{{table}}: {{count}} row",
+      "other": "{{table}}: {{count}} rows"
+    }
+  },
+  "workspaceApps.activity.step.rowsUncounted": {
+    "value": "{{table}}: some rows"
+  },
+  "workspaceApps.activity.step.noLog": {
+    "value": "Its code logged nothing."
+  },
+  "workspaceApps.activity.step.outside": {
+    "value": "Outside calls"
+  },
+  "workspaceApps.activity.step.noAnswer": {
+    "value": "No answer"
+  },
+  "workspaceApps.activity.step.moreCalls": {
+    "value": "Only the newest calls are listed."
+  },
+  "workspaceApps.activity.cause.threw": {
+    "value": "The app's code failed"
+  },
+  "workspaceApps.activity.cause.refused": {
+    "value": "The app's code refused"
+  },
+  "workspaceApps.activity.cause.outside_call": {
+    "value": "An outside call failed"
+  },
+  "workspaceApps.activity.cause.account": {
+    "value": "An account isn't connected"
+  },
+  "workspaceApps.activity.cause.not_allowed": {
+    "value": "The app isn't allowed to do it"
+  },
+  "workspaceApps.activity.cause.database": {
+    "value": "The app's data refused a statement"
+  },
+  "workspaceApps.activity.cause.limit": {
+    "value": "The app reached a limit"
+  },
+  "workspaceApps.activity.cause.timed_out": {
+    "value": "It took too long"
+  },
+  "workspaceApps.activity.cause.ended": {
+    "value": "It was cut off"
+  },
+  "workspaceApps.activity.cause.platform": {
+    "value": "agentes.chat couldn't run it"
+  },
+  "workspaceApps.reads.hint": {
+    "value": "Places of the workspace that a person let this app read or post in. It never reads direct conversations."
+  },
+  "workspaceApps.reads.none": {
+    "value": "Nobody gave it a place of the workspace."
+  },
+  "workspaceApps.reads.wiki": {
+    "value": "The wiki"
+  },
+  "workspaceApps.reads.hidden": {
+    "value": "A private channel you aren't in"
+  },
+  "workspaceApps.reads.gone": {
+    "value": "A place that is gone"
+  },
+  "workspaceApps.reads.for": {
+    "value": "For {{label}}"
+  },
+  "workspaceApps.reads.unused": {
+    "value": "The live Version doesn't use it"
+  },
+  "workspaceApps.reads.counts": {
+    "value": "Reads today: {{today}}. Last 7 days: {{week}}."
+  },
+  "workspaceApps.reads.days": {
+    "value": "Reads a day in the last 14 days"
+  },
+  "workspaceApps.reads.searches": {
+    "value": "Searches of these places"
+  },
+  "workspaceApps.reads.posts": {
+    "value": "Posts"
+  },
+  "workspaceApps.reads.onlyPosts": {
+    "value": "Posts and reads the answers"
+  },
+  "workspaceApps.reads.hears": {
+    "value": "Hears each new message"
+  },
+  "workspaceApps.reads.private": {
+    "value": "The channel turned private, so the app is out of it. A member who manages apps can let it back in."
+  },
+  "workspaceApps.reads.goneLine": {
+    "value": "The app does nothing there any more."
+  },
+  "workspaceApps.reads.again": {
+    "value": "Let it back in"
+  },
+  "workspaceApps.reads.againAsk": {
+    "value": "Let {{name}} back into {{place}}?"
+  },
+  "workspaceApps.reads.againLine": {
+    "value": "It also reads what it missed there meanwhile."
+  },
+  "workspaceApps.reads.asking": {
+    "value": "Take {{place}} away from {{name}}?"
+  },
+  "workspaceApps.reads.askingLine": {
+    "value": "That ends at once. Copies it already made may remain in its data."
+  },
+  "workspaceApps.reads.askingPosts": {
+    "value": "Its earlier posts stay, and it can no longer edit or delete them."
+  },
+  "workspaceApps.reads.missing": {
+    "value": "The live Version needs it and nobody lets it."
+  },
+  "workspaceApps.reads.emailsMissing": {
+    "value": "The live Version asks for them and runs without them."
+  },
+  "workspaceApps.reads.here": {
+    "value": "Apps here"
+  },
+  "workspaceApps.reads.hereNow": {
+    "value": "Reads new messages"
+  },
+  "workspaceApps.reads.hereHistory": {
+    "value": "Reads the whole history"
+  },
+  "workspaceApps.reads.hereLent": {
+    "value": "In the name of {{names}}"
+  },
+  "workspaceApps.reads.lent": {
+    "value": "People who let it: {{total}}"
+  },
+  "workspaceApps.reads.lentAsk": {
+    "value": "Stop {{name}} reading in people's names?"
+  },
+  "workspaceApps.work.hint": {
+    "value": "Apps that may give this agent work and get one answer back. Switch one off and what it works on for that app stops."
+  },
+  "workspaceApps.work.waits": {
+    "value": "Waits for whoever manages the agent to switch it on"
+  },
+  "workspaceApps.work.share": {
+    "value": "Share of the monthly budget"
+  },
+  "workspaceApps.work.upTo": {
+    "value": "Up to {{share}}% of the agent's monthly budget"
+  },
+  "workspaceApps.work.used": {
+    "value": "{{percent}} of that share used this month"
+  },
+  "workspaceApps.work.onPlan": {
+    "value": "The agent thinks on a plan, so the plan's own limits hold."
+  },
+  "workspaceApps.work.level": {
+    "value": "What the agent may do"
+  },
+  "workspaceApps.work.look": {
+    "value": "Only look and tell"
+  },
+  "workspaceApps.work.act": {
+    "value": "May act"
+  },
+  "workspaceApps.work.actLine": {
+    "value": "A change in a connected app and anything sensitive still ask a person every time."
+  },
+  "workspaceApps.posts.badge": {
+    "value": "App"
+  },
+  "workspaceApps.posts.tip": {
+    "value": "{{name}} is an app of this workspace. It posts as itself, never as a person."
+  },
+  "workspaceApps.posts.tipArchived": {
+    "value": "{{name}} is an app of this workspace that was archived."
+  },
+  "workspaceApps.posts.gone": {
+    "value": "{{name}}, a deleted app"
+  },
+  "workspaceApps.posts.open": {
+    "value": "Open {{name}}"
+  },
+  "workspaceApps.posts.openPage": {
+    "value": "Open in {{name}}"
+  },
+  "workspaceApps.manage.open": {
+    "value": "Manage"
+  },
+  "workspaceApps.manage.tabs.reach": {
+    "value": "Reach"
+  },
+  "workspaceApps.manage.tabs.tools": {
+    "value": "Tools"
+  },
+  "workspaceApps.manage.tabs.activity": {
+    "value": "Activity"
+  },
+  "workspaceApps.manage.tabs.data": {
+    "value": "Data"
+  },
+  "workspaceApps.manage.tabs.usage": {
+    "value": "Usage"
+  },
+  "workspaceApps.manage.removing": {
+    "value": "Take back access to {{app}}?"
+  },
+  "workspaceApps.manage.removeName": {
+    "value": "Take back access: {{who}}"
+  },
+  "workspaceApps.manage.seeAll": {
+    "value": "See all {{count}}"
+  },
+  "workspaceApps.manage.removingLine": {
+    "value": "{{who}}: what this gives ends at once, also in a page that is open."
+  },
+  "workspaceApps.manage.missing": {
+    "value": "Taken back. The live Version still calls it and is refused."
+  },
+  "workspaceApps.manage.noHosts": {
+    "value": "It calls no address outside the workspace."
+  },
+  "workspaceApps.manage.tables": {
+    "value": "Tables"
+  },
+  "workspaceApps.manage.noTables": {
+    "value": "It keeps no data in tables yet."
+  },
+  "workspaceApps.manage.unread": {
+    "value": "Its data did not pass a safety check, so nobody can read it until it does."
+  },
+  "workspaceApps.manage.rows": {
+    "value": {
+      "one": "{{rows}} row",
+      "other": "{{rows}} rows"
+    }
+  },
+  "workspaceApps.manage.moreRows": {
+    "value": "More than {{rows}} rows"
+  },
+  "workspaceApps.manage.files": {
+    "value": "Files"
+  },
+  "workspaceApps.manage.fileCount": {
+    "value": {
+      "one": "{{files}} file",
+      "other": "{{files}} files"
+    }
+  },
+  "workspaceApps.manage.takeOut": {
+    "value": "All tables in a zip file"
+  },
+  "workspaceApps.manage.takeFiles.all": {
+    "value": "Download all files"
+  },
+  "workspaceApps.manage.takeFiles.one": {
+    "value": "Choose a folder"
+  },
+  "workspaceApps.manage.takeFiles.title": {
+    "value": "Download a folder"
+  },
+  "workspaceApps.manage.takeFiles.this": {
+    "value": "Download this folder"
+  },
+  "workspaceApps.manage.takeFiles.root": {
+    "value": "All files"
+  },
+  "workspaceApps.manage.takeFiles.up": {
+    "value": "Back to {{folder}}"
+  },
+  "workspaceApps.manage.takeFiles.none": {
+    "value": "There are no folders in this one."
+  },
+  "workspaceApps.manage.takeFiles.leftOut": {
+    "value": {
+      "one": "{{files}} file isn't in it, because the storage lost it.",
+      "other": "{{files}} files aren't in it, because the storage lost them."
+    }
+  },
+  "workspaceApps.manage.deleted.title": {
+    "value": "Deleted files"
+  },
+  "workspaceApps.manage.deleted.about": {
+    "value": "What the app deletes stays here for 7 days. A file it replaced with another one doesn't."
+  },
+  "workspaceApps.manage.deleted.none": {
+    "value": "It deleted no file in the last 7 days."
+  },
+  "workspaceApps.manage.deleted.find": {
+    "value": "Search by name or folder"
+  },
+  "workspaceApps.manage.deleted.notFound": {
+    "value": "No deleted file has that in its name."
+  },
+  "workspaceApps.manage.deleted.restore": {
+    "value": "Restore"
+  },
+  "workspaceApps.manage.deleted.all": {
+    "value": "Restore all"
+  },
+  "workspaceApps.manage.deleted.found": {
+    "value": "Restore what was found"
+  },
+  "workspaceApps.manage.deleted.days": {
+    "value": {
+      "one": "Gone in {{count}} day",
+      "other": "Gone in {{count}} days"
+    }
+  },
+  "workspaceApps.manage.deleted.today": {
+    "value": "Gone today"
+  },
+  "workspaceApps.manage.deleted.ask": {
+    "value": {
+      "one": "Restore {{files}} file?",
+      "other": "Restore {{files}} files?"
+    }
+  },
+  "workspaceApps.manage.deleted.askLine": {
+    "value": "Each one goes back to its folder. Where another file has its name by now, it gets a number."
+  },
+  "workspaceApps.manage.deleted.done": {
+    "value": {
+      "one": "{{files}} file restored.",
+      "other": "{{files}} files restored."
+    }
+  },
+  "workspaceApps.manage.deleted.as": {
+    "value": "Restored as {{path}}."
+  },
+  "workspaceApps.manage.deleted.numbered": {
+    "value": {
+      "one": "{{files}} got a number, because another file has its name.",
+      "other": "{{files}} got a number, because other files have their names."
+    }
+  },
+  "workspaceApps.usage.computing": {
+    "value": "Computing"
+  },
+  "workspaceApps.usage.computingHint": {
+    "value": "How long a processor worked for its code, without the time it waited. A day ends at midnight UTC."
+  },
+  "workspaceApps.usage.today": {
+    "value": "Today"
+  },
+  "workspaceApps.usage.total": {
+    "value": "Last {{days}} days"
+  },
+  "workspaceApps.usage.perDay": {
+    "value": "Computing a day in the last {{days}} days"
+  },
+  "workspaceApps.usage.counts": {
+    "value": "Today: {{today}}. Last {{days}} days: {{total}}."
+  },
+  "workspaceApps.usage.none": {
+    "value": "It did nothing in the last {{days}} days."
+  },
+  "workspaceApps.usage.did": {
+    "value": "What it did"
+  },
+  "workspaceApps.usage.page": {
+    "value": "Calls from its page"
+  },
+  "workspaceApps.usage.agent": {
+    "value": "Calls from agents"
+  },
+  "workspaceApps.usage.schedule": {
+    "value": "Calls from its schedules"
+  },
+  "workspaceApps.usage.webhook": {
+    "value": "Calls from its webhooks"
+  },
+  "workspaceApps.usage.execution": {
+    "value": "Steps of its executions"
+  },
+  "workspaceApps.usage.listener": {
+    "value": "Runs of its Listeners"
+  },
+  "workspaceApps.usage.event": {
+    "value": "Messages it heard"
+  },
+  "workspaceApps.usage.outside": {
+    "value": "Outside calls"
+  },
+  "workspaceApps.usage.executions": {
+    "value": "Executions started"
+  },
+  "workspaceApps.usage.assignments": {
+    "value": "Work given to agents"
+  },
+  "workspaceApps.usage.visits": {
+    "value": "Browsers opened"
+  },
+  "workspaceApps.usage.builds": {
+    "value": "Builds"
+  },
+  "workspaceApps.usage.starts": {
+    "value": "Starts of its code"
+  },
+  "workspaceApps.usage.refused": {
+    "value": "Refused or stopped"
+  },
+  "workspaceApps.usage.host": {
+    "value": "A call to an address nobody approved"
+  },
+  "workspaceApps.usage.approval": {
+    "value": "Something nobody approved yet"
+  },
+  "workspaceApps.usage.unbound": {
+    "value": "An account or a place nobody picked"
+  },
+  "workspaceApps.usage.unlent": {
+    "value": "An account its person doesn't lend"
+  },
+  "workspaceApps.usage.reconnect": {
+    "value": "An account that needs reconnecting"
+  },
+  "workspaceApps.usage.readOnly": {
+    "value": "A change in a call that may only read"
+  },
+  "workspaceApps.usage.statement": {
+    "value": "A statement its data doesn't allow"
+  },
+  "workspaceApps.usage.unloaded": {
+    "value": "A page that didn't finish loading"
+  },
+  "workspaceApps.usage.unseen": {
+    "value": "Something that wasn't on a page"
+  },
+  "workspaceApps.usage.paused": {
+    "value": "A call while it was paused"
+  },
+  "workspaceApps.usage.kept": {
+    "value": "What it keeps"
+  },
+  "workspaceApps.usage.source": {
+    "value": "Source code"
+  },
+  "workspaceApps.usage.apps": {
+    "value": "Number of apps"
+  },
+  "workspaceApps.usage.appsHint": {
+    "value": "Drafts and paused apps count. Archived ones don't."
+  },
+  "workspaceApps.usage.computingToday": {
+    "value": "Computing today"
+  },
+  "workspaceApps.usage.most": {
+    "value": "Most of it: {{apps}}."
+  },
+  "workspaceApps.share.open": {
+    "value": "Share"
+  },
+  "workspaceApps.share.title": {
+    "value": "Share {{name}}"
+  },
+  "workspaceApps.share.hint": {
+    "value": "What you take away ends at once. You approve what you add next."
+  },
+  "workspaceApps.share.hintAsk": {
+    "value": "What you take away ends at once. What you add is asked for first."
+  },
+  "workspaceApps.share.everyoneText": {
+    "value": "Whoever joins later too"
+  },
+  "workspaceApps.share.level.use": {
+    "value": "Can use"
+  },
+  "workspaceApps.share.level.edit": {
+    "value": "Can use and change"
+  },
+  "workspaceApps.share.waiting": {
+    "value": "Waiting for approval"
+  },
+  "workspaceApps.share.tools": {
+    "value": {
+      "one": "Offer its tool to agents",
+      "other": "Offer its {{count}} tools to agents"
+    }
+  },
+  "workspaceApps.share.why": {
+    "value": "Why they need it"
+  },
+  "workspaceApps.share.who": {
+    "value": "Who can use it"
+  },
+  "workspaceApps.share.nobody": {
+    "value": "Only its owner"
+  },
+  "workspaceApps.share.nobodyYou": {
+    "value": "Only you"
+  },
+  "workspaceApps.share.notifies": {
+    "value": "Notified without opening it"
+  },
+  "workspaceApps.share.stopNotifying": {
+    "value": "Stop notifying {{who}}"
+  },
+  "workspaceApps.share.stopNotifyingAsk": {
+    "value": "Stop {{name}} notifying {{who}}?"
+  },
+  "workspaceApps.share.stopNotifyingLine": {
+    "value": "What it has open in their inbox goes away. Doing it again takes a new approval."
+  },
+  "workspaceApps.share.what": {
+    "value": "What it may reach"
+  },
+  "workspaceApps.reach.asks": {
+    "value": {
+      "one": "{{app}} asks for {{count}} thing",
+      "other": "{{app}} asks for {{count}} things"
+    }
+  },
+  "workspaceApps.reach.notice": {
+    "value": "{{name}} asks for your approval"
+  },
+  "workspaceApps.reach.noticeDecided": {
+    "value": "The request for {{name}} was answered"
+  },
+  "workspaceApps.reach.version": {
+    "value": "Version {{version}}"
+  },
+  "workspaceApps.reach.by": {
+    "value": "Version {{version}}, asked by {{name}}"
+  },
+  "workspaceApps.reach.byFor": {
+    "value": "Version {{version}}, asked by {{agent}} for {{name}}"
+  },
+  "workspaceApps.reach.use": {
+    "value": "{{who}} can use it"
+  },
+  "workspaceApps.reach.edit": {
+    "value": "{{who}} can use and change it"
+  },
+  "workspaceApps.reach.editToo": {
+    "value": "{{who}} can change it too"
+  },
+  "workspaceApps.reach.role": {
+    "value": "Everyone in the role {{role}}"
+  },
+  "workspaceApps.reach.tool": {
+    "value": "Agents can use “{{tool}}”"
+  },
+  "workspaceApps.reach.host": {
+    "value": "It can call {{host}}"
+  },
+  "workspaceApps.reach.web": {
+    "value": "It can call any public site"
+  },
+  "workspaceApps.reach.account": {
+    "value": "It can use the account {{account}}"
+  },
+  "workspaceApps.reach.accountMore": {
+    "value": "It can do more with the account {{account}}"
+  },
+  "workspaceApps.reach.accountHosts": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.reach.accountMoreHosts": {
+    "value": "Its secrets go to {{hosts}} too."
+  },
+  "workspaceApps.reach.accountHeld": {
+    "value": "This app holds its own sign-in to {{hosts}}, and its code can read it."
+  },
+  "workspaceApps.reach.accountSignIn": {
+    "value": "To connect it, someone signs in at {{host}}."
+  },
+  "workspaceApps.reach.accountScopes": {
+    "value": "It asks there for {{scopes}}."
+  },
+  "workspaceApps.reach.accountMoreScopes": {
+    "value": "It asks {{host}} for more: {{scopes}}."
+  },
+  "workspaceApps.reach.accountReads": {
+    "value": {
+      "one": "The app's code can read {{fields}} itself.",
+      "other": "The app's code can read {{fields}} themselves."
+    }
+  },
+  "workspaceApps.reach.accountOwn": {
+    "value": "Each person connects their own, and only if they want to."
+  },
+  "workspaceApps.reach.accountWhen": {
+    "value": "When to connect {{account}}"
+  },
+  "workspaceApps.reach.accountNow": {
+    "value": "Connect now"
+  },
+  "workspaceApps.reach.accountLater": {
+    "value": "Later"
+  },
+  "workspaceApps.reach.postReads": {
+    "value": "What it sends there only asks for data, so its tools that only read may send too."
+  },
+  "workspaceApps.reach.webhook": {
+    "value": "Outside services can call it at the webhook {{webhook}}"
+  },
+  "workspaceApps.reach.webhookMore": {
+    "value": "Outside services can do more at its webhook {{webhook}}"
+  },
+  "workspaceApps.reach.webhookMethods": {
+    "value": "They call it with {{methods}}."
+  },
+  "workspaceApps.reach.webhookMoreMethods": {
+    "value": "They call it with {{methods}} too."
+  },
+  "workspaceApps.reach.webhookSigned": {
+    "value": "Calls are checked by a signature, and the rest are turned away."
+  },
+  "workspaceApps.reach.listener": {
+    "value": "It can keep the Listener {{listener}} running all the time"
+  },
+  "workspaceApps.reach.listenerLine": {
+    "value": "It runs even when nobody uses the app."
+  },
+  "workspaceApps.reach.listenerHosts": {
+    "value": "It can hold a connection open to {{hosts}}."
+  },
+  "workspaceApps.reach.channel": {
+    "value": "It can read a channel for {{label}}"
+  },
+  "workspaceApps.reach.channelMore": {
+    "value": "It can read what was said before too, for {{label}}"
+  },
+  "workspaceApps.reach.channelPosts": {
+    "value": "It can post in a channel for {{label}}"
+  },
+  "workspaceApps.reach.channelBoth": {
+    "value": "It can read a channel and post in it for {{label}}"
+  },
+  "workspaceApps.reach.postMore": {
+    "value": "It can post in the channel too, for {{label}}"
+  },
+  "workspaceApps.reach.readMore": {
+    "value": "It can read the channel too, for {{label}}"
+  },
+  "workspaceApps.reach.folder": {
+    "value": "It can read files of the Drive for {{label}}"
+  },
+  "workspaceApps.reach.wiki": {
+    "value": "It can read the wiki for {{label}}"
+  },
+  "workspaceApps.reach.directory": {
+    "value": "It can read the list of people for {{label}}"
+  },
+  "workspaceApps.reach.channelLine": {
+    "value": "Its messages, their files and its tasks."
+  },
+  "workspaceApps.reach.postLine": {
+    "value": "Its posts carry its own name and notify nobody. It reads the answers to them."
+  },
+  "workspaceApps.reach.folderLine": {
+    "value": "The files everyone in the workspace can open, in its subfolders too."
+  },
+  "workspaceApps.reach.wikiLine": {
+    "value": "The pages everyone in the workspace can open."
+  },
+  "workspaceApps.reach.directoryLine": {
+    "value": "Everyone's name, @, roles and time zone."
+  },
+  "workspaceApps.reach.emails": {
+    "value": "It can read everyone's email address for {{label}}"
+  },
+  "workspaceApps.reach.emailsLine": {
+    "value": "It can keep a copy of each address."
+  },
+  "workspaceApps.reach.emailsHosts": {
+    "value": "It could send them to {{hosts}}."
+  },
+  "workspaceApps.reach.view": {
+    "value": "It can ask people to let it read in their name"
+  },
+  "workspaceApps.reach.viewLine": {
+    "value": "What each of them can see, short of their direct conversations. Each person decides for themselves."
+  },
+  "workspaceApps.reach.agent": {
+    "value": "It can give work to an agent for {{label}}"
+  },
+  "workspaceApps.reach.agentLine": {
+    "value": "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on."
+  },
+  "workspaceApps.reach.pickAgent": {
+    "value": "Pick an agent"
+  },
+  "workspaceApps.reach.person": {
+    "value": "It can call a person to its browser for {{label}}"
+  },
+  "workspaceApps.reach.personLine": {
+    "value": "They see the page and use it until they are done. What the app typed stays hidden."
+  },
+  "workspaceApps.reach.pickPerson": {
+    "value": "Pick a person"
+  },
+  "workspaceApps.reach.browser": {
+    "value": "It can open {{hosts}} in a browser on a computer"
+  },
+  "workspaceApps.reach.browserLine": {
+    "value": "It is a full browser. Only the page's own address is checked."
+  },
+  "workspaceApps.reach.browserCertificate": {
+    "value": "It shows the certificate of {{accounts}}, only at the account's addresses. The key is on that computer while the browser is open, and is removed after."
+  },
+  "workspaceApps.reach.browserOff": {
+    "value": "The computer's owner lets no app open a browser there."
+  },
+  "workspaceApps.reach.noCertificates": {
+    "value": "A certificate may only go to a computer where each app works as its own user (system mode)."
+  },
+  "workspaceApps.reach.pickChannel": {
+    "value": "Pick a channel"
+  },
+  "workspaceApps.reach.pickFolder": {
+    "value": "Pick a folder"
+  },
+  "workspaceApps.reach.everyoneFiles": {
+    "value": "Files shared with everyone"
+  },
+  "workspaceApps.reach.howFar": {
+    "value": "How far back it reads for {{label}}"
+  },
+  "workspaceApps.reach.fromNow": {
+    "value": "From now on"
+  },
+  "workspaceApps.reach.history": {
+    "value": "With its history"
+  },
+  "workspaceApps.reach.privateLine": {
+    "value": "Everyone who uses the app may see what it shows from there. Whoever manages apps can download its data. Copies may remain after you take it back."
+  },
+  "workspaceApps.reach.privately": {
+    "value": {
+      "one": "The app reads private channels ({{places}}). {{count}} more person may come to see what it shows from there.",
+      "other": "The app reads private channels ({{places}}). {{count}} more people may come to see what it shows from there."
+    }
+  },
+  "workspaceApps.reach.privatelyAny": {
+    "value": "The app reads private channels ({{places}}). Whoever this opens it to may come to see what it shows from there."
+  },
+  "workspaceApps.reach.aPrivate": {
+    "value": "one you aren't in"
+  },
+  "workspaceApps.reach.privateMember": {
+    "value": "Only a member of those channels who manages apps can approve this."
+  },
+  "workspaceApps.reach.notify": {
+    "value": "It can notify {{who}}"
+  },
+  "workspaceApps.reach.notifyLine": {
+    "value": "They read its words and can't open the app."
+  },
+  "workspaceApps.reach.webLine": {
+    "value": "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds."
+  },
+  "workspaceApps.reach.skills": {
+    "value": "What agents are told about it:"
+  },
+  "workspaceApps.reach.anywhere": {
+    "value": "Reaches anywhere"
+  },
+  "workspaceApps.reach.anywhereLine": {
+    "value": "It can reach any address, so tick it only if you mean it."
+  },
+  "workspaceApps.reach.groups.account": {
+    "value": "Accounts"
+  },
+  "workspaceApps.reach.groups.outside": {
+    "value": "Outside addresses"
+  },
+  "workspaceApps.reach.groups.listener": {
+    "value": "Keeps running"
+  },
+  "workspaceApps.reach.groups.webhook": {
+    "value": "Webhooks"
+  },
+  "workspaceApps.reach.groups.place": {
+    "value": "Places in the workspace"
+  },
+  "workspaceApps.reach.groups.audience": {
+    "value": "In the workspace"
+  },
+  "workspaceApps.reach.groups.tool": {
+    "value": "Agents"
+  },
+  "workspaceApps.reach.tickAll": {
+    "value": "Tick all"
+  },
+  "workspaceApps.reach.untickAll": {
+    "value": "Untick all"
+  },
+  "workspaceApps.reach.ticked": {
+    "value": "{{count}} of {{total}} ticked"
+  },
+  "workspaceApps.reach.approve": {
+    "value": "Approve"
+  },
+  "workspaceApps.reach.approveCount": {
+    "value": "Approve {{count}}"
+  },
+  "workspaceApps.reach.ask": {
+    "value": "Ask {{name}}"
+  },
+  "workspaceApps.reach.askManager": {
+    "value": "Ask someone who manages apps"
+  },
+  "workspaceApps.reach.withdraw": {
+    "value": "Take the request back"
+  },
+  "workspaceApps.reach.see": {
+    "value": "See the request"
+  },
+  "workspaceApps.reach.waitsForYou": {
+    "value": "Waiting for you"
+  },
+  "workspaceApps.reach.notSent": {
+    "value": "Not sent yet"
+  },
+  "workspaceApps.reach.sentTo": {
+    "value": "Sent to {{name}}"
+  },
+  "workspaceApps.reach.sent": {
+    "value": "Sent to whoever manages apps"
+  },
+  "workspaceApps.reach.approved": {
+    "value": "Approved"
+  },
+  "workspaceApps.reach.approvedYou": {
+    "value": "Approved by you"
+  },
+  "workspaceApps.reach.approvedBy": {
+    "value": "Approved by {{name}}"
+  },
+  "workspaceApps.reach.some": {
+    "value": "{{count}} of {{total}} approved"
+  },
+  "workspaceApps.reach.declined": {
+    "value": "Not approved"
+  },
+  "workspaceApps.reach.withdrawn": {
+    "value": "Taken back"
+  },
+  "workspaceApps.reach.outOfDate": {
+    "value": "Out of date"
+  },
+  "workspaceApps.reach.stale": {
+    "value": "This request was for Version {{version}}. Version {{next}} asks for something else."
+  },
+  "workspaceApps.reach.staleSame": {
+    "value": "The app asks for something else now."
+  },
+  "workspaceApps.reach.newer": {
+    "value": "There is a newer Version, {{version}}. This is about Version {{of}}."
+  },
+  "workspaceApps.reach.opens": {
+    "value": "Version {{version}} is live by now, and it is the one this opens."
+  },
+  "workspaceApps.reach.next": {
+    "value": "See the new request"
+  },
+  "workspaceApps.reach.needsAll": {
+    "value": "Version {{version}} goes live only once it has everything it needs."
+  },
+  "workspaceApps.reach.needsPicks": {
+    "value": "Choose something in each list, and its box is ticked. Version {{version}} goes live only once it has everything it needs."
+  },
+  "workspaceApps.reach.asked": {
+    "value": "What it asked for"
+  },
+  "workspaceApps.talk.title": {
+    "value": "App conversation"
+  },
+  "workspaceApps.talk.placeholder": {
+    "value": "Say what should change · use @ to call an agent"
+  },
+  "workspaceApps.talk.ask": {
+    "value": "Ask for a change"
+  },
+  "workspaceApps.talk.readers": {
+    "value": "Read by {{names}} and by you, who can change this app."
+  },
+  "workspaceApps.talk.onlyYou": {
+    "value": "Only you read this. Nobody else can change this app."
+  },
+  "workspaceApps.talk.builder": {
+    "value": "What names nobody goes to {{name}}, who builds the app."
+  },
+  "workspaceApps.talk.noBuilder": {
+    "value": "No agent builds this app now. Call one with @."
+  },
+  "workspaceApps.talk.mark": {
+    "value": "Mark an element"
+  },
+  "workspaceApps.talk.marking": {
+    "value": "Press the element you want changed"
+  },
+  "workspaceApps.talk.stop": {
+    "value": "Stop marking"
+  },
+  "workspaceApps.talk.outOfSight": {
+    "value": {
+      "one": "{{count}} comment out of sight",
+      "other": "{{count}} comments out of sight"
+    }
+  },
+  "workspaceApps.talk.stacked": {
+    "value": {
+      "one": "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      "other": "Comment {{n}}, by {{name}}, and {{count}} more on the same element"
+    }
+  },
+  "workspaceApps.talk.dropPage": {
+    "value": "Don't send the page"
+  },
+  "workspaceApps.talk.dropVersion": {
+    "value": "Don't send the Version"
+  },
+  "workspaceApps.talk.dropMark": {
+    "value": "Don't send the element"
+  },
+  "workspaceApps.talk.show": {
+    "value": "Show {{what}} in the app"
+  },
+  "workspaceApps.talk.failed": {
+    "value": "What the app failed with"
+  },
+  "workspaceApps.test.open": {
+    "value": "Open as a test"
+  },
+  "workspaceApps.test.title": {
+    "value": "Test of Version {{version}}"
+  },
+  "workspaceApps.test.line": {
+    "value": "This is a test of Version {{version}}, on test data. Calls to outside services are real."
+  },
+  "workspaceApps.test.seeRuns": {
+    "value": "See its test runs"
+  },
+  "workspaceApps.test.shown": {
+    "value": "How it is shown"
+  },
+  "workspaceApps.test.who": {
+    "value": "Who is looking"
+  },
+  "workspaceApps.test.width": {
+    "value": "Width"
+  },
+  "workspaceApps.test.fits": {
+    "value": "Fit"
+  },
+  "workspaceApps.test.languageHint": {
+    "value": "Changes the words and dates that agentes.chat gives the page. What the app wrote stays as it is."
+  },
+  "workspaceApps.test.state": {
+    "value": "State"
+  },
+  "workspaceApps.test.states.as_is": {
+    "value": "As it is"
+  },
+  "workspaceApps.test.states.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.test.states.not_lent": {
+    "value": "Nothing lent to it"
+  },
+  "workspaceApps.test.states.slow_reads": {
+    "value": "Slow reads"
+  },
+  "workspaceApps.test.states.failing_reads": {
+    "value": "Reads fail"
+  },
+  "workspaceApps.test.states.failing_writes": {
+    "value": "Changes fail"
+  },
+  "workspaceApps.test.stateHint": {
+    "value": "agentes.chat answers the page this way by itself. Nothing happens to the app or to the test data."
+  },
+  "workspaceApps.test.anew": {
+    "value": "Start over"
+  },
+  "workspaceApps.test.anewAsking": {
+    "value": "Start this test over?"
+  },
+  "workspaceApps.test.anewLine": {
+    "value": "Its test data and files are deleted, and whatever was paired in it is disconnected."
+  },
+  "workspaceApps.test.over.ended": {
+    "value": "Ended"
+  },
+  "workspaceApps.test.over.said": {
+    "value": "The test of Version {{version}} ended."
+  },
+  "workspaceApps.test.over.title": {
+    "value": "Nothing is left to show"
+  },
+  "workspaceApps.test.over.line": {
+    "value": "This test ended. Its test data is gone, or its Version went live."
+  },
+  "workspaceApps.test.over.open": {
+    "value": "Open a new test"
+  },
+  "workspaceApps.test.pairing.only": {
+    "value": "A number paired here is for this test only."
+  },
+  "workspaceApps.test.pairing.left": {
+    "value": {
+      "one": "A number paired here is for this test only. It stays connected for {{count}} more minute.",
+      "other": "A number paired here is for this test only. It stays connected for {{count}} more minutes."
+    }
+  },
+  "workspaceApps.test.pairing.ended": {
+    "value": "A number paired here is for this test only. It isn't connected now."
+  },
+  "workspaceApps.test.pairing.stop": {
+    "value": "End it now"
+  },
+  "workspaceApps.test.pairing.start": {
+    "value": {
+      "one": "Start it for {{count}} minute",
+      "other": "Start it for {{count}} minutes"
+    }
+  },
+  "workspaceApps.test.askBuilder": {
+    "value": "Ask {{name}} to fix it"
+  },
+  "workspaceApps.test.runs.live": {
+    "value": "Live"
+  },
+  "workspaceApps.test.runs.title": {
+    "value": "Test runs"
+  },
+  "workspaceApps.test.runs.switch": {
+    "value": "Which activity"
+  },
+  "workspaceApps.test.runs.ofVersion": {
+    "value": "Test runs of Version {{version}}"
+  },
+  "workspaceApps.test.runs.none": {
+    "value": "No test run yet"
+  },
+  "workspaceApps.test.runs.noneLine": {
+    "value": "What is tried of a Version before it goes live shows here."
+  },
+  "workspaceApps.test.runs.older": {
+    "value": "Show older test runs"
+  },
+  "workspaceApps.test.runs.one": {
+    "value": "Test run"
+  },
+  "workspaceApps.test.runs.gone": {
+    "value": "This app has no such test run."
+  },
+  "workspaceApps.test.runs.does.page": {
+    "value": "Opened its page"
+  },
+  "workspaceApps.test.runs.does.tool": {
+    "value": "Called {{name}}"
+  },
+  "workspaceApps.test.runs.does.schedule": {
+    "value": "Ran the schedule {{name}}"
+  },
+  "workspaceApps.test.runs.does.webhook": {
+    "value": "Called the webhook {{name}}"
+  },
+  "workspaceApps.test.runs.does.message": {
+    "value": "Sent it a message"
+  },
+  "workspaceApps.test.runs.does.listener": {
+    "value": "Used the Listener {{name}}"
+  },
+  "workspaceApps.test.runs.does.execution": {
+    "value": "Moved an execution on"
+  },
+  "workspaceApps.test.runs.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.test.runs.notDelivered": {
+    "value": "Not delivered"
+  },
+  "workspaceApps.test.runs.notDeliveredHint": {
+    "value": "What this would have posted, told people or made. Nobody got any of it."
+  },
+  "workspaceApps.test.runs.nothingToDeliver": {
+    "value": "It would have reached nobody."
+  },
+  "workspaceApps.test.runs.notDeliveredCount": {
+    "value": {
+      "one": "{{count}} not delivered",
+      "other": "{{count}} not delivered"
+    }
+  },
+  "workspaceApps.test.runs.real": {
+    "value": "What really happened"
+  },
+  "workspaceApps.test.runs.noCalls": {
+    "value": "It called no outside service."
+  },
+  "workspaceApps.test.runs.realCount": {
+    "value": {
+      "one": "{{count}} real outside call",
+      "other": "{{count}} real outside calls"
+    }
+  },
+  "workspaceApps.test.runs.what.post": {
+    "value": "Message"
+  },
+  "workspaceApps.test.runs.what.postIn": {
+    "value": "Message in {{place}}"
+  },
+  "workspaceApps.test.runs.what.post_edit": {
+    "value": "Edited message"
+  },
+  "workspaceApps.test.runs.what.post_delete": {
+    "value": "Deleted message"
+  },
+  "workspaceApps.test.runs.what.notice": {
+    "value": "Notification"
+  },
+  "workspaceApps.test.runs.what.notice_resolve": {
+    "value": "Settled notification"
+  },
+  "workspaceApps.test.runs.what.hand_off": {
+    "value": "Browser that needs a person"
+  },
+  "workspaceApps.test.runs.what.handOffIn": {
+    "value": "Browser that needs a person, asked in {{place}}"
+  },
+  "workspaceApps.test.runs.what.files.make": {
+    "value": "New file"
+  },
+  "workspaceApps.test.runs.what.files.make_change": {
+    "value": "Changed file"
+  },
+  "workspaceApps.test.runs.what.files.make_delete": {
+    "value": "Deleted file"
+  },
+  "workspaceApps.test.runs.what.pages.make": {
+    "value": "New wiki page"
+  },
+  "workspaceApps.test.runs.what.pages.make_change": {
+    "value": "Changed wiki page"
+  },
+  "workspaceApps.test.runs.what.pages.make_delete": {
+    "value": "Deleted wiki page"
+  },
+  "workspaceApps.test.runs.what.tasks.make": {
+    "value": "New task"
+  },
+  "workspaceApps.test.runs.what.tasks.make_change": {
+    "value": "Changed task"
+  },
+  "workspaceApps.test.runs.what.tasks.make_delete": {
+    "value": "Deleted task"
+  },
+  "workspaceApps.test.runs.to.audience": {
+    "value": "To everyone who can use the app"
+  },
+  "workspaceApps.test.runs.to.use": {
+    "value": "To those who can use the app"
+  },
+  "workspaceApps.test.runs.to.edit": {
+    "value": "To those who can change the app"
+  },
+  "workspaceApps.test.runs.to.people": {
+    "value": "To {{names}}"
+  },
+  "workspaceApps.test.runs.waits": {
+    "value": "Waits for them"
+  },
+  "workspaceApps.versions.title": {
+    "value": "Versions"
+  },
+  "workspaceApps.versions.of": {
+    "value": "Versions of {{name}}"
+  },
+  "workspaceApps.versions.one": {
+    "value": "Version {{version}}"
+  },
+  "workspaceApps.versions.state.live": {
+    "value": "Live"
+  },
+  "workspaceApps.versions.state.ready": {
+    "value": "Ready"
+  },
+  "workspaceApps.versions.state.held": {
+    "value": "Being tried"
+  },
+  "workspaceApps.versions.state.waits": {
+    "value": "Waits for approval"
+  },
+  "workspaceApps.versions.by": {
+    "value": "By {{name}}"
+  },
+  "workspaceApps.versions.byFor": {
+    "value": "By {{agent}} for {{name}}"
+  },
+  "workspaceApps.versions.older": {
+    "value": "Show older Versions"
+  },
+  "workspaceApps.versions.none": {
+    "value": "No Version of it is built yet."
+  },
+  "workspaceApps.versions.alone": {
+    "value": "New Versions go live by themselves"
+  },
+  "workspaceApps.versions.aloneHint": {
+    "value": "One that asks to reach more still waits for approval. This changes nothing about those already built."
+  },
+  "workspaceApps.versions.ready": {
+    "value": "Version {{version}} is ready"
+  },
+  "workspaceApps.versions.see": {
+    "value": "See what changes"
+  },
+  "workspaceApps.versions.makeLive": {
+    "value": "Make it live"
+  },
+  "workspaceApps.versions.goBack": {
+    "value": "Go back to it"
+  },
+  "workspaceApps.versions.confirm": {
+    "value": "Make Version {{version}} live?"
+  },
+  "workspaceApps.versions.takes": {
+    "value": "It takes the place of Version {{live}} for everyone who uses {{app}}."
+  },
+  "workspaceApps.versions.back": {
+    "value": "Everyone who uses {{app}} goes back to it from Version {{live}}."
+  },
+  "workspaceApps.versions.first": {
+    "value": "It is the first one people can open."
+  },
+  "workspaceApps.versions.brings": {
+    "value": "Comes with it"
+  },
+  "workspaceApps.versions.goesWith": {
+    "value": "Leaves with going back"
+  },
+  "workspaceApps.versions.said": {
+    "value": "Version {{version}}: {{message}}"
+  },
+  "workspaceApps.versions.moreVersions": {
+    "value": {
+      "one": "{{count}} more Version",
+      "other": "{{count}} more Versions"
+    }
+  },
+  "workspaceApps.versions.new": {
+    "value": "New"
+  },
+  "workspaceApps.versions.changed": {
+    "value": "Changed"
+  },
+  "workspaceApps.versions.gone": {
+    "value": "Taken away"
+  },
+  "workspaceApps.versions.item": {
+    "value": "{{kind}}: {{name}}"
+  },
+  "workspaceApps.versions.kind.tool": {
+    "value": "Tool"
+  },
+  "workspaceApps.versions.kind.skill": {
+    "value": "App skill"
+  },
+  "workspaceApps.versions.kind.schedule": {
+    "value": "Schedule"
+  },
+  "workspaceApps.versions.kind.listener": {
+    "value": "Listener"
+  },
+  "workspaceApps.versions.kind.durable": {
+    "value": "Long work"
+  },
+  "workspaceApps.versions.kind.page": {
+    "value": "Its page"
+  },
+  "workspaceApps.versions.kind.channel": {
+    "value": "Channel"
+  },
+  "workspaceApps.versions.kind.folder": {
+    "value": "Folder"
+  },
+  "workspaceApps.versions.kind.wiki": {
+    "value": "Wiki"
+  },
+  "workspaceApps.versions.kind.directory": {
+    "value": "List of people"
+  },
+  "workspaceApps.versions.kind.emails": {
+    "value": "Email addresses"
+  },
+  "workspaceApps.versions.kind.view": {
+    "value": "Reads in people's names"
+  },
+  "workspaceApps.versions.kind.agent": {
+    "value": "Agent"
+  },
+  "workspaceApps.versions.kind.name": {
+    "value": "Name"
+  },
+  "workspaceApps.versions.kind.description": {
+    "value": "Description"
+  },
+  "workspaceApps.versions.kind.language": {
+    "value": "Language"
+  },
+  "workspaceApps.versions.offered": {
+    "value": "Can be offered to agents"
+  },
+  "workspaceApps.versions.notOffered": {
+    "value": "Only for its page"
+  },
+  "workspaceApps.versions.toldOf": {
+    "value": "What agents are told of it"
+  },
+  "workspaceApps.versions.postStops": {
+    "value": "Its tools that only read no longer send anything there."
+  },
+  "workspaceApps.versions.accountLessHosts": {
+    "value": "Its secrets no longer go to {{hosts}}."
+  },
+  "workspaceApps.versions.endsForAgents": {
+    "value": "Agents lose it until this is approved"
+  },
+  "workspaceApps.versions.same": {
+    "value": "Only its code. What it is called, offers and tells agents stays the same."
+  },
+  "workspaceApps.versions.nothing": {
+    "value": "Nothing. Its files are the same."
+  },
+  "workspaceApps.versions.waitsFirst": {
+    "value": "To approve first"
+  },
+  "workspaceApps.versions.waitsFor.account": {
+    "value": "Account"
+  },
+  "workspaceApps.versions.waitsFor.host": {
+    "value": "Address"
+  },
+  "workspaceApps.versions.waitsFor.need": {
+    "value": "Needs"
+  },
+  "workspaceApps.versions.waitsFor.webhook": {
+    "value": "Webhook"
+  },
+  "workspaceApps.versions.waitsFor.listener": {
+    "value": "Listener"
+  },
+  "workspaceApps.versions.starts": {
+    "value": "Runs by itself once live"
+  },
+  "workspaceApps.versions.scheduleWas": {
+    "value": "Until now: {{timing}}"
+  },
+  "workspaceApps.versions.scheduleOff": {
+    "value": "Someone switched it off, and it stays off."
+  },
+  "workspaceApps.versions.scheduleEnds": {
+    "value": "It no longer runs by itself."
+  },
+  "workspaceApps.versions.notServed": {
+    "value": "Apps can't be given this yet."
+  },
+  "workspaceApps.versions.listens": {
+    "value": "Keeps running once live"
+  },
+  "workspaceApps.versions.listenerRestarts": {
+    "value": {
+      "one": "It stops for a moment and starts again.",
+      "other": "{{count}} of them stop for a moment and start again."
+    }
+  },
+  "workspaceApps.versions.listenerStarts": {
+    "value": "It starts, and runs all the time."
+  },
+  "workspaceApps.versions.listenerStops": {
+    "value": "It stops for good."
+  },
+  "workspaceApps.versions.listenerKeyed": {
+    "value": "The app can now run several of it."
+  },
+  "workspaceApps.versions.listenerOne": {
+    "value": "The app now runs only one of it."
+  },
+  "workspaceApps.versions.opens": {
+    "value": "Webhooks that go live"
+  },
+  "workspaceApps.versions.methodsMore": {
+    "value": "It can be called with {{methods}} too."
+  },
+  "workspaceApps.versions.methodsLess": {
+    "value": "It can no longer be called with {{methods}}."
+  },
+  "workspaceApps.versions.nowSigned": {
+    "value": "Calls are checked by a signature from now on."
+  },
+  "workspaceApps.versions.webhookEnds": {
+    "value": "Its address answers nobody then, and calls still to be handled halt."
+  },
+  "workspaceApps.versions.data": {
+    "value": "The app's data"
+  },
+  "workspaceApps.versions.dataRuns": {
+    "value": {
+      "one": "{{count}} change to its tables runs first. Going back later doesn't undo it.",
+      "other": "{{count}} changes to its tables run first. Going back later doesn't undo them."
+    }
+  },
+  "workspaceApps.versions.dataStays": {
+    "value": {
+      "one": "{{count}} later change to its tables stays as it is.",
+      "other": "{{count}} later changes to its tables stay as they are."
+    }
+  },
+  "workspaceApps.versions.dataKept": {
+    "value": "Going back undoes nothing in the data. What people wrote since stays."
+  },
+  "workspaceApps.versions.flight.title": {
+    "value": "Executions in progress"
+  },
+  "workspaceApps.versions.flight.count": {
+    "value": {
+      "one": "{{name}}: {{count}} execution",
+      "other": "{{name}}: {{count}} executions"
+    }
+  },
+  "workspaceApps.versions.flight.move": {
+    "value": "Move to Version {{version}} at the next step"
+  },
+  "workspaceApps.versions.flight.stay": {
+    "value": "Finish on the Version they are on"
+  },
+  "workspaceApps.versions.flight.gone": {
+    "value": "They finish on the Version they are on. Version {{version}} no longer does this work."
+  },
+  "workspaceApps.versions.flight.halted": {
+    "value": {
+      "one": "{{count}} halted execution stays as it is until someone decides on it.",
+      "other": "{{count}} halted executions stay as they are until someone decides on them."
+    }
+  },
+  "workspaceApps.versions.flight.behind": {
+    "value": {
+      "one": "The tables change and {{count}} execution stays on older code. If a step no longer fits the tables, it halts.",
+      "other": "The tables change and {{count}} executions stay on older code. If a step no longer fits the tables, its execution halts."
+    }
+  },
+  "workspaceApps.versions.flight.moveAll": {
+    "value": "Move them all"
+  },
+  "workspaceApps.versions.dataBlocked": {
+    "value": "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version."
+  },
+  "workspaceApps.versions.rebuild": {
+    "value": "It is built again first, which takes a minute or so."
+  },
+  "workspaceApps.versions.ask": {
+    "value": "Ask for approval"
+  },
+  "workspaceApps.versions.askNote": {
+    "value": "It goes live once everything to approve first is approved."
+  },
+  "workspaceApps.versions.asked": {
+    "value": "Asked for. Version {{version}} goes live once that is approved."
+  },
+  "workspaceApps.versions.changedMeanwhile": {
+    "value": "Version {{live}} went live since you opened this. Below is what changes now."
+  },
+  "workspaceApps.versions.failed.file": {
+    "value": "The change to its data in `{{file}}` failed. Nothing was changed, and what was live still is."
+  },
+  "workspaceApps.versions.failed.source": {
+    "value": "The change to its data failed. Nothing was changed, and what was live still is."
+  },
+  "workspaceApps.versions.failed.server": {
+    "value": "The change to its data didn't get through. Nothing was changed. Try again in a moment."
+  },
+  "workspaceApps.versions.failed.full": {
+    "value": "There is no room left for its data. Nothing was changed. Delete some data, then try again."
+  },
+  "workspaceApps.versions.notLive": {
+    "value": "Version {{version}} of {{name}} didn't go live"
+  },
+  "workspaceApps.versions.done": {
+    "value": "Version {{version}} is live"
+  },
+  "workspaceApps.versions.going": {
+    "value": "Version {{version}} is going live. The change to its data takes a while."
+  },
+  "workspaceApps.versions.alreadyLive": {
+    "value": "Version {{version}} is live."
+  },
+  "workspaceApps.versions.ownerDoes": {
+    "value": "Its owner or someone who manages apps makes it live."
+  },
+  "workspaceApps.versions.compare": {
+    "value": "Compared with"
+  },
+  "workspaceApps.versions.against": {
+    "value": "Against Version {{version}}"
+  },
+  "workspaceApps.versions.asItIs": {
+    "value": "As it is"
+  },
+  "workspaceApps.versions.whatChanged": {
+    "value": "What changed"
+  },
+  "workspaceApps.versions.told": {
+    "value": "What agents are told"
+  },
+  "workspaceApps.versions.packages": {
+    "value": "npm packages"
+  },
+  "workspaceApps.versions.packagesMore": {
+    "value": {
+      "one": "{{count}} more that these bring along",
+      "other": "{{count}} more that these bring along"
+    }
+  },
+  "workspaceApps.versions.source": {
+    "value": "Source"
+  },
+  "workspaceApps.versions.readSource": {
+    "value": "Read its source"
+  },
+  "workspaceApps.versions.find": {
+    "value": "Find a file"
+  },
+  "workspaceApps.versions.all": {
+    "value": "All files"
+  },
+  "workspaceApps.versions.changedOnly": {
+    "value": "Changed only"
+  },
+  "workspaceApps.versions.noFiles": {
+    "value": "No file matches."
+  },
+  "workspaceApps.versions.noChanged": {
+    "value": "No file changed."
+  },
+  "workspaceApps.versions.showAll": {
+    "value": "Show all {{count}}"
+  },
+  "workspaceApps.versions.showMore": {
+    "value": "Show more lines"
+  },
+  "workspaceApps.versions.root": {
+    "value": "In no folder"
+  },
+  "workspaceApps.versions.notText": {
+    "value": "This file isn't text."
+  },
+  "workspaceApps.versions.cut": {
+    "value": "This file goes on. Only its beginning shows here."
+  },
+  "workspaceApps.versions.wasNot": {
+    "value": "This Version doesn't have the file."
+  },
+  "workspaceApps.versions.sameFile": {
+    "value": "The file is the same in both."
+  },
+  "workspaceApps.versions.sameShown": {
+    "value": "What shows here is the same in both."
+  },
+  "appKit.choose": {
+    "value": "Choose"
+  },
+  "appKit.stillLoading": {
+    "value": "Still loading"
+  },
+  "appKit.notShown": {
+    "value": "Not shown"
+  },
+  "appKit.review": {
+    "value": "Review"
+  },
+  "appKit.paused": {
+    "value": "This app is paused. Nothing can be changed until it is resumed."
+  },
+  "appKit.crashed": {
+    "value": "The app's code failed."
+  },
+  "appKit.chooseFiles": {
+    "value": "Choose files"
+  },
+  "appKit.aChannel": {
+    "value": "A channel"
+  },
+  "appKit.aFile": {
+    "value": "A file"
+  },
+  "appKit.aWikiPage": {
+    "value": "A wiki page"
+  },
+  "appKit.aTask": {
+    "value": "A task"
+  },
+  "appKit.execution.running": {
+    "value": "Running"
+  },
+  "appKit.execution.sleeping": {
+    "value": "Sleeping"
+  },
+  "appKit.execution.waiting": {
+    "value": "Waiting"
+  },
+  "appKit.execution.halted": {
+    "value": "Halted"
+  },
+  "appKit.execution.done": {
+    "value": "Done"
+  },
+  "appKit.execution.cancelled": {
+    "value": "Cancelled"
   }
 }

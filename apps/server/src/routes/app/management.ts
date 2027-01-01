@@ -523,6 +523,11 @@ const Where = {
 };
 const Routine = z.object({ id: z.uuid(), name: z.string() }).nullable();
 
+const GivenBy = z.object({ id: z.uuid(), name: z.string() }).nullable().openapi({
+  description:
+    "The Workspace app that gave it this work. Its owner sees the task too and may stop it, without what the agent reads or runs.",
+});
+
 const ManagedTask = z
   .object({
     runId: z.uuid(),
@@ -534,6 +539,7 @@ const ManagedTask = z
     label: z.string().nullable(),
     background: z.boolean(),
     routine: Routine,
+    app: GivenBy,
     plan: z.object({ done: z.number().int(), total: z.number().int() }).nullable(),
     requester: z.object({ userId: z.string(), name: z.string() }).nullable(),
     delegation: z
@@ -547,7 +553,7 @@ const ManagedTask = z
         from: z
           .object({
             channelId: z.uuid(),
-            channelKind: z.enum(["channel", "dm", "task", "file", "code"]),
+            channelKind: z.enum(["channel", "dm", "task", "file", "code", "app"]),
             channelName: z.string().nullable(),
             threadId: z.uuid().nullable(),
             messageId: z.uuid().nullable(),
@@ -648,6 +654,7 @@ const EndedTask = z
     label: z.string().nullable(),
     background: z.boolean(),
     routine: Routine,
+    app: GivenBy,
     startedAt: z.string().nullable(),
     finishedAt: z.string(),
     stoppedBy: z
@@ -1191,11 +1198,12 @@ export function managementRoutes(deps: AppDeps) {
 
   const SidebarOrder = z
     .array(z.enum(SIDEBAR_SECTIONS))
-    .length(SIDEBAR_SECTIONS.length)
+    .min(SIDEBAR_SECTIONS.length - 1)
+    .max(SIDEBAR_SECTIONS.length)
     .refine((order) => new Set(order).size === order.length, { message: "Each section once" })
     .openapi("SidebarOrder", {
       description:
-        "The sidebar's sections in your order: `tools` (the tools on top), `channels`, `agents`, `people` (direct messages).",
+        "The sidebar's sections in your order: `tools` (the tools on top), `apps` (the Workspace apps), `channels`, `agents`, `people` (direct messages). Sent without `apps`, they stay after `channels`.",
     });
 
   app.openapi(

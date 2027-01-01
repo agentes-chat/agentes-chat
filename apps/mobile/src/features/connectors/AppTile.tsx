@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -23,9 +23,14 @@ const RING = 3;
 type Mark = {
   /** One of ours in a mark's place. */
   icon?: IconName;
+  /** Drawn by whoever knows the app (one made in the workspace), `logoOf` its tile's side. */
+  drawn?: ReactNode;
   /** How it stands, once connected. */
   state?: AppState | null;
 } & Partial<Pick<ComponentProps<typeof ConnectorIcon>, "def" | "image">>;
+
+/** A mark's side on a tile of this one. */
+export const logoOf = (size: number) => Math.round(size * LOGO);
 
 const tileOf = (size: number) => {
   const round = controlRadius(size);
@@ -36,15 +41,15 @@ const tileOf = (size: number) => {
  * An app's mark on its soft tile, as a face stands in a row. Connected, it has a pixel on its corner, as the face of
  * somebody who is here has one; red, the app waits for the person. Its name is said by whoever holds it.
  */
-export function AppMark({ size, state, icon, def = null, image = null }: Mark & { size: number }) {
+export function AppMark({ size, state, icon, drawn, def = null, image = null }: Mark & { size: number }) {
   const c = useColors();
-  const logo = Math.round(size * LOGO);
+  const logo = logoOf(size);
   return (
     <View style={[styles.tile, tileOf(size), { backgroundColor: c.raised }]}>
       {icon ? (
         <Icon name={icon} size={logo - SPACE[1]} color={c.ink} />
       ) : (
-        <ConnectorIcon def={def} image={image} label="" size={logo} bare />
+        (drawn ?? <ConnectorIcon def={def} image={image} label="" size={logo} bare />)
       )}
       {state ? (
         <View style={[styles.ring, { backgroundColor: c.bg }]}>

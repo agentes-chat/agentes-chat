@@ -1,10 +1,4 @@
-import {
-  type BlobStore,
-  type PartAddress,
-  type PartedUpload,
-  StorageError,
-  type StoredPart,
-} from "@agenteschat/adapters";
+import type { BlobStore, PartAddress, PartedUpload, StoredPart } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, inArray, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { uploadPartBytes } from "@agenteschat/tokens/files";
 import {
@@ -23,12 +17,14 @@ import {
   versionedFile,
   type WrittenBlob,
 } from "./artifacts";
+import { caches } from "./cache";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
 import { sniffFont } from "./fonts/sfnt";
 import { imageSize, videoSizeIn } from "./image-size";
-import { assertStorageRoom } from "./limits";
+import { assertStorageRoom, lockStorageRoom } from "./limits";
 import { can, getMembership } from "./organizations";
 import { enqueue } from "./outbox";
+import { atStore, checkPart, isDirect, isStored, partCount, partLength, partLinks, storeGone } from "./upload-parts";
 
 const { artifacts, fileUploads, artifactVersions } = schema;
 
@@ -42,8 +38,6 @@ export type FileUploadRow = typeof fileUploads.$inferSelect;
 
 /** An upload nobody touched for this long is given up: its parts and its room go back. */
 export const FILE_UPLOAD_TTL_MS = 24 * 60 * 60_000;
-/** A signed link's life: a part's time on a slow connection. */
-export const PART_LINK_TTL_SECONDS = 60 * 60;
 /** The most links one request asks for. */
 export const PART_LINKS_MAX = 100;
 /** A finish that hasn't renewed its hold for this long died with its process: another request takes it over. */
@@ -78,15 +72,6 @@ export interface FileUploadView {
 /** What the upload says about who may go on with it: the person who started it, or the computer's upload it is of. */
 export type UploadOwner = { userId: string } | { artifactUploadId: string };
 
-const partCount = (row: Pick<FileUploadRow, "size" | "partSize">) => Math.ceil(row.size / row.partSize);
-const partLength = (row: Pick<FileUploadRow, "size" | "partSize">, number: number) =>
-  Math.min(row.partSize, row.size - (number - 1) * row.partSize);
-const atStore = (row: FileUploadRow): PartedUpload => ({
-  key: row.blobKey,
-  id: row.storeUploadId,
-  partSize: row.partSize,
-});
-const storeGone = (error: unknown) => error instanceof StorageError && error.code === "not_found";
 const notFound = () => new NotFoundError("Upload not found", "upload.not_found");
 
 /** Starts a file's upload: everything that could refuse it is asked here, before a byte is sent. */
@@ -120,7 +105,7 @@ export async function startFileUpload(
   try {
     const row = await db.transaction(async (tx) => {
       // One start at a time per workspace, so two can't both take the last of its room.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`file-uploads:${orgId}`}))`);
+      await lockStorageRoom(tx, orgId);
       if (location.storageConfigId === null) await assertStorageRoom(tx, orgId, input.size);
       if ("userId" in owner) {
         const [open] = await tx
@@ -178,8 +163,7 @@ async function viewOf(store: BlobStore, row: FileUploadRow, received: StoredPart
     partSize: row.partSize,
     parts: partCount(row),
     received: received.filter((p) => p.size === partLength(row, p.number)).map((p) => p.number),
-    direct:
-      !onlyThroughServer(row) && (await store.parts.signedUrl(atStore(row), 1, { expiresInSeconds: 60 })) !== null,
+    direct: !onlyThroughServer(row) && (await isDirect(store, row)),
   };
 }
 
@@ -216,12 +200,6 @@ async function openUpload(db: Database, owner: UploadOwner, orgId: string, uploa
   return row;
 }
 
-const checkPart = (row: FileUploadRow, number: number) => {
-  if (!Number.isInteger(number) || number < 1 || number > partCount(row)) {
-    throw new ValidationError(`this file has parts 1 to ${partCount(row)}`, "upload.no_such_part");
-  }
-};
-
 /** What arrived so far, for an app that goes on with an upload the connection cut. */
 export async function getFileUpload(deps: ArtifactDeps, owner: UploadOwner, orgId: string, uploadId: string) {
   const row = await ownUpload(deps.db, owner, orgId, uploadId);
@@ -252,14 +230,7 @@ export async function signFileParts(
   if (numbers.length > PART_LINKS_MAX) throw new ValidationError(`at most ${PART_LINKS_MAX} links at a time`);
   const row = await openUpload(deps.db, owner, orgId, uploadId);
   for (const n of numbers) checkPart(row, n);
-  const store = await deps.blobs.forConfig(orgId, row.storageConfigId);
-  const links: { number: number; url: string }[] = [];
-  for (const number of numbers) {
-    const url = await store.parts.signedUrl(atStore(row), number, { expiresInSeconds: PART_LINK_TTL_SECONDS });
-    if (!url) return null;
-    links.push({ number, url });
-  }
-  return links;
+  return partLinks(await deps.blobs.forConfig(orgId, row.storageConfigId), row, numbers);
 }
 
 /**
@@ -365,6 +336,8 @@ export async function finishFileUpload(
       .update(fileUploads)
       .set({ status: "done", version: file.shownVersion, finishingAt: null })
       .where(eq(fileUploads.id, claimed.id));
+    // It is on its way no longer, and may be larger than everything that was counted.
+    caches.storageUsage.delete(orgId);
     return file;
   } catch (error) {
     if (refused(error)) {
@@ -421,14 +394,6 @@ async function storeWhole(db: Database, store: BlobStore, row: FileUploadRow) {
     }
   } else if (!(await isStored(store, row.blobKey))) throw notFound();
   await db.update(fileUploads).set({ status: "stored" }).where(eq(fileUploads.id, row.id));
-}
-
-/** Whether the store has the object. One that can't say now throws: `false` is what gives an upload up for good. */
-async function isStored(store: BlobStore, key: string): Promise<boolean> {
-  if (!store.stream) return (await store.get(key)) !== null;
-  const first = await store.stream(key, { start: 0, end: 0 });
-  await first?.cancel();
-  return first !== null;
 }
 
 /** Bytes `start` to `end` of a stored object, both included. */

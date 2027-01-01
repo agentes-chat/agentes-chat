@@ -1,0 +1,1 @@
+ALTER TABLE "storage_migrations" ADD COLUMN "waits_for" text;

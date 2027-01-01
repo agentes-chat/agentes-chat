@@ -30,6 +30,8 @@ import { can, requireChangePermission, requirePermission } from "../organization
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
 import { ALL_TOOLS, BUILTIN_SCOPES, CONNECTOR_ALL, grantScopes, NOT_IN_ALL } from "../tools/scopes";
+import { appHandles, handleStarts, lockHandles } from "../workspace-apps/handles";
+import { APP_READ_SCOPE, APP_WRITE_SCOPE, workspaceAppIds } from "../workspace-apps/offers";
 import { type ConnectionAudience, connectionAudience, setAudience } from "./audience";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import {
@@ -39,6 +41,7 @@ import {
   forgetComposioAccount,
 } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
+import { underLease } from "./lease";
 import { type CatalogOffer, catalogFor, offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
@@ -100,8 +103,11 @@ export const nativeToolPrefix = (c: Parameters<typeof toolPrefixOfConnection>[0]
  * The first of `base`, `base_2`, `base_3`… that no live connection of the workspace starts its tools with. The id of a
  * catalog connector this server offers is kept for it (`own`: that connector's own connection), so tool names never
  * collide; one it doesn't offer (Linear without its OAuth app) is free for the one-click server standing in for it.
+ * A Workspace app's tools start with its handle, so a base that would share it goes after `mcp_`.
  */
-export async function freeToolPrefix(tx: Executor, orgId: string, base: string, server?: CatalogOffer, own?: string) {
+export async function freeToolPrefix(tx: Executor, orgId: string, from: string, server?: CatalogOffer, own?: string) {
+  await lockHandles(tx, orgId);
+  const base = (await appHandles(tx, orgId)).some((handle) => handleStarts(handle, from)) ? `mcp_${from}` : from;
   const rows = await tx
     .select({
       connector: connectorConnections.connector,
@@ -1693,40 +1699,39 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<S
   if (!row?.secretCiphertext || !stored) return { secret: null, sealed: null };
   const old = row.secretCiphertext;
   if (!expiring(row, stored, at)) return { secret: stored, sealed: old };
-  for (;;) {
-    const [leased] = await deps.db
-      .update(connectorConnections)
-      .set({ refreshingUntil: sql`now() + interval '30 seconds'` })
-      .where(
-        and(
-          eq(connectorConnections.id, id),
-          eq(connectorConnections.secretCiphertext, old),
-          or(isNull(connectorConnections.refreshingUntil), lt(connectorConnections.refreshingUntil, sql`now()`)),
-        ),
-      )
-      .returning({ id: connectorConnections.id });
-    if (leased) {
+  return underLease({
+    async take() {
+      const [leased] = await deps.db
+        .update(connectorConnections)
+        .set({ refreshingUntil: sql`now() + interval '30 seconds'` })
+        .where(
+          and(
+            eq(connectorConnections.id, id),
+            eq(connectorConnections.secretCiphertext, old),
+            or(isNull(connectorConnections.refreshingUntil), lt(connectorConnections.refreshingUntil, sql`now()`)),
+          ),
+        )
+        .returning({ id: connectorConnections.id });
+      return leased !== undefined;
+    },
+    async work() {
       try {
         return (await refreshTokens(deps, row, stored, at)) ?? { secret: stored, sealed: old };
       } catch (error) {
         if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message, old);
         throw error;
-      } finally {
-        // Left alone (the process died), the lease ends by itself.
-        await deps.db
-          .update(connectorConnections)
-          .set({ refreshingUntil: null })
-          .where(eq(connectorConnections.id, id))
-          .catch(() => {});
       }
-    }
-    const latest = await read();
-    if (!latest?.secretCiphertext) return { secret: null, sealed: null };
-    if (latest.secretCiphertext !== old) {
-      return { secret: await openConnectionSecret(deps.keyWrappers, latest), sealed: latest.secretCiphertext };
-    }
-    await Bun.sleep(200);
-  }
+    },
+    give: () =>
+      deps.db.update(connectorConnections).set({ refreshingUntil: null }).where(eq(connectorConnections.id, id)),
+    async done() {
+      const latest = await read();
+      if (!latest?.secretCiphertext) return { value: { secret: null, sealed: null } };
+      if (latest.secretCiphertext === old) return null;
+      const secret = await openConnectionSecret(deps.keyWrappers, latest);
+      return { value: { secret, sealed: latest.secretCiphertext } };
+    },
+  });
 }
 
 /**
@@ -1805,8 +1810,13 @@ export const connectorGrantValidator = async (
     .select({ id: connectorConnections.id, connector: connectorConnections.connector })
     .from(connectorConnections)
     .where(and(eq(connectorConnections.id, grant.connectionId), activeService(orgId)));
+  if (!c && (await workspaceAppIds(db, orgId)).includes(grant.connectionId)) return appGrantProblem(grant.scope);
   return connectorGrantProblem(c, grant.scope);
 };
+
+/** Why a scope can't be granted on a Workspace app; null when it can. */
+export const appGrantProblem = (scope: string): string | null =>
+  scope === APP_READ_SCOPE || scope === APP_WRITE_SCOPE ? null : `Unknown scope ${scope} for this Workspace app`;
 
 /** Why a scope can't be granted on a connection (none: not an active one of the workspace); null when it can. */
 export function connectorGrantProblem(c: { id: string; connector: string } | undefined, scope: string): string | null {

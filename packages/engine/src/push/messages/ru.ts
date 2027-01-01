@@ -72,6 +72,54 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} предлагает улучшение`,
   dashboardProposalTitle: (a) => `${a} хочет опубликовать дашборд`,
   dashboardProposalBody: (d) => (d ? `«${d}» · Нажмите, чтобы решить.` : "Нажмите, чтобы решить."),
+  appRequestTitle: (app) => `${app} ждёт вашего одобрения`,
+  appRequestBody: "Нажмите, чтобы решить.",
+  appDecidedTitle: (app) => `На запрос для ${app} ответили`,
+  appDecidedBody: "Нажмите, чтобы увидеть, что одобрено.",
+  appPausedTitles: {
+    killed: (app) => `Приложение ${app} приостановлено: его код постоянно завершался`,
+    outdated: (app) => `Приложение ${app} приостановлено, пока его не соберут заново`,
+    database: (app) => `Приложение ${app} приостановлено: его данные не прошли проверку безопасности`,
+    files: (app) => `Приложение ${app} приостановлено: в хранилище не хватает его файлов`,
+    owner_left: (app) => `Приложение ${app} приостановлено: его владелец покинул пространство`,
+  },
+  appPausedTitle: (app) => `Приложение ${app} приостановлено`,
+  appStoppedTitle: (by, app, archived) =>
+    archived
+      ? `Пользователь ${by} отправил приложение ${app} в архив`
+      : `Пользователь ${by} приостановил приложение ${app}`,
+  appPausedBody: "Нажмите, чтобы посмотреть, что можно сделать.",
+  appsComputingTitle: "Приложения пространства достигли сегодняшнего лимита вычислений",
+  appsComputingBody: "Они приостановлены до завтра.",
+  appPassedTitle: (app) => `Теперь за приложение ${app} отвечаете вы`,
+  appUpdateTitle: (app, ready) =>
+    ready ? `Обновление приложения ${app} готово к запуску` : `Приложение ${app} нужно исправить, прежде чем обновлять`,
+  appNotLiveTitle: (app, version) => `Версия ${version} приложения ${app} не запустилась`,
+  appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
+  appHaltedCallsTitle: (app, webhook, n) => `Вас ждут остановленные вызовы ${webhook} приложения ${app}: ${n}`,
+  appHaltedChangesTitle: (app, account, n) => `${app}: необработанные изменения аккаунта ${account}: ${n}`,
+  appWebhookPausedTitle: (webhook, app) => `Вебхук ${webhook} приложения ${app} приостановлен`,
+  appSchedulePausedTitle: (schedule, app) => `Расписание ${schedule} приложения ${app} приостановлено`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `Listener ${listener} приложения ${app} остановлен` : `Все Listener приложения ${app} остановлены`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `Расписание ${schedule} приложения ${app}: сбой при запуске`
+      : `Расписание ${schedule} приложения ${app}: сбоев подряд: ${n}`,
+  appMessagesPausedTitle: (app) => `${app} больше не получает сообщения`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app}: пропущено сообщение` : `${app}: пропущено подряд сообщений: ${n}`,
+  appPlaceLostTitle: (app) => `У ${app} могли остаться копии из места, доступ к которому забрали`,
+  appWaitsForComputerTitle: (app, computer) => `${app} ждёт компьютер ${computer}: он не в сети`,
+  appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
+  appHandOffTitle: (app) => `${app}: в браузере нужен человек`,
+  appAccountsTitle: (app, n) => `Аккаунты приложения ${app}, которые нужно переподключить: ${n}`,
+  appCertificatesTitle: (app, n) => `В ${app} скоро истекают сертификаты: ${n}`,
+  appAccountHostTitle: (account, app) => `${app} просит использовать ваш аккаунт ${account} по новому адресу`,
+  appAccountFieldTitle: (account, app) => `${app} просит читать больше данных вашего аккаунта ${account}`,
+  appAccountNewTitle: (account, app) => `${app} просит использовать и ваш аккаунт ${account}`,
+  appViewTitle: (app) => `${app} просит читать от вашего имени`,
+  appNoticesWait: (n) => `Вас ждёт: ${n}`,
   joinRequestTitle: (name, org) => `${name} просит доступ в ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} предлагает добавить ${name} в ${org}`,
   joinRequestBody: "Нажмите, чтобы одобрить или отклонить.",

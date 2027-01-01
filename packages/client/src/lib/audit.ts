@@ -1,11 +1,11 @@
 import { CODING_MODES } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
-import type { AuditQuery, AuditRow } from "../api/types";
+import type { AuditQuery, AuditRow, WorkspaceAppMakes } from "../api/types";
 import { serviceKey, toolActivity } from "./activity";
 import { approvalTitle, isBranchPush } from "./approval-words";
 import { billingHoldOf } from "./billing";
 import { reviewFlaggedOf } from "./errors";
-import { formatInt, formatShortDate, lowerFirst } from "./format";
+import { formatInt, formatShortDate, joinNames, lowerFirst } from "./format";
 import { COMPUTERS_ROW } from "./roles";
 import { stepLabel, toolWhy, toolWords } from "./work";
 
@@ -95,7 +95,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return stepLabel(t, { ...activity, tool: row.target.id ?? "" }, locale);
   }
   if (row.action === OPERATOR_READ) {
-    const what = row.details.direct === true ? "direct" : (READ_KINDS.find((k) => k === row.target.type) ?? "other");
+    const { type } = row.target;
+    const what = row.details.direct === true ? "direct" : isReadKind(type) ? READ_KINDS[type] : "other";
     return t("audit.operatorRead.sentence", { who: operatorWho(t, row), what: t(`audit.operatorRead.what.${what}`) });
   }
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
@@ -151,6 +152,161 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     if (key === COMPUTERS_ROW) return t("audit.change.role.permission_set_computers");
     if (key) return t("audit.change.role.permission_set", { short: t(`permissions.${key}.short` as never) });
   }
+  // An app's data taken out (ADR 0404): the app's name as it was then.
+  if (row.action === "workspace_app.data_downloaded")
+    return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
+  // Its files, taken out and restored (ADR 0415 §10, §11): never a path or a folder, which are the app's own data.
+  if (row.action === "workspace_app.files_downloaded")
+    return t(`audit.change.workspaceAppFiles.${row.details.oneFolder ? "folder" : "all"}`, {
+      app: auditStr(row.details.app) ?? "",
+    });
+  if (row.action === "workspace_app.files_restored")
+    return t("audit.change.workspaceAppFiles.restored", {
+      app: auditStr(row.details.app) ?? "",
+      count: Number(row.details.count) || 1,
+    });
+  // What an app told people by itself (ADR 0409 §11): how many, never its words.
+  if (row.action === "workspace_app.notified")
+    return t("audit.change.workspaceAppNotified", { count: Number(row.details.people) || 0 });
+  // A person's word on Durable executions of an app (ADR 0405 §6, §7): how many, never what they were about.
+  const decided = APP_EXECUTION_DECISIONS.find((what) => row.action === `workspace_app.executions_${what}`);
+  if (decided)
+    return t(`audit.change.workspaceAppExecutions.${decided}`, {
+      app: auditStr(row.details.app) ?? "",
+      count: Number(row.details.count) || 1,
+    });
+  // Calls to an app's webhook and the webhook itself (ADR 0406 §10), never with an address or what a call brought.
+  const hook = WEBHOOK_CHANGES[row.action];
+  if (hook)
+    return t(`audit.change.workspaceAppWebhook.${hook}`, {
+      app: auditStr(row.details.app) ?? "",
+      webhook: auditStr(row.details.webhook) ?? "",
+      count: Number(row.details.count) || 1,
+    });
+  // One of its schedules (ADR 0406 §10).
+  const scheduled = SCHEDULE_CHANGES[row.action];
+  if (scheduled)
+    return t(`audit.change.workspaceAppSchedule.${scheduled}`, {
+      app: auditStr(row.details.app) ?? "",
+      schedule: auditStr(row.details.schedule) ?? "",
+    });
+  // What it posted in a channel (ADR 0409 §10), and the answers to that, which its code is told of.
+  const post = APP_POSTS.find((what) => row.action === `workspace_app.${what}`);
+  if (post) return t(`audit.change.workspaceAppPost.${post}`);
+  const messages = MESSAGE_CHANGES[row.action];
+  if (messages) return t(`audit.change.workspaceAppMessages.${messages}`, { app: auditStr(row.details.app) ?? "" });
+  // Work it gave an agent (ADR 0409 §12), and what the agent's manager lets it give.
+  if (row.action === "workspace_app.work_given")
+    return t("audit.change.workspaceAppAgent.gave", {
+      agent: auditStr(row.details.agent) ?? t("audit.change.area.agent"),
+    });
+  if (row.action === "workspace_app.agent_work_changed")
+    return t(`audit.change.workspaceAppAgent.${row.details.isOn === true ? "on" : "off"}`, {
+      app: auditStr(row.details.app) ?? "",
+      agent: auditStr(row.details.agent) ?? t("audit.change.area.agent"),
+      share: Number(row.details.share) || 0,
+    });
+  // A browser it opened on a computer (ADR 0411 §13), never with what it did there.
+  if (row.action === "workspace_app.visit")
+    return t("audit.change.workspaceAppReach.browserOpened", {
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+      host: sitesSaid(t, row),
+    });
+  if (row.action === "workspace_app.hand_off_taken")
+    return t("audit.change.workspaceAppReach.browserTaken", {
+      app: auditStr(row.details.app) ?? "",
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+    });
+  if (row.action === "workspace_app.browser_profiles_deleted")
+    return t("audit.change.workspaceAppReach.profilesDeleted", {
+      app: auditStr(row.details.app) ?? "",
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+    });
+  // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
+  const listening = LISTENER_CHANGES[row.action];
+  if (listening) {
+    const count = Number(row.details.count) || 1;
+    const what = listening === "started" && count > 1 ? "startedTogether" : listening;
+    return t(`audit.change.workspaceAppListener.${what}`, {
+      app: auditStr(row.details.app) ?? "",
+      listener: auditStr(row.details.listener) ?? "",
+      count,
+    });
+  }
+  // A file, a page or a task that it made: whose is said by its actor (ADR 0409 §9).
+  const made = Object.hasOwn(MADE_CHANGES, row.action) ? MADE_CHANGES[row.action as keyof typeof MADE_CHANGES] : null;
+  if (made)
+    return t("audit.change.pattern", {
+      verb: t(`audit.change.verb.${made}`),
+      area: t(`audit.change.area.${MADE_AREAS[auditStr(row.details.what) as WorkspaceAppMakes] ?? "other"}`),
+    });
+  const appReach = appReachChange(row);
+  if (appReach) {
+    const { app, tool, name, host, account, webhook, listener, place, agentName, what, kind } = row.details;
+    const is =
+      kind === "view" || kind === "emails" ? kind : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
+    return t(`audit.change.workspaceAppReach.${appReach}`, {
+      app: auditStr(app) ?? "",
+      tool: auditStr(tool) ?? "",
+      host: sitesSaid(t, row) || auditStr(host) || t("audit.change.workspaceAppReach.anySite"),
+      account: auditStr(account) ?? "",
+      webhook: auditStr(webhook) ?? "",
+      listener: auditStr(listener) ?? "",
+      // Asked for, none is chosen yet. One the reader may not know of isn't named.
+      agent: auditStr(agentName) ?? t("audit.change.area.agent"),
+      what: t(`audit.change.workspaceAppReach.places.${what === "pages" || what === "tasks" ? what : "folder"}`),
+      place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
+      // Of a person it may ask to come, none is chosen as it is asked for.
+      who: auditStr(name) ?? t(kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
+    });
+  }
+  const sharing = FILE_SHARING.find(([action]) => action === row.action);
+  if (sharing) {
+    const file = auditStr(row.details.title);
+    const app = auditStr(row.details.app) ?? "";
+    return file
+      ? t(`audit.change.workspaceAppFile.${sharing[1]}`, { app, file })
+      : t(`audit.change.workspaceAppFile.${sharing[1]}Unnamed`, { app });
+  }
+  // An account of an outside service it uses (ADR 0408 §7), never with a value.
+  const appAccount = APP_ACCOUNTS.find(([one]) => row.action === `workspace_app.account_${one}`)?.[1];
+  if (appAccount)
+    return t(`audit.change.workspaceAppAccount.${appAccount}`, {
+      app: auditStr(row.details.app) ?? "",
+      account: auditStr(row.details.account) ?? "",
+    });
+  const ownAccount = ownAccountChange(row);
+  if (ownAccount)
+    return t(`audit.change.workspaceAppOwnAccount.${ownAccount}`, {
+      app: auditStr(row.details.app) ?? "",
+      account: auditStr(row.details.account) ?? "",
+    });
+  const ownView = ownViewChange(row);
+  if (ownView) return t(`audit.change.workspaceAppOwnView.${ownView}`, { app: auditStr(row.details.app) ?? "" });
+  const signInClient = SIGN_IN_CLIENTS.find((one) => row.action === `workspace_app.sign_in_client_${one}`);
+  if (signInClient)
+    return t(`audit.change.workspaceAppSignInClient.${signInClient}`, { host: auditStr(row.details.host) ?? "" });
+  // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7, §9).
+  if (area === "workspace_app") {
+    const app = auditStr(row.details.app) ?? "";
+    const reason = APP_PAUSES.find((why) => why === row.details.reason);
+    if (rest === "paused" && reason) return t(`audit.change.workspaceAppPaused.${reason}`, { app });
+    const what = rest === "resumed" && reason ? "over" : APP_STATES[rest];
+    if (what) return t(`audit.change.workspaceAppState.${what}`, { app });
+  }
+  const appTool = appToolChange(row);
+  if (appTool) {
+    const { app, tool } = row.details;
+    return t(`audit.change.workspaceAppTool.${appTool}`, { app: auditStr(app) ?? "", tool: auditStr(tool) ?? "" });
+  }
+  const appVersion = appVersionChange(row);
+  if (appVersion) {
+    const { app, version } = row.details;
+    return t(`audit.change.workspaceAppVersion.${appVersion}`, {
+      app: auditStr(app) ?? "",
+      version: typeof version === "number" ? version : "",
+    });
+  }
   // AI apps (ADR 0119): the app's or the token's name, as it was shown when it happened.
   if (area === "apps") {
     const what = (
@@ -187,17 +343,25 @@ export function auditSentence(t: TFunction, row: AuditRow, locale: string): { na
   return { name, text: name ? lowerFirst(text, locale) : text };
 }
 
-/** What the operator can read one piece of, as the entry's target names it. */
-const READ_KINDS = [
-  "message",
-  "run_step",
-  "agent",
-  "routine",
-  "task",
-  "channel",
-  "connection",
-  "support_request",
-] as const;
+/** What the operator can read one piece of, as the entry's target names it, in words. */
+const READ_KINDS = {
+  message: "message",
+  run_step: "run_step",
+  agent: "agent",
+  routine: "routine",
+  task: "task",
+  channel: "channel",
+  connection: "connection",
+  support_request: "support_request",
+  app: "app",
+  app_tool: "app",
+  app_skill: "app",
+  app_host: "app",
+  app_version: "app_version",
+  app_execution: "app_work",
+  app_webhook_call: "app_work",
+} as const;
+const isReadKind = (kind: string): kind is keyof typeof READ_KINDS => Object.hasOwn(READ_KINDS, kind);
 
 /** Who the operator is to the workspace's people: on agentes.chat's own servers, its support. */
 const operatorWho = (t: TFunction, row: AuditRow) =>
@@ -256,6 +420,268 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
   "member.left": "left",
 };
 
+/**
+ * What was asked, approved or taken back of whom an app is open to, of the hosts it calls and of the tools it asks to
+ * offer (ADR 0401 §3). A tool approved has its own entry, `workspace_app.tool_offered`.
+ */
+function appReachChange({ action, details }: AuditRow) {
+  if (details.kind === "host" || details.kind === "web")
+    return Object.hasOwn(HOST_CHANGES, action) ? HOST_CHANGES[action as keyof typeof HOST_CHANGES] : null;
+  if (details.kind === "account")
+    return Object.hasOwn(ACCOUNT_CHANGES, action) ? ACCOUNT_CHANGES[action as keyof typeof ACCOUNT_CHANGES] : null;
+  if (details.kind === "webhook")
+    return Object.hasOwn(WEBHOOK_REACH, action) ? WEBHOOK_REACH[action as keyof typeof WEBHOOK_REACH] : null;
+  if (details.kind === "listener")
+    return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
+  if (details.kind === "agent")
+    return Object.hasOwn(AGENT_CHANGES, action) ? AGENT_CHANGES[action as keyof typeof AGENT_CHANGES] : null;
+  if (details.kind === "browser")
+    return Object.hasOwn(BROWSER_CHANGES, action) ? BROWSER_CHANGES[action as keyof typeof BROWSER_CHANGES] : null;
+  if (details.kind === "person")
+    return Object.hasOwn(PERSON_CHANGES, action) ? PERSON_CHANGES[action as keyof typeof PERSON_CHANGES] : null;
+  if (details.kind === "notify")
+    return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
+  if (details.kind === "makes")
+    return Object.hasOwn(MAKES_CHANGES, action) ? MAKES_CHANGES[action as keyof typeof MAKES_CHANGES] : null;
+  // What it may ask of people, and their addresses, read as a place it is given: see `is` where the entry is said.
+  if (details.kind === "view" || details.kind === "emails")
+    return action === "workspace_app.reach_approved"
+      ? "placeApproved"
+      : Object.hasOwn(PLACE_CHANGES, action)
+        ? PLACE_CHANGES[action as keyof typeof PLACE_CHANGES]
+        : null;
+  if (details.kind === "place") {
+    const does = !details.posts ? "place" : details.reads === false ? "post" : "both";
+    if (action === "workspace_app.reach_approved") {
+      if (details.again) return "placeAgain";
+      return details.history && does !== "post" ? (`${does}History` as const) : (`${does}Approved` as const);
+    }
+    if (does !== "place" && Object.hasOwn(POST_CHANGES, action))
+      return `${does}${POST_CHANGES[action as keyof typeof POST_CHANGES]}` as const;
+    return Object.hasOwn(PLACE_CHANGES, action) ? PLACE_CHANGES[action as keyof typeof PLACE_CHANGES] : null;
+  }
+  const tool = details.kind === "tool";
+  if (action === "workspace_app.reach_requested") return tool ? "toolRequested" : "requested";
+  if (action === "workspace_app.reach_declined") return tool ? "toolDeclined" : "declined";
+  if (action === "workspace_app.reach_approved") return details.level === "edit" ? "approvedEdit" : "approved";
+  if (action === "workspace_app.reach_taken_back") return details.keeps ? "lowered" : "takenBack";
+  return null;
+}
+
+/** The sites of a browser. Empty for an entry that has none. */
+const sitesSaid = (t: TFunction, { details }: AuditRow) =>
+  Array.isArray(details.sites)
+    ? joinNames(
+        details.sites.filter((site) => typeof site === "string"),
+        t,
+      )
+    : "";
+
+const HOST_CHANGES = {
+  "workspace_app.reach_requested": "hostRequested",
+  "workspace_app.reach_approved": "hostApproved",
+  "workspace_app.reach_declined": "hostDeclined",
+  "workspace_app.reach_taken_back": "hostTakenBack",
+} as const;
+/** An agent it gives work to (ADR 0409 §12). */
+const AGENT_CHANGES = {
+  "workspace_app.reach_requested": "agentRequested",
+  "workspace_app.reach_approved": "agentApproved",
+  "workspace_app.reach_declined": "agentDeclined",
+  "workspace_app.reach_taken_back": "agentTakenBack",
+} as const;
+/** The sites it may open in a browser on a computer (ADR 0411 §2). */
+const BROWSER_CHANGES = {
+  "workspace_app.reach_requested": "browserRequested",
+  "workspace_app.reach_approved": "browserApproved",
+  "workspace_app.reach_declined": "browserDeclined",
+  "workspace_app.reach_taken_back": "browserTakenBack",
+} as const;
+/** Whom it may ask to come to a page of its browser (ADR 0411 §10). */
+const PERSON_CHANGES = {
+  "workspace_app.reach_requested": "personRequested",
+  "workspace_app.reach_approved": "personApproved",
+  "workspace_app.reach_declined": "personDeclined",
+  "workspace_app.reach_taken_back": "personTakenBack",
+} as const;
+/** What it may make in the workspace, and what it made there (ADR 0409 §9). */
+const MAKES_CHANGES = {
+  "workspace_app.reach_requested": "makesRequested",
+  "workspace_app.reach_approved": "makesApproved",
+  "workspace_app.reach_declined": "makesDeclined",
+  "workspace_app.reach_taken_back": "makesTakenBack",
+} as const;
+const MADE_CHANGES = {
+  "workspace_app.made": "created",
+  "workspace_app.made_changed": "updated",
+  "workspace_app.made_deleted": "deleted",
+} as const;
+const MADE_AREAS = { files: "artifact", pages: "wiki", tasks: "issue" } as const;
+/** An address outside services call it at (ADR 0406 §9). */
+const WEBHOOK_REACH = {
+  "workspace_app.reach_requested": "webhookRequested",
+  "workspace_app.reach_approved": "webhookApproved",
+  "workspace_app.reach_declined": "webhookDeclined",
+  "workspace_app.reach_taken_back": "webhookTakenBack",
+} as const;
+const WEBHOOK_CHANGES: Partial<
+  Record<string, "retried" | "discarded" | "paused" | "resumed" | "address" | "secretMade" | "secretReplaced">
+> = {
+  "workspace_app.webhook_calls_retried": "retried",
+  "workspace_app.webhook_calls_discarded": "discarded",
+  "workspace_app.webhook_paused": "paused",
+  "workspace_app.webhook_resumed": "resumed",
+  "workspace_app.webhook_address_made": "address",
+  "workspace_app.webhook_secret_made": "secretMade",
+  "workspace_app.webhook_secret_replaced": "secretReplaced",
+};
+const SCHEDULE_CHANGES: Partial<Record<string, "paused" | "resumed" | "off" | "on">> = {
+  "workspace_app.schedule_paused": "paused",
+  "workspace_app.schedule_resumed": "resumed",
+  "workspace_app.schedule_switched_off": "off",
+  "workspace_app.schedule_switched_on": "on",
+};
+const LISTENER_CHANGES: Partial<Record<string, "started" | "stopped" | "restarted">> = {
+  "workspace_app.listener_started": "started",
+  "workspace_app.listener_stopped": "stopped",
+  "workspace_app.listener_restarted": "restarted",
+};
+/** Code of its own that it keeps running (ADR 0407 §2). */
+const LISTENER_REACH = {
+  "workspace_app.reach_requested": "listenerRequested",
+  "workspace_app.reach_approved": "listenerApproved",
+  "workspace_app.reach_declined": "listenerDeclined",
+  "workspace_app.reach_taken_back": "listenerTakenBack",
+} as const;
+/** Someone it isn't open to, whom it may notify (ADR 0409 §11). */
+const NOTIFY_CHANGES = {
+  "workspace_app.reach_requested": "notifyRequested",
+  "workspace_app.reach_approved": "notifyApproved",
+  "workspace_app.reach_declined": "notifyDeclined",
+  "workspace_app.reach_taken_back": "notifyTakenBack",
+} as const;
+
+const APP_POSTS = ["posted", "post_edited", "post_deleted"] as const;
+const MESSAGE_CHANGES: Partial<Record<string, "paused" | "resumed">> = {
+  "workspace_app.messages_paused": "paused",
+  "workspace_app.messages_resumed": "resumed",
+};
+const POST_CHANGES = {
+  "workspace_app.reach_requested": "Requested",
+  "workspace_app.reach_declined": "Declined",
+} as const;
+/** A place of the workspace it reads or posts in (ADR 0409 §6, §10). */
+const PLACE_CHANGES = {
+  "workspace_app.reach_requested": "placeRequested",
+  "workspace_app.reach_declined": "placeDeclined",
+  "workspace_app.reach_taken_back": "placeTakenBack",
+} as const;
+const APP_PLACES = ["channel", "folder", "wiki", "directory"] as const;
+const placeSaid = (name: string | null | undefined, is: string) => name && (is === "channel" ? `#${name}` : name);
+/** One file of the Drive that a person shared with an app, or no more. */
+const FILE_SHARING = [
+  ["artifact.shared_with_app", "shared"],
+  ["artifact.taken_from_app", "taken"],
+] as const;
+
+const APP_EXECUTION_DECISIONS = ["retried", "cancelled"] as const;
+const ACCOUNT_CHANGES = {
+  "workspace_app.reach_requested": "accountRequested",
+  "workspace_app.reach_approved": "accountApproved",
+  "workspace_app.reach_declined": "accountDeclined",
+  "workspace_app.reach_taken_back": "accountTakenBack",
+} as const;
+const APP_ACCOUNTS = [
+  ["connected", "connected"],
+  ["replaced", "replaced"],
+  ["disconnected", "disconnected"],
+  ["removed", "removed"],
+  // What its code never took of what became of one.
+  ["changes_retried", "retried"],
+  ["changes_discarded", "discarded"],
+] as const;
+/** What a person did with an account of their own that an app uses (ADR 0408 §7), or what ended their lending it. */
+function ownAccountChange({ action, details }: AuditRow) {
+  const away = details.level === "away";
+  switch (action) {
+    case "workspace_app.own_account_lent":
+      return away ? "lentAway" : "lent";
+    case "workspace_app.own_account_signed_in":
+      return "signedIn";
+    case "workspace_app.own_account_renewed":
+      return "renewed";
+    case "workspace_app.own_account_level_changed":
+      return away ? "away" : "inUse";
+    case "workspace_app.own_account_host_agreed":
+      return "hostAgreed";
+    case "workspace_app.own_account_field_agreed":
+      return "fieldAgreed";
+    case "workspace_app.own_account_taken_back":
+      return OWN_ENDED.find((why) => why === details.why) ?? "takenBack";
+    default:
+      return null;
+  }
+}
+const OWN_ENDED = ["left", "closed", "reach", "app"] as const;
+/** What a person did with an app reading in their name (ADR 0409 §7), or that something else ended it. */
+function ownViewChange({ action, details }: AuditRow) {
+  if (action === "workspace_app.own_view_taken_back")
+    return OWN_ENDED.some((why) => why === details.why) ? "ended" : "takenBack";
+  if (action === "workspace_app.own_view_lent" || action === "workspace_app.own_view_level_changed")
+    return details.level === "away" ? "away" : "inUse";
+  return null;
+}
+const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
+
+/** agentes.chat's own reasons for pausing one app, as the entry says them. */
+const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;
+const APP_STATES: Partial<
+  Record<
+    string,
+    | "created"
+    | "held"
+    | "over"
+    | "paused"
+    | "resumed"
+    | "archived"
+    | "restored"
+    | "deleted"
+    | "passed"
+    | "computingReached"
+    | "computingOver"
+  >
+> = {
+  created: "created",
+  paused: "paused",
+  resumed: "resumed",
+  held: "held",
+  released: "over",
+  archived: "archived",
+  restored: "restored",
+  deleted: "deleted",
+  passed: "passed",
+  computing_reached: "computingReached",
+  computing_over: "computingOver",
+};
+
+/** What changed of a tool an app offers to agents (ADR 0409): one a new Version changed was taken back by itself. */
+function appToolChange({ action, details }: AuditRow) {
+  if (action === "workspace_app.tool_offered") return "offered";
+  if (action === "workspace_app.tool_withdrawn") return details.reason === "version" ? "changed" : "withdrawn";
+  if (action !== "workspace_app.tool_approval_set") return null;
+  return (["ask", "app", "never"] as const).find((choice) => choice === details.approval) ?? null;
+}
+
+/** A Version of a Workspace app that went live, or an older one again (ADR 0403), and whether new ones do so by themselves. */
+function appVersionChange({ action, details: { before, version, on } }: AuditRow) {
+  if (action === "workspace_app.goes_live_alone_set") return on ? "aloneOn" : "aloneOff";
+  // It came or went as an App package (ADR 0403 §11).
+  if (action === "workspace_app.imported") return "imported";
+  if (action === "workspace_app.exported") return "exported";
+  if (action !== "workspace_app.version_live") return null;
+  return typeof before === "number" && typeof version === "number" && version < before ? "back" : "live";
+}
+
 /** Who may do what with a skill, and what became of a change to one (ADR 0348). */
 const SKILL_ACTIONS = [
   "access_changed",
@@ -268,6 +694,7 @@ const SKILL_ACTIONS = [
 
 /** The Vault's actions (ADR 0144), each with a sentence of its own. */
 const VAULT_ACTIONS = [
+  "app_removed",
   "item_created",
   "item_changed",
   "item_deleted",
@@ -388,12 +815,18 @@ export function auditWhere(t: TFunction, row: AuditRow) {
 /** The routine behind a call, by name. */
 export const auditRoutine = (row: AuditRow) => auditStr((row.details.routine as { name?: unknown } | undefined)?.name);
 
-/** Who is behind a call: "pedido por Ana", "rotina Resumo", "por conta própria". */
+/** The person who asked for what an agent or a Workspace app did, where there is one: a call says so in its `behind`. */
+export function auditAsker(row: AuditRow): AuditRow["onBehalfOf"] {
+  const behind = auditStr(row.details.behind);
+  const isAskedOf = row.actor.type === "agent" || row.actor.type === "app";
+  return behind === "person" || (!behind && row.action !== TOOL_CALL && isAskedOf) ? row.onBehalfOf : null;
+}
+
+/** Who is behind a row: "pedido por Ana", "rotina Resumo", "por conta própria". */
 export function auditBehind(t: TFunction, row: AuditRow) {
   const behind = auditStr(row.details.behind);
-  if (behind === "person" && row.onBehalfOf) {
-    return t("audit.behind.person", { name: row.onBehalfOf.name ?? t("audit.removed") });
-  }
+  const asker = auditAsker(row);
+  if (asker) return t("audit.behind.person", { name: asker.name ?? t("audit.removed") });
   if (behind === "routine") {
     const name = auditRoutine(row);
     return name ? t("audit.behind.routine", { name }) : t("audit.behind.routineAny");

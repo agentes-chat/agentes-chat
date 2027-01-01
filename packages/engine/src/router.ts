@@ -38,7 +38,7 @@ import { type DecidedBy, MENTION_NEEDED } from "./events";
 import { cutText, cutTextEnd, hasQuestionMark, wordCount } from "./format";
 import { withForwarded } from "./forwarded";
 import type { ModelGateway } from "./gateway";
-import { appAuthorOf } from "./integrations/author";
+import { appAuthorOf, appLineAuthor } from "./integrations/author";
 import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
 import { wakeForRuns } from "./machine-wake";
@@ -51,6 +51,8 @@ import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReache
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { type AgentRun, actedSql, KEPT_ON_HOLD, NO_AI, passedSql } from "./runs";
 import { billingHold, OrgDeletingError, pauseRefusal, standingRefusal } from "./standing";
+import { neutralizeUntrusted } from "./untrusted";
+import { grantedApp } from "./workspace-apps/offers";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -66,6 +68,7 @@ const {
   routingDecisions,
   organizationSettings,
   organizationMembers,
+  workspaceApps,
 } = schema;
 
 /** An agent the router may pick: already filtered by code (channel member, active, auto-reply on). */
@@ -378,7 +381,7 @@ const bareEmoji = (e: string) => e.trim().replace(/\uFE0F/g, "");
 export const socialChoice = (emoji: string) =>
   Object.keys(SOCIAL_REACTIONS).find((e) => bareEmoji(e) === bareEmoji(emoji)) ?? null;
 /** The social reactions as stored (`normalizeReaction`), with and without the variation selector. */
-const SOCIAL_REACTION_VALUES = [
+const socialReactionValues = () => [
   ...new Set(Object.keys(SOCIAL_REACTIONS).flatMap((e) => [normalizeReaction(e), bareEmoji(e)])),
 ];
 
@@ -1060,7 +1063,11 @@ export async function routeMessage(
   // connection is never named: the router's reason is read by the whole conversation.
   const [granted, connections] = await Promise.all([
     db
-      .select({ agentId: agentScopes.agentId, scope: agentScopes.scope, connectionLabel: connectorConnections.label })
+      .select({
+        agentId: agentScopes.agentId,
+        scope: agentScopes.scope,
+        connectionLabel: sql<string | null>`coalesce(${connectorConnections.label}, ${workspaceApps.name})`,
+      })
       .from(agentScopes)
       .leftJoin(
         connectorConnections,
@@ -1070,6 +1077,7 @@ export async function routeMessage(
           isNull(connectorConnections.ownerUserId),
         ),
       )
+      .leftJoin(workspaceApps, grantedApp())
       .where(
         and(
           eq(agentScopes.orgId, message.orgId),
@@ -1116,6 +1124,9 @@ export async function routeMessage(
         id: messages.id,
         body: messages.body,
         userName: users.name,
+        authorType: messages.authorType,
+        // Of an app's message alone: who it is.
+        app: sql<Record<string, unknown>>`jsonb_build_object('app', ${messages.meta} -> 'app')`,
         agentHandle: agents.handle,
         authorAgentId: messages.authorAgentId,
         // Progress and system receipts can tell us who the person was talking to. They cannot establish
@@ -1415,8 +1426,8 @@ export async function routeMessage(
   const lineOf = (m: (typeof history)[number]): RoutingLine => {
     const names = namesOf(m).map((n) => n.label);
     return {
-      author: m.agentHandle ? `@${m.agentHandle}` : (m.userName ?? "someone"),
-      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${withForwarded({ body: m.body, meta: { forwarded: replyOf(m.forwarded) } }, FORWARDED_CHARS)}`,
+      author: m.agentHandle ? `@${m.agentHandle}` : (m.userName ?? appLineAuthor({ ...m, meta: m.app }) ?? "someone"),
+      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${m.authorType === "app" ? neutralizeUntrusted(m.body) : withForwarded({ body: m.body, meta: { forwarded: replyOf(m.forwarded) } }, FORWARDED_CHARS)}`,
       ...(names.length > 0 ? { names } : {}),
     };
   };
@@ -1523,7 +1534,7 @@ export async function routeMessage(
           eq(messageReactions.orgId, message.orgId),
           sql`${messageReactions.agentId} is not null`,
           gt(messageReactions.createdAt, since),
-          inArray(messageReactions.reaction, SOCIAL_REACTION_VALUES),
+          inArray(messageReactions.reaction, socialReactionValues()),
           eq(messages.channelId, message.channelId),
           eq(messages.authorUserId, message.authorUserId ?? ""),
           gt(messages.createdAt, since),

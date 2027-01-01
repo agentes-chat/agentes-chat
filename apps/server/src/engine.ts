@@ -23,6 +23,9 @@ import {
   type ActionServices,
   AntigravityBrain,
   APP_FAULT_HINT,
+  type AppDatabases,
+  type AppSpeech,
+  type AppWatchers,
   type ArtifactDeps,
   agentInCall,
   agentScopeFromDb,
@@ -42,6 +45,7 @@ import {
   callStep,
   captchaJobHandlers,
   captchaReporter,
+  checkAppFiles,
   checkGroupBudget,
   codeSessionTurnPermissions,
   composioConnectorsOf,
@@ -51,11 +55,27 @@ import {
   createAgentGifPoster,
   createAgentMailToolSource,
   createAgentStyleToolSource,
+  createAppAccountChanges,
+  createAppAccounts,
+  createAppAgentToolSource,
+  createAppAssignments,
+  createAppExecutions,
+  createAppHandOffs,
+  createAppListenerDoor,
+  createAppListeners,
+  createAppMessages,
+  createAppOutbound,
   createApprovalRequestToolSource,
+  createAppSchedules,
+  createAppToolSource,
+  createAppUsage,
+  createAppVisits,
+  createAppWebhooks,
   createArtifactToolSource,
   createAskAgentToolSource,
   createAskLocationToolSource,
   createAskUserToolSource,
+  createAssignmentToolSource,
   createBlobStoreResolver,
   createBlockToolSource,
   createBrowserHandoffToolSource,
@@ -107,6 +127,7 @@ import {
   createModelGateway,
   createNativeConnectorToolSource,
   createNotebookToolSource,
+  createPageToolSource,
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
@@ -122,6 +143,7 @@ import {
   createSessionScreening,
   createSetStatusToolSource,
   createSetupToolSource,
+  createSignInWire,
   createSkillToolSource,
   createSpeechSettings,
   createStreamBroker,
@@ -185,6 +207,7 @@ import {
   ROUTER_QUIET_MS,
   type RunExecutorDeps,
   reauthorizeStream,
+  rebuildApp,
   recheckStream,
   releaseRunPhones,
   reportLodiLaneErrors,
@@ -195,7 +218,9 @@ import {
   type ServerModel,
   type SiteIcons,
   type SkillDeps,
+  type StandingSandbox,
   type StorageDeps,
+  setAppsOn,
   setLiveExporter,
   settleConnectCards,
   setWorkOrgCap,
@@ -233,6 +258,15 @@ export interface EngineOptions {
   config: Config;
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
+  /**
+   * Where Workspace apps are built and run (ADR 0402), under their workspace's standing (`standingSandbox`): nothing here
+   * gets another one. Null or absent: apps are off.
+   */
+  appSandbox?: StandingSandbox | null;
+  /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
+  appDatabases?: AppDatabases | null;
+  /** What keeps the pages of apps fresh: an agent that looks at one opens it as anybody does (ADR 0412 §11). */
+  appWatchers?: AppWatchers | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -589,6 +623,121 @@ export function buildEngine(o: EngineOptions) {
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  setAppsOn(() => Boolean(o.appSandbox) && o.appDatabases?.status().state !== "off");
+  // Their way out to the services a person approved (ADR 0408 §4).
+  // The accounts a person connects for them, whose secrets go out there and nowhere else.
+  const appSignInWire = o.appSandbox ? createSignInWire() : null;
+  const appAccounts = appSignInWire
+    ? createAppAccounts({ db, keyWrappers, rateLimiter: adapters.rateLimiter, wire: appSignInWire, log: o.log })
+    : null;
+  const appOutbound = o.appSandbox
+    ? createAppOutbound({
+        db,
+        rateLimiter: adapters.rateLimiter,
+        accounts: appAccounts,
+        meter: o.appSandbox.meter,
+        log: o.log,
+      })
+    : null;
+  // What they use of it, and a workspace's computing a day (ADR 0413).
+  const appUsage = o.appSandbox ? createAppUsage({ db, pubsub: adapters.pubsub, appSandbox: o.appSandbox }) : null;
+  // Fair use of voice is for what we pay for: a self-hosted server has no limit.
+  const voiceLimits = isAgentesCloud(config.PUBLIC_URL)
+    ? {
+        personMinutesPerDay: config.VOICE_LIMIT_PERSON_MINUTES_PER_DAY,
+        orgMinutesPerMember: config.VOICE_LIMIT_ORG_MINUTES_PER_MEMBER,
+        orgMinMinutesPerDay: config.VOICE_LIMIT_ORG_MIN_MINUTES_PER_DAY,
+      }
+    : null;
+  // What is said in their recordings (ADR 0415 §4), by the engines made below.
+  const appSpeech: AppSpeech = { engines: () => speech.chain(), limits: voiceLimits };
+  // What of the workspace they read (ADR 0409 §6).
+  const appPlaces = o.appSandbox
+    ? {
+        db,
+        search: context.search,
+        gateway,
+        blobs: artifacts.blobs,
+        pubsub: adapters.pubsub,
+        rateLimiter: adapters.rateLimiter,
+      }
+    : null;
+  const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
+  // What their code starts, stops and sends messages to Listeners by, wherever it runs (ADR 0407).
+  const appListenerDoor = createAppListenerDoor({ db, pubsub: adapters.pubsub, log: o.log });
+  const wakeWorkers = () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {});
+  // The browsers their code drives on connected computers (ADR 0411).
+  const appVisits = o.appSandbox
+    ? createAppVisits({
+        ...{ db, blobs: artifacts.blobs, appDatabases: o.appDatabases },
+        ...{ machines: machineHub, accounts: appAccounts, log: o.log, pubsub: adapters.pubsub },
+        wake: wakeWorkers,
+      })
+    : null;
+  // Work of theirs that lasts days (ADR 0405).
+  const appExecutions = o.appSandbox
+    ? createAppExecutions({
+        db,
+        blobs: artifacts.blobs,
+        appSandbox: o.appSandbox,
+        appDatabases: o.appDatabases,
+        outbound: appOutbound,
+        accounts: appAccounts,
+        places: appPlaces,
+        speech: appSpeech,
+        webhooks: appHooks,
+        listeners: appListenerDoor,
+        visits: appVisits,
+        wake: wakeWorkers,
+        log: o.log,
+      })
+    : null;
+  // The pages of those browsers that wait for a person (ADR 0411 §10).
+  const appHandOffs = appExecutions
+    ? createAppHandOffs({ ...appExecutions.deps, pubsub: adapters.pubsub, machines: machineHub })
+    : null;
+  // The work they give agents (ADR 0409 §12).
+  const appAssignments = appExecutions
+    ? createAppAssignments({ ...appExecutions.deps, pubsub: adapters.pubsub })
+    : null;
+  // What outside services call them at (ADR 0406).
+  const appWebhooks =
+    o.appSandbox && appExecutions && appAccounts
+      ? createAppWebhooks({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, keyWrappers },
+          places: appPlaces,
+          speech: appSpeech,
+          webhooks: appHooks,
+          rateLimiter: adapters.rateLimiter,
+          wake: appExecutions.deps.wake,
+          log: o.log,
+        })
+      : null;
+  // When their own code runs by the clock (ADR 0406 §2).
+  const appSchedules =
+    o.appSandbox && appExecutions
+      ? createAppSchedules({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
+          ...{ places: appPlaces, speech: appSpeech, wake: appExecutions.deps.wake, log: o.log },
+        })
+      : null;
+  // What they are told was answered to their posts (ADR 0406 §6).
+  const appMessages = appSchedules
+    ? createAppMessages({ ...appSchedules.deps, rateLimiter: adapters.rateLimiter })
+    : null;
+  // What becomes of their accounts, for their own code (ADR 0408 §7).
+  const appAccountChanges = appExecutions ? createAppAccountChanges(appExecutions.deps) : null;
+  // What the server keeps running of them (ADR 0407).
+  const appListeners =
+    o.appSandbox && appExecutions
+      ? createAppListeners({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
+          ...{ places: appPlaces, speech: appSpeech, listeners: appListenerDoor, log: o.log },
+        })
+      : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {
@@ -771,6 +920,44 @@ export function buildEngine(o: EngineOptions) {
         askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       createWikiToolSource({ pubsub: adapters.pubsub, search: context }),
+      // Workspace apps, written and built here (ADR 0412): only where the server has an App sandbox.
+      ...(o.appSandbox
+        ? [
+            createAppToolSource({
+              blobs: artifacts.blobs,
+              appSandbox: o.appSandbox,
+              appDatabases: o.appDatabases,
+              rateLimiter: adapters.rateLimiter,
+              pubsub: adapters.pubsub,
+              log: o.log,
+              publicUrl: config.PUBLIC_URL,
+              // What a Version's code asks for as it is tried.
+              executions: appExecutions?.deps,
+              outbound: appOutbound,
+              accounts: appAccounts,
+              places: appPlaces,
+              speech: appSpeech,
+              webhooks: appHooks,
+              watchers: o.appWatchers ?? undefined,
+              computers: { hub: machineHub },
+              looker: browserTools.pages,
+            }),
+            // And the tools of the ones an agent was given (ADR 0409).
+            createAppAgentToolSource({
+              blobs: artifacts.blobs,
+              appSandbox: o.appSandbox,
+              appDatabases: o.appDatabases,
+              executions: appExecutions?.deps,
+              outbound: appOutbound,
+              accounts: appAccounts,
+              places: appPlaces,
+              speech: appSpeech,
+              webhooks: appHooks,
+            }),
+            // And how it hands in what an app asked of it.
+            createAssignmentToolSource({ blobs: artifacts.blobs }),
+          ]
+        : []),
       createContextToolSource(context),
       createNotebookToolSource(),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost", {
@@ -832,7 +1019,8 @@ export function buildEngine(o: EngineOptions) {
         publicUrl: config.PUBLIC_URL,
         rateLimiter: adapters.rateLimiter,
       }),
-      browserTools,
+      // Its own browser, but for work that a Workspace app gave it with a page of its (ADR 0411 §10).
+      createPageToolSource({ browser: browserTools, pages: appVisits?.agents ?? null, judge: context.judge }),
       createPersonalBrowserToolSource({
         pubsub: adapters.pubsub,
         secret: config.AGENTES_SECRET,
@@ -1150,14 +1338,7 @@ export function buildEngine(o: EngineOptions) {
     engines: speech.chain,
     judge: context.judge,
     retentionDays: config.VOICE_RETENTION_DAYS,
-    // Fair use is for what we pay for: a self-hosted server has no limit.
-    limits: isAgentesCloud(config.PUBLIC_URL)
-      ? {
-          personMinutesPerDay: config.VOICE_LIMIT_PERSON_MINUTES_PER_DAY,
-          orgMinutesPerMember: config.VOICE_LIMIT_ORG_MINUTES_PER_MEMBER,
-          orgMinMinutesPerDay: config.VOICE_LIMIT_ORG_MIN_MINUTES_PER_DAY,
-        }
-      : null,
+    limits: voiceLimits,
   };
   /** A model on the endpoint `VOICE_REPLY_*` names, at its own prices. */
   const callModel = (model: string | undefined, prices: Config["VOICE_REPLY_PRICES"]): ServerModel | undefined => {
@@ -1318,7 +1499,50 @@ export function buildEngine(o: EngineOptions) {
         : {}),
     },
   };
-  const handlers = createJobHandlers(jobDeps);
+  const { appSandbox } = o;
+  const appFiles: JobDeps["appFiles"] =
+    appSandbox &&
+    appExecutions &&
+    ((app) =>
+      checkAppFiles(
+        {
+          db,
+          blobs: artifacts.blobs,
+          appSandbox,
+          rateLimiter: adapters.rateLimiter,
+          haltOn: appExecutions.haltOn,
+          log: o.log,
+        },
+        app,
+      ));
+  const appRebuilds: JobDeps["appRebuilds"] =
+    appSandbox &&
+    ((app) =>
+      rebuildApp(
+        {
+          db,
+          blobs: artifacts.blobs,
+          appSandbox,
+          rateLimiter: adapters.rateLimiter,
+          pubsub: adapters.pubsub,
+          log: o.log,
+        },
+        app,
+      ));
+  const handlers = createJobHandlers({
+    ...jobDeps,
+    appSandbox,
+    appExecutions,
+    appAssignments,
+    appHandOffs,
+    appWebhooks,
+    appSchedules,
+    appVisits,
+    appMessages,
+    appAccountChanges,
+    appFiles,
+    appRebuilds,
+  });
   Object.assign(
     handlers,
     captchaJobHandlers({
@@ -1326,6 +1550,7 @@ export function buildEngine(o: EngineOptions) {
       reports: captchaReports,
       pubsub: adapters.pubsub,
       hub: machineHub,
+      pageOf: async (runId) => (await appVisits?.agents.captchaOf(runId)) ?? null,
       judge: context.judge,
       solvers:
         adapters.captchaRegistry?.solvers ?? (adapters.captcha ? { [adapters.captcha.id]: adapters.captcha } : {}),
@@ -1386,6 +1611,25 @@ export function buildEngine(o: EngineOptions) {
     tools,
     context,
     handlers,
+    /** Workspace apps' Durable executions; null where apps are off. */
+    appExecutions,
+    appAssignments,
+    appHandOffs,
+    /** What outside services call them at; null where apps are off. */
+    appWebhooks,
+    appSchedules,
+    appMessages,
+    appAccountChanges,
+    /** What the server keeps running of them; null where apps are off. */
+    appListeners,
+    /** The browsers their Visits have open; null where apps are off. */
+    appVisits,
+    appOutbound,
+    /** What is counted of them; null where apps are off. */
+    appUsage,
+    appAccounts,
+    /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */
+    appSignInWire,
     /** The same router as `message.posted`'s, for "Responder agora" (null: routing is off). */
     router: messageRouter(jobDeps),
     connectorDeps,

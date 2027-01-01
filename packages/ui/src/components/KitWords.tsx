@@ -17,6 +17,27 @@ export interface KitWordsValue {
   resizeHint?: string;
   /** A search in a list with no result, `query` as typed (English when an app gives none). */
   noMatch?: (query: string) => string;
+  /** A table's own words (`Table`): English when an app gives none. */
+  table?: TableWords;
+}
+
+/** What a `Table` says by itself: everything else on it is its columns' and its rows'. */
+export interface TableWords {
+  /** On a narrow screen, in place of the headings: the column the rows are sorted by, and in which order. */
+  sortBy: string;
+  order: string;
+  ascending: string;
+  descending: string;
+  /** At a card's foot: how many of the row's columns it leaves for the row's own page ("3 more inside"). */
+  inside: (count: number) => string;
+  /** Under the rows: draws the next ones. */
+  more: string;
+  /** A row's box, by the row's name ("Select Ana Souza"), and the one over them all. */
+  pick: (name: string) => string;
+  pickAll: string;
+  /** The selection bar's count ("3 selected") and the button that ends the selection. */
+  picked: (count: number) => string;
+  clear: string;
 }
 
 /** The resize handle's hint where an app's words leave it out. */
@@ -24,6 +45,20 @@ export const ENGLISH_RESIZE_HINT = "Drag to resize · double-click to reset";
 
 /** The no-result line where an app's words leave it out. */
 export const ENGLISH_NO_MATCH = (query: string) => `Nothing found for “${query}”.`;
+
+/** A table's words where an app's leave them out. */
+export const ENGLISH_TABLE_WORDS: TableWords = {
+  sortBy: "Sort by",
+  order: "Order",
+  ascending: "Ascending",
+  descending: "Descending",
+  inside: (count) => `${count} more inside`,
+  more: "Show more",
+  pick: (name) => `Select ${name}`,
+  pickAll: "Select all",
+  picked: (count) => `${count} selected`,
+  clear: "Clear selection",
+};
 
 const ENGLISH: KitWordsValue = {
   close: "Close",
@@ -34,6 +69,7 @@ const ENGLISH: KitWordsValue = {
   about: (label) => `About ${label}`,
   resizeHint: ENGLISH_RESIZE_HINT,
   noMatch: ENGLISH_NO_MATCH,
+  table: ENGLISH_TABLE_WORDS,
 };
 
 const KitWordsContext = createContext<KitWordsValue>(ENGLISH);

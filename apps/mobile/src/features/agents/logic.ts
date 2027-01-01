@@ -31,6 +31,7 @@ import { type ChangeState, changeState, proposalWhy, removalOf, reviewWords } fr
 import { isAuto, makerName } from "@agenteschat/client/lib/providers";
 import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import type { WorkItem } from "@agenteschat/client/lib/working";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { planLine } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 import { latestFirst } from "../chats/logic";
@@ -405,6 +406,8 @@ export interface UseLine {
   label: { text: string } | { area: string };
   /** The app's connection, for its mark (`ConnectorIcon`); null for built-in areas. */
   connectionId: string | null;
+  /** One of the workspace's own apps, whose mark is its `AppMark`. */
+  made?: boolean;
   level: "read" | "write" | "some";
   /** The levels it offers, for the picker that changes it in its row (an area may have no reading of its own). */
   levels: readonly Level[];
@@ -442,6 +445,7 @@ export function usesOf(
       key: r.id,
       label: r.kind === "connector" || !r.area ? { text: r.label } : { area: r.area },
       connectionId: r.connectionId,
+      ...(r.connector === WORKSPACE_APP ? { made: true } : {}),
       level: level === "custom" ? "some" : level,
       levels: r.levels,
       personal: r.connectionId !== null && personal.has(r.connectionId),
@@ -458,6 +462,7 @@ export interface FreeApp {
   name: string;
   /** The app's connection, for its mark. */
   connectionId: string | null;
+  made?: boolean;
   /** Where it starts: its first level past "No access", reading where it has one (as the web's overview). */
   first: Level;
 }
@@ -473,6 +478,7 @@ export function freeAppsOf(access: AgentAccess | null | undefined, asked: Asked 
       key: r.id,
       name: r.label,
       connectionId: r.connectionId,
+      ...(r.connector === WORKSPACE_APP ? { made: true } : {}),
       first: r.levels.includes("read") ? "read" : "write",
     }));
 }

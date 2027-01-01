@@ -7,6 +7,7 @@ import {
   useCustomServers,
   useDatabases,
   useGitHubApp,
+  useMadeHere,
   useMailAccounts,
   useMailAction,
   useServerDatabases,
@@ -96,6 +97,9 @@ import { type OwnerTab, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
 import { SettingsHeadActions } from "@/components/SettingsHead";
+import { AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
+import { AppsUsage } from "@/components/workspace-app/AppsUsage";
+import { SignInClients } from "@/components/workspace-app/SignInClients";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -137,7 +141,8 @@ interface Linked {
  * `useAppStore`), then what is connected, one line per connection whatever its kind (a service, an MCP server, a
  * mailbox, a database, this server's GitHub app). Only what needs a person shows a state, with the button that settles
  * it. A service's line opens its dialog over the list (`?service=on:…`: who uses it, what they can do, its routine,
- * its ⋯); a mailbox's or a database's opens its page.
+ * its ⋯); a mailbox's or a database's opens its page. Then the workspace's own apps, each opening its manage page (ADR
+ * 0401 §5).
  *
  * Back from OAuth (`?connected=github` or `custom:{id}`, `?outcome`): `useConnectorReturn`, as the store does. Back
  * from Gmail/Outlook: `?mail=connected&account={id}` opens "O que faz" for that mailbox (older returns without
@@ -661,6 +666,7 @@ export function ConnectorsSection({
     }
   }
   const failed = [connections, servers, mailAccounts, databases, catalog].find((q) => q.isError && !q.data);
+  const made = useMadeHere(org.id);
   // Until it exists and is installed here, this server's app is a step to take, never a connection.
   const serverAppRow = serverApp && !personal ? fromServerApp(serverApp) : null;
   const setUp = serverAppRow && serverAppToSetUp(githubApp) ? serverAppRow : null;
@@ -896,6 +902,9 @@ export function ConnectorsSection({
               <ul className="store-list">{listed.map((l) => linkedRow(l))}</ul>
             </section>
           )}
+          {!loading && !personal && !forAgent && made.length > 0 && <AppsMadeHere apps={made} />}
+          {!loading && !personal && !forAgent && made.length > 0 && can(org, "manage_apps") && <AppsUsage />}
+          {!loading && !personal && !forAgent && can(org, "manage_apps") && <SignInClients />}
           {!loading && admin && !personal ? (
             <PluginsSection agentId={forAgent?.id} empty={filteredEmpty} />
           ) : (

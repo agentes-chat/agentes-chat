@@ -15,7 +15,7 @@ import { requireAccessTo } from "./channels";
 import { confidentialFiles, isConfidential, threadIsConfidential } from "./confidential";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { cutText } from "./format";
-import { type Forwarded, forwardedOf } from "./forwarded";
+import { asQuote, type Forwarded, forwardedOf } from "./forwarded";
 import { appAuthorOf } from "./integrations/author";
 import { type MessageMedia, mediaOf } from "./media";
 import { relayedPersonMessage } from "./message-origin";
@@ -40,13 +40,6 @@ export interface ForwardedParts {
 
 /** `meta` keys of a message the server wrote: no one's words to pass on. */
 const SERVER_WRITTEN = ["notice", "bodyCode", "callMissed"] as const;
-
-/** Someone else's words quoted under the words of who first passed them on. */
-const asQuote = (f: Forwarded) =>
-  `${f.authorName ? `**${f.authorName}:** ` : ""}${f.body}`
-    .split("\n")
-    .map((line) => (line ? `> ${line}` : ">"))
-    .join("\n");
 
 /**
  * The message `messageId` as `userId` passes it on to `channelId` (ADR 0337): only one they can read now, never a

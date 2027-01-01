@@ -604,6 +604,7 @@ import {
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
+import { FOR_APPS_ALONE } from "./skill-tools";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
@@ -647,6 +648,7 @@ import {
   LIVE_FILE_TOOLS,
   LIVE_FILES_GROUP,
   listsEveryTool,
+  loadedApps,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
   OWN_MAIL_GROUP,
@@ -735,6 +737,12 @@ import {
   workQueueWaitId,
   workTopic,
 } from "./works";
+import { assignedWork, assignmentMarkOf } from "./workspace-apps/assignments/behind";
+import { ANSWER_OWED, assignedAsk } from "./workspace-apps/assignments/prompt";
+import { APP_WORK_OVER } from "./workspace-apps/assignments/state";
+import type { AppCardState } from "./workspace-apps/card";
+import { guideForAgent } from "./workspace-apps/guide";
+import { appSkillLines } from "./workspace-apps/told";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -989,6 +997,8 @@ export interface Transcript {
   routineRuns?: StartedRoutineRun[];
   /** Widgets it made, not yet on a posted message (`meta.widgets`, drawn for whoever sees their boards). */
   widgets?: MadeWidget[];
+  /** Workspace apps it worked on, not yet on a posted message (`meta.workspaceApps`, their cards). */
+  workspaceApps?: AppCardState[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A Contact us button it offered (`offer_contact_us`), not yet on a posted message (`meta.contactOffer`). */
@@ -1025,6 +1035,8 @@ export interface Transcript {
   continuation?: ContinuationState;
   /** A routine run's record of the turns before a continue: its ledger and report keep what they found. */
   routineRecord?: string;
+  /** It ended an app's work with no answer handed in, and was told so once. */
+  answerNudged?: boolean;
   /**
    * Its firing's work done, it was asked whether to write the routine's script (`scriptAsk`, ADR 0317): its firing
    * ends with `routineRecord`, whatever this last turn says or however it ends.
@@ -2595,7 +2607,7 @@ async function executeRunInner(
     routineHears = why === "not_signed_in" || routineBriefOf(claimedTrigger?.meta)?.trigger === "manual",
   ) => {
     // Said where the routine reports: a signed-out account nobody else would hear of, or a person waiting on the run.
-    if (!run.background || routineHears) {
+    if (!assignmentMarkOf(claimedTrigger?.meta) && (!run.background || routineHears)) {
       const cardDeps = { db, pubsub: deps.pubsub, gateway: deps.gateway, machines: deps.machines };
       await postNoAiCard({ ...cardDeps, judge: deps.context?.judge }, run, why, own, model, said, notYours)
         .catch((error) => addRunStep(db, run, "error", { reason: "no_ai_card", message: String(error) }))
@@ -3110,7 +3122,11 @@ async function executeRunInner(
     later(() => addRunStep(db, run, "context", step));
     return listed;
   };
-  const trigger = triggerRows[0];
+  // Work a Workspace app gave its agent (ADR 0409 §12): its message holds no words, so the brief stands in for them.
+  const assigned = run.background ? assignmentMarkOf(claimedTrigger?.meta) : null;
+  const appWork = assigned && (await assignedAsk(db, assigned));
+  if (assigned && !appWork) return fail(APP_WORK_OVER);
+  const trigger = triggerRows[0] && { ...triggerRows[0], body: appWork?.text ?? triggerRows[0].body };
   // A welcome to a newcomer (`member_joined`): a light turn, words or a pass, no tools.
   const welcoming =
     (trigger?.meta as { notice?: { kind?: unknown } } | null | undefined)?.notice?.kind === "member_joined";
@@ -3884,9 +3900,11 @@ async function executeRunInner(
     // Someone outside reads what a run an app's message started replies (ADR 0252): nothing of memory or the wiki
     // comes in by itself, found by their words; each read of them asks a person. A person's message roots in them.
     const behindRun = trigger?.authorType === "person" ? null : await authority();
-    const appRun = fromApp(behindRun);
+    const appRun = fromApp(behindRun) || assigned !== null;
     // A stranger's email: nothing but the short list `buildRunContext` makes for it reaches the prompt.
     const stranger = strangerMail(behindRun);
+    // So does the one an app's work gets.
+    const ownList = stranger || assigned !== null;
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page" && !t.connectionId) && !viaRoutine && !appRun;
     // Read beside the context, not before it: a thin trigger's earlier messages are a round trip of their own.
@@ -3923,7 +3941,16 @@ async function executeRunInner(
           }).catch(() => [])
         : ([] as { label: string; reason: string }[]),
       // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
-      tools.some((t) => t.name === "load_skill") ? enabledSkills(db, run.orgId, agent.id, run.id) : [],
+      // The Building guide is among them for an agent that may build apps, and alone for one that has `load_skill`
+      // only for that or for an app's own skills (ADR 0409 §4, §5).
+      Promise.all(
+        tools
+          .filter((t) => t.name === "load_skill")
+          .flatMap((t) => [
+            t.scope === FOR_APPS_ALONE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
+            guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
+          ]),
+      ).then((lists) => lists.flat()),
       // Limited to some GitHub repositories: which ones, and where to start.
       granted.some((t) => t.scope.startsWith("github:"))
         ? agentRepositoryList(db, run.orgId, agent.id)
@@ -3994,7 +4021,11 @@ async function executeRunInner(
             const capabilities = [can, browsers, personalBrowserHint, repositories, serverNotes]
               .filter(Boolean)
               .join("\n\n");
-            return { capabilities, skills, work, choices, sayNow, voice };
+            // The apps' skills follow the loaded tools too.
+            const appSkills = tools.some((t) => t.name === "load_skill")
+              ? loadedApps(tools).flatMap(appSkillLines)
+              : [];
+            return { capabilities, skills, appSkills, work, choices, sayNow, voice };
           },
         ),
         seat,
@@ -4012,6 +4043,7 @@ async function executeRunInner(
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
         stranger,
+        ...(assigned ? { assigned } : {}),
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
@@ -4077,7 +4109,7 @@ async function executeRunInner(
             })
             .catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
-      stranger
+      ownList
         ? { text: "", itemIds: [] as string[] }
         : rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
@@ -4223,7 +4255,7 @@ async function executeRunInner(
     if (places) system.push({ turn: true, found: true, text: places });
     // Per turn: who writes in a channel changes from one message to the next, and its cached prompt doesn't.
     if (await theirBrowserElsewhere) system.push({ turn: true, found: true, text: PERSONAL_BROWSER_ELSEWHERE });
-    if (stranger) system = [...context.system];
+    if (ownList) system = [...context.system];
     const stats = {
       ...context.stats,
       model: agent.model,
@@ -5494,7 +5526,7 @@ async function executeRunInner(
     toolGroups: Transcript["toolGroups"];
     loadedGroups: ToolContext["loadedGroups"];
   } | null = null;
-  let triggerText = trigger?.body ?? topTrigger?.body ?? "";
+  let triggerText = appWork?.text ?? trigger?.body ?? topTrigger?.body ?? "";
   if (plan.kind !== "model" && !triggerText) {
     triggerText = (await getMessage(db, run.orgId, run.triggerMessageId))?.body ?? "";
   }
@@ -8853,6 +8885,8 @@ async function executeRunInner(
         if (error instanceof PersonLimitError) return failPersonLimit(error.personId);
         // The agent's monthly budget: the run waits for the next month or a raise.
         if (error instanceof BudgetExceededError) {
+          // An app doesn't wait for the next month: it hears that its share, or the agent's budget, is used up.
+          if (assigned && !error.byReservations) return fail("budget_exceeded");
           return waitForUsage({ code: "budget", message: error.message, soon: error.byReservations });
         }
         // Held or suspended meanwhile: that is why, whatever the brain made of the refusal.
@@ -9308,6 +9342,8 @@ async function executeRunInner(
           if (transcript.passed && toolUses.every((u) => u.name === PASS_TOOL)) {
             if (await endQuietly("pass", transcript.passed.reason)) return;
           }
+          // Its answer is in, or can't be any more: nothing it says from here reaches anyone.
+          if (assigned && (await assignedWork(db, run.orgId, assigned)).level === null) return finishBackground("");
           continue;
         }
 
@@ -9412,6 +9448,16 @@ async function executeRunInner(
       const wantsQuiet = endsWithSentinel(turnText);
       if (run.background) {
         const record = wantsQuiet ? "" : said;
+        if (assigned) {
+          const isOver = (await assignedWork(db, run.orgId, assigned)).level === null;
+          const ends = isOver || transcript.answerNudged || run.turns + 1 >= maxTurns || (appWork?.takesText && record);
+          if (ends) return finishBackground(isOver ? "" : record);
+          transcript.answerNudged = true;
+          appendUserText(transcript, ANSWER_OWED);
+          if (plan.kind !== "model") nextPrompt = ANSWER_OWED;
+          await saveTranscript(db, transcript);
+          continue;
+        }
         // Its answer about the routine's script (ADR 0317): the firing ends with the record it had, nothing judged.
         if (transcript.scriptAsked) return finishBackground(transcript.routineRecord ?? "");
         // Found stuck twice, it ended as told: the routine run failed all the same (a hand-off already made stays
@@ -11367,7 +11413,8 @@ const UNFINISHED = "unfinished";
  * message being posted (the "memory updated", file preview, mission link, code session,
  * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
  * the reply), the views it sent a link to on the outside chat (their buttons in the app), the routine runs it started
- * (their cards), the widgets it made (drawn on the reply) and that a file it opened reached it as text only.
+ * (their cards), the widgets it made (drawn on the reply), the Workspace apps it worked on (their cards) and that a file
+ * it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -11381,6 +11428,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const tasks = t.tasks ?? [];
   const routineRuns = t.routineRuns ?? [];
   const widgets = t.widgets ?? [];
+  const workspaceApps = t.workspaceApps ?? [];
   const offer = t.feedbackOffer;
   const contact = t.contactOffer;
   const textOnly = t.filesTextOnly === true;
@@ -11402,6 +11450,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     tasks.length === 0 &&
     routineRuns.length === 0 &&
     widgets.length === 0 &&
+    workspaceApps.length === 0 &&
     views.length === 0
   )
     return undefined;
@@ -11416,6 +11465,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.tasks = [];
   t.routineRuns = [];
   t.widgets = [];
+  t.workspaceApps = [];
   t.feedbackOffer = undefined;
   t.contactOffer = undefined;
   t.filesTextOnly = undefined;
@@ -11437,6 +11487,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (tasks.length > 0) meta.tasks = tasks;
   if (routineRuns.length > 0) meta.routineRuns = routineRuns;
   if (widgets.length > 0) meta.widgets = widgets;
+  if (workspaceApps.length > 0) meta.workspaceApps = workspaceApps;
   // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
   if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
   if (contact) meta.contactOffer = contact;

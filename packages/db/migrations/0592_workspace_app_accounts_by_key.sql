@@ -1,0 +1,2 @@
+ALTER TABLE "workspace_app_account_sign_ins" ADD COLUMN "renew_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "workspace_app_sign_in_states" ADD COLUMN "key" text DEFAULT '' NOT NULL;

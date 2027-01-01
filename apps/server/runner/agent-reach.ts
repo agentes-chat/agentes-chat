@@ -4,7 +4,7 @@ import { chown, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { CLI_HOME_ONLY, CLI_NAMES, type RunnerInfo } from "@agenteschat/adapters/machine-protocol";
-import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentUsers, SETPRIV, systemLauncher } from "./agent-users";
+import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentsOnly, SETPRIV, systemLauncher } from "./agent-users";
 import { CLI_COMMAND } from "./cli-copies";
 import {
   answerOf,
@@ -94,7 +94,7 @@ export async function agentsVersion(
  * them can't (or it said nothing for sure).
  */
 export async function agentsCopy(command: string, home: string, run?: RunAs): Promise<string | null> {
-  const r = await agentsVersion(command, readAgentUsers(home), run, withoutPicks);
+  const r = await agentsVersion(command, readAgentsOnly(home), run, withoutPicks);
   return r.status === 0 && !r.error ? versionLine(r) : null;
 }
 
@@ -133,7 +133,7 @@ export async function agentsReach(
   run?: RunAs,
   prev: Executors = {},
 ): Promise<ExecutorsLook> {
-  const users = readAgentUsers(home);
+  const users = readAgentsOnly(home);
   const out: Executors = { ...found };
   const broken = { ...found.broken };
   const gone: NonNullable<ExecutorsLook["gone"]> = {};

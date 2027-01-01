@@ -1,8 +1,10 @@
+import type { AppNotification } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { emailQuestion } from "../../test/fakes/email-question";
 import { notification } from "../../test/fakes/notifications";
+import { fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 
 const meta = {
@@ -15,6 +17,7 @@ const meta = {
         "pages/InboxSummary.tsx",
         "pages/ApprovalsPage.tsx",
         "pages/InboxImprovements.tsx",
+        "components/workspace-app/AppNotices.tsx",
       ],
     },
   },
@@ -240,6 +243,176 @@ export const CardsWaiting: StoryObj = {
 };
 
 export const Waiting: StoryObj = screen(`${path}?filter=waiting`, { state: { notifications: items() } });
+
+const APP = "0b9f0a3e-8f7f-4c55-9a38-0d1c4f1f00aa";
+/** What a Workspace app tells by itself, by the words it chose. */
+const told = (id: string, title: string, minutes: number, over: Partial<AppNotification> = {}) =>
+  notification({
+    id,
+    kind: "workspace_app_notice",
+    source: { workspaceAppId: APP, label: "Supplier contracts", appHandle: "contracts", appRoute: "/" },
+    latest: { title },
+    createdAt: ago(minutes),
+    updatedAt: ago(minutes),
+    ...over,
+  });
+const EIGHTY = "Quarterly renewal of the packaging supplier waits for your approval since Monday";
+const LINE = `${"The price went up and the term got shorter, so the old conditions end this week. ".repeat(2)}Read both before you sign.`;
+
+/** All one app has open, under its one row: what waits first, each done by itself. */
+export const FromAnApp: StoryObj = {
+  ...screen(`${path}?item=n-app-1&app=${APP}`, {
+    state: {
+      notifications: [
+        told("n-app-1", EIGHTY, 3, { waiting: true, latest: { title: EIGHTY, text: LINE } }),
+        told("n-app-2", "Renew", 12, { waiting: true }),
+        told("n-app-3", "عقد المورد الجديد جاهز للمراجعة", 20, {
+          latest: { title: "عقد المورد الجديد جاهز للمراجعة", text: "取引先ごとの契約更新と価格改定の一覧" },
+        }),
+        told("n-app-4", "Contractrenewalsandpricechangesforeverysupplierwehavesincethebeginningoftheyear", 60 * 26, {
+          readAt: ago(60),
+        }),
+        told("n-app-5", "", 30, { count: 1234, latest: { more: true, day: ago(0).slice(0, 10) } }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** One by itself, of an app that isn't open to me: its words, and nothing to open. */
+export const FromAnAppNotOpenToMe: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "Your order left the warehouse", 3, {
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { title: "Your order left the warehouse", text: LINE },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow"],
+};
+
+/** It told somebody more than a day takes: whoever looks after it hears so. */
+export const AppToldTooMuch: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_noisy",
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes", userId: "u-joao" },
+          latest: { names: ["Maximiliana Vasconcellos de Albuquerque"], limit: 200 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** Limits of apps: one that an app met, for its owner, and the day's computing nearly used up, for who manages them. */
+export const AppLimits: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_limit",
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { reason: "limit_reached.requests_open" },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_computing",
+          source: {},
+          latest: {
+            percent: 80,
+            names: ["Quarterly supplier contracts and price changes", "Orders", "Shifts of every shop of the south"],
+          },
+        }),
+        told("n-app-3", "", 60, { kind: "workspace_app_computing", source: {}, latest: { percent: 80, names: [] } }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** Executions of an app that Halted on the same Step wait on one notice, as those do that wait for a computer that is off, and others were cancelled after 30 days. */
+export const AppHaltedWork: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { function: "renew", reason: "step_failed", step: "ask the supplier's portal", halted: 40 },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { function: "renew", reason: "another_path", step: "a", halted: 1 },
+        }),
+        told("n-app-4", "", 12, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { computer: "The computer of the accounting department of the whole south region", halted: 12_840 },
+        }),
+        told("n-app-3", "", 60, {
+          kind: "workspace_app_halted_over",
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { function: "renew", halted: 12 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** Apps built again for a newer App kit: one that couldn't be, with what broke, and one ready to make live. */
+export const AppUpdates: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      openedApps: [
+        fakeWorkspaceApp({
+          app: { id: APP, handle: "contracts", name: "Quarterly supplier contracts and price changes", draft: false },
+          talk: { builder: { id: ATLAS_ID, name: "Atlas", handle: "atlas" } },
+        }),
+      ],
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: {
+            statusTo: "failed",
+            text: "lib/reports/quarterly-totals-of-every-shop.tsx, line 112: Type '{ columns: Column<Order>[]; dense: true; }' is not assignable to type 'TableProps<Order>'.",
+            until: "2027-12-20T12:00:00.000Z",
+          },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Orders" },
+          latest: { statusTo: "ready", version: 9, until: "2027-12-20T12:00:00.000Z" },
+        }),
+        told("n-app-3", "", 9, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { statusTo: "not_live", version: 128 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
 
 export const Empty: StoryObj = screen(path, { state: { notifications: [] } });
 

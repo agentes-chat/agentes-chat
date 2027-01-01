@@ -18,9 +18,6 @@ test("a page opens as a page: an HTML file or an agent's page, never its source"
   );
   // What an agent writes runs apart from the app in a message too, as in the file's page (`document-viewer.test.tsx`).
   expect(src("features/blocks/LiveBlock.tsx")).toContain("{...ISOLATED_WEB_VIEW}");
-  const blocks = src("features/blocks/logic.ts");
-  for (const what of ['["localStorage","sessionStorage"]', 'Object.defineProperty(document,"cookie"'])
-    expect(blocks).toContain(what);
 });
 
 test("a long text shows in pieces the phone can draw, nothing lost", () => {

@@ -13,6 +13,7 @@ import {
   updateRole,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { databaseFault } from "../../app-database";
 import {
   type AppDeps,
   body,
@@ -120,7 +121,11 @@ export function roleRoutes(deps: AppDeps) {
     // A switch for what this server doesn't do would change nothing: the key still holds, undrawn.
     const calls = deps.extras?.calls;
     const meetings = calls ? (await meetingPlatforms(calls, orgId)).length > 0 : false;
-    const drawn = (key: string) => meetings || key !== "bring_agents_out";
+    const missing = new Set([
+      ...(meetings ? [] : ["bring_agents_out"]),
+      ...(deps.extras?.appSandbox && !databaseFault(deps.extras.appDatabases) ? [] : ["build_apps", "manage_apps"]),
+    ]);
+    const drawn = (key: string) => !missing.has(key);
     return {
       roles,
       areas: areas.map((a) => ({ id: a.id, use: a.use.filter(drawn), keys: a.keys.filter(drawn) })),

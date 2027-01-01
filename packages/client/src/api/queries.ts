@@ -32,6 +32,7 @@ import {
   sameSetups,
   setupsOutcome,
 } from "../lib/agents-bulk";
+import { appGroupOf, isAppNotice, withAppCounts } from "../lib/app-notices";
 import { approvalCardItems } from "../lib/approval-card";
 import { alwaysOffAtLevel, PLAN_ANSWER_TOOL } from "../lib/approval-kind";
 import { type LevelsBefore, levelsBefore } from "../lib/approvals-level";
@@ -116,6 +117,7 @@ import { listedText } from "../lib/voice";
 import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
 import type { WikiAccess } from "../lib/wiki";
+import { appRefOf, appRefSent } from "../lib/workspace-app-conversation";
 import { liveRefOf, type ResolvedMark } from "../live/types";
 import { type RealtimeConnection, realtimeOpen } from "../realtime/connection";
 import { readList, readUnknownMembers, setOrgDeletion } from "../realtime/machines";
@@ -326,6 +328,9 @@ import type {
   WikiUpdateInput,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppCount,
+  WorkspaceAppEntry,
+  WorkspaceAppList,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkView,
@@ -401,6 +406,7 @@ const BOOT_SEEDS: Record<
   unreadThreads: { key: keys.unreadThreads, of: unreadThreadsOf },
   machineOutages: { key: keys.machineOutages, of: (b) => b },
   sidebarView: { key: keys.sidebarView, of: (b) => b.view },
+  workspaceApps: { key: keys.workspaceAppList, of: (b) => b },
 };
 const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
 /** Every list a first-screen read can bring (`seedBoot`). */
@@ -1027,6 +1033,67 @@ export function useSetServerTelemetry() {
     mutationFn: (enabled: boolean) => api.system.setTelemetry(enabled),
     onSuccess: (telemetry) => qc.setQueryData(keys.telemetry, telemetry),
   });
+}
+
+/** Whether this server runs Workspace apps: `null` for everyone but the installation's owner. */
+export const useServerWorkspaceApps = () => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
+};
+
+/** My Workspace apps with a page, in my order. A server from before them has none. */
+const appPlacesKey = (orgId: string) => ["workspace-app-places", orgId];
+export const useWorkspaceApps = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppList(orgId),
+    queryFn: async ({ client, queryKey }) => {
+      const list = await api.workspaceApps.list(orgId);
+      // Read while a move is being saved: it may not have it yet, and the save answers with the list.
+      const saving = client.isMutating({ mutationKey: appPlacesKey(orgId) }) > 0;
+      return (saving && client.getQueryData<WorkspaceAppList>(queryKey)) || list;
+    },
+    staleTime: 60_000,
+    refetchOnMount: unlessBooting,
+  });
+};
+
+/**
+ * Changes where my Workspace apps are: on screen at once, and the whole arrangement to the server one request at a time,
+ * so the last change is what stays (`useSetSidebarView`).
+ */
+export function useArrangeWorkspaceApps(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = keys.workspaceAppList(orgId);
+  const mutationKey = appPlacesKey(orgId);
+  const last = () => qc.isMutating({ mutationKey }) <= 1;
+  const save = useMutation({
+    mutationKey,
+    scope: { id: `workspace-app-places:${orgId}` },
+    mutationFn: (apps: WorkspaceAppEntry[]) =>
+      api.workspaceApps.arrange(
+        orgId,
+        apps.map(({ id, place }) => ({ id, place })),
+      ),
+    onError: () => {
+      if (last()) void qc.invalidateQueries({ queryKey: key });
+    },
+    onSuccess: async (list) => {
+      if (!last()) return;
+      // A read that began before this was kept would put the old places back.
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, list);
+    },
+  });
+  return (change: (apps: WorkspaceAppEntry[]) => WorkspaceAppEntry[]) => {
+    const now = qc.getQueryData<WorkspaceAppList>(key);
+    if (!now) return;
+    void qc.cancelQueries({ queryKey: key });
+    const apps = change(now.apps);
+    qc.setQueryData<WorkspaceAppList>(key, { ...now, apps });
+    save.mutate(apps);
+  };
 }
 
 /** A problem report gathered for the person to read before sending; asked again each time the dialog opens. */
@@ -2992,6 +3059,41 @@ export function cacheMessage(qc: ReturnType<typeof useQueryClient>, orgId: strin
   });
 }
 
+/** The lists of a channel's messages that are loaded: the channel's own and its threads'. */
+const eachMessageList = (
+  qc: ReturnType<typeof useQueryClient>,
+  { orgId, channelId, messageId }: { orgId: string; channelId: string; messageId: string },
+  change: (list: Message[]) => Message[],
+) =>
+  qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) =>
+    Array.isArray(data) && (data as Message[]).some((m) => m?.id === messageId) ? change(data as Message[]) : data,
+  );
+
+/**
+ * A message that changed in place (`changed`): only where it is loaded, since one of long ago put in the newest page
+ * would stand beside messages it has nothing to do with. One too big for its event is read again there.
+ */
+export function cacheChangedMessage(
+  qc: ReturnType<typeof useQueryClient>,
+  orgId: string,
+  { channelId, messageId, message, changedMessage, threadId }: Extract<ChannelEvent, { type: "message.created" }>,
+) {
+  if (changedMessage) return changeMessage(qc, orgId, changedMessage);
+  if (message)
+    return eachMessageList(qc, { orgId, channelId, messageId }, (list) =>
+      list.map((m) => (m.id === messageId ? { ...message, handedWorks: message.handedWorks ?? m.handedWorks } : m)),
+    );
+  void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
+  void qc.invalidateQueries({ queryKey: keys.thread(orgId, channelId, threadId ?? messageId) });
+}
+
+/** A message that was deleted (`message.deleted`) leaves every list, and what counted or quoted it reads again. */
+export function dropMessage(qc: ReturnType<typeof useQueryClient>, orgId: string, event: MessageDeletedEvent) {
+  removeMessage(qc, orgId, event);
+  readConversationListsOncePerBurst(qc, orgId);
+  if (event.threadId) refreshRepliedThread(qc, orgId, event.threadId);
+}
+
 /**
  * The thread whose count a `message.created` moves. One too big for its event still says it; an agent's sticker or
  * GIF after its reply (ADR 0091) moves none.
@@ -3779,6 +3881,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const askOnce = meta?.[ASK_ONCE] as string[] | undefined;
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
+  const aboutApp = appRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
   const quotes = postedQuotes(meta);
   const codingRefs = codingPicksOf(meta).map(({ handle, connectionId, sessionId }) => ({
@@ -3798,6 +3901,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(meta?.aloud === true ? { aloud: true as const } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
+    ...(aboutApp ? { appRef: appRefSent(aboutApp) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
     ...(codingRefs.length > 0 ? { codingRefs } : {}),
     ...(about
@@ -4072,6 +4176,7 @@ export async function sendVoiceMessage(
   const { blob, durationMs, peaks, threadId, replyTo, language, meta, liveRef, openThread } = input;
   const text = input.text?.trim() ?? "";
   const attachments = artifactRefs(meta).map((r) => r.id);
+  const aboutApp = appRefOf(meta);
   const quotes = postedQuotes(meta);
   const clientId = newClientId();
   voiceLocal.set(clientId, URL.createObjectURL(blob));
@@ -4112,6 +4217,7 @@ export async function sendVoiceMessage(
           ...(text ? { text } : {}),
           ...(attachments.length > 0 ? { attachments } : {}),
           ...(liveRef ? { liveRef } : {}),
+          ...(aboutApp ? { appRef: appRefSent(aboutApp) } : {}),
           ...(openThread ? { openThread } : {}),
           ...(quotes.length > 0 ? { quotes } : {}),
         });
@@ -7027,6 +7133,7 @@ export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
   void qc.invalidateQueries({ queryKey: keys.routines(orgId) });
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
+  void qc.invalidateQueries({ queryKey: keys.managedApps(orgId) });
 }
 
 export function useCustomServerAction(orgId: string) {
@@ -7499,9 +7606,9 @@ export function useArtifacts(orgId: string, filters: ArtifactFilters) {
 }
 
 /** Every Drive folder of the workspace (the apps build the tree from `parentId`). */
-export const useDriveFolders = (orgId: string) => {
+export const useDriveFolders = (orgId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.driveFolders(orgId), queryFn: () => api.artifacts.folders(orgId) });
+  return useQuery({ queryKey: keys.driveFolders(orgId), queryFn: () => api.artifacts.folders(orgId), enabled });
 };
 
 /**
@@ -8810,6 +8917,8 @@ export function useQuickLevels(orgId: string, agentId: string) {
     qc.setQueryData(keys.agentAccess(orgId, agentId), saved);
     void qc.invalidateQueries({ queryKey: keys.scopes(orgId, agentId) });
     refreshConnectionUsers(qc, orgId);
+    // Which agents build apps, and so whom I may ask for one.
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(orgId) });
   };
   const set = useMutation({
     mutationKey,
@@ -8840,6 +8949,16 @@ export function useQuickLevels(orgId: string, agentId: string) {
 export const useSkills = (orgId: string, enabled = true) => {
   const api = useApi();
   return useQuery({ queryKey: keys.skills(orgId), queryFn: () => api.skills.list(orgId), enabled, retry: false });
+};
+
+/** The Building guide (ADR 0409); null where the server runs no Workspace apps, an older server among them. */
+export const useBuildingGuide = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.buildingGuide(orgId),
+    queryFn: () => api.skills.guide?.(orgId) ?? Promise.resolve(null),
+    retry: false,
+  });
 };
 
 /** "Agentes melhoram as skills sozinhos" for the workspace; on when the server doesn't say (older servers). */
@@ -10436,6 +10555,19 @@ export function useNotifications(orgId: string, filter: NotificationFilter) {
   });
 }
 
+/** All one Workspace app has open for me, each by itself: what its row in the inbox stands for. */
+export function useAppNotices(orgId: string, app: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.appNotices(orgId, app),
+    queryFn: ({ pageParam }) =>
+      api.notifications.list(orgId, { app, limit: 50, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: "",
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    staleTime: 30_000,
+  });
+}
+
 /** The badge on the bell: unread (and how many wait on me). Live via `notification.counts`. */
 export const useNotificationCount = (orgId: string) => {
   const api = useApi();
@@ -10849,6 +10981,17 @@ export function useSetSidebarToolOrder(orgId: string, personal = false) {
 
 const listCaches = (qc: QC, orgId: string) =>
   qc.getQueriesData<NotificationPages>({ queryKey: [...keys.notifications(orgId), "list"] });
+/** The open lists of one Workspace app each. */
+const appNoticeCaches = (qc: QC, orgId: string) =>
+  qc.getQueriesData<NotificationPages>({ queryKey: [...keys.notifications(orgId), "app"] });
+
+/** An app's rows in the inbox say how many it has, which only the server counts: read again, once for a burst. */
+function readAppRows(qc: QC, orgId: string) {
+  readOncePerBurst(`${orgId}:app-notices`, () => {
+    for (const list of ["list", "app"])
+      void qc.invalidateQueries({ queryKey: [...keys.notifications(orgId), list] }, { cancelRefetch: false });
+  });
+}
 
 const knownNotification = (qc: QC, orgId: string, id: string) => {
   for (const [, data] of listCaches(qc, orgId)) {
@@ -10895,6 +11038,13 @@ const sameMarks = (a: AppNotification, b: AppNotification) =>
 /** A fresh notification (event, server answer or my optimistic change) in every loaded list and the badge. */
 export function cacheNotification(qc: QC, orgId: string, item: AppNotification) {
   const before = knownNotification(qc, orgId, item.id);
+  if (isAppNotice(item)) {
+    for (const [key, data] of appNoticeCaches(qc, orgId))
+      if (data && key[4] === item.source.workspaceAppId)
+        qc.setQueryData<NotificationPages>(key, upsertInPages(data, "all", item));
+    // One of the several a row stands for: what is left of the row is the server's to say.
+    if (!item.group && (!before || appGroupOf(before))) return readAppRows(qc, orgId);
+  }
   inInbox(qc, orgId, (data, filter, late) => {
     if (!late) return upsertInPages(data, filter, item, before);
     const answered = findIn(data, item.id);
@@ -10912,6 +11062,12 @@ export function cacheNotification(qc: QC, orgId: string, item: AppNotification) 
  */
 export function dropNotification(qc: QC, orgId: string, id: string, keepDone = false) {
   const before = knownNotification(qc, orgId, id);
+  const ofApps = appNoticeCaches(qc, orgId);
+  for (const [key, data] of ofApps) if (data) qc.setQueryData<NotificationPages>(key, removeFromPages(data, id));
+  // It may be one of the several an app's row stands for, which the id alone doesn't tell.
+  if (ofApps.length > 0 || listCaches(qc, orgId).some(([, data]) => allItems(data).some(isAppNotice)))
+    readAppRows(qc, orgId);
+  if (before && appGroupOf(before)) return;
   inInbox(qc, orgId, (data, filter, late) => {
     if ((keepDone && filter === "done") || (late && !findIn(data, id))) return data;
     return removeFromPages(data, id, before);
@@ -10976,7 +11132,55 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), count);
     for (const [key, data] of listCaches(qc, orgId))
       if (data) writeInto<NotificationPages>(qc, key, () => withServerCounts(data, count.unread, count.waiting));
+    if (event.apps && patchAppCounts(qc, orgId, event.apps)) readAppRows(qc, orgId);
   }
+}
+
+/** What each app has for me, in the list the sidebar is drawn from. False: nothing changed. */
+function patchAppCounts(qc: QC, orgId: string, counts: Record<string, WorkspaceAppCount>): boolean {
+  const list = qc.getQueryData<WorkspaceAppList>(keys.workspaceAppList(orgId));
+  if (!list) return false;
+  const apps = withAppCounts(list.apps, counts);
+  if (apps.every((app, i) => app === list.apps[i])) return false;
+  qc.setQueryData<WorkspaceAppList>(keys.workspaceAppList(orgId), { ...list, apps });
+  return true;
+}
+
+/** Quiets an app on every device of mine, or not any more: on screen at once. */
+export function useMuteApp(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = keys.workspaceAppList(orgId);
+  const patch = (id: string, change: Partial<WorkspaceAppCount>) =>
+    qc.setQueryData<WorkspaceAppList>(
+      key,
+      (list) => list && { ...list, apps: list.apps.map((app) => (app.id === id ? { ...app, ...change } : app)) },
+    );
+  return useMutation({
+    scope: { id: `workspace-app-mute:${orgId}` },
+    mutationFn: ({ id, muted }: { id: string; muted: boolean }) => api.workspaceApps.mute(orgId, id, muted),
+    onMutate: async ({ id, muted }) => {
+      await qc.cancelQueries({ queryKey: key });
+      patch(id, muted ? { muted, unread: 0 } : { muted });
+    },
+    onSuccess: (count, { id }) => patch(id, count),
+    onError: () => void qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Tells the server which page of an app is on my screen (`route`; null: none), so that what only informed of there is
+ * read (ADR 0409 §11). It says nothing while the app has nothing unread for me: a muted one shows no count of it.
+ */
+export function useAppPageSeen(orgId: string, app: string, route: string | null) {
+  const api = useApi();
+  const entry = useWorkspaceApps(orgId).data?.apps.find(({ id, handle }) => id === app || handle === app);
+  const unread = entry?.muted ? null : (entry?.unread ?? 0);
+  useEffect(() => {
+    if (route === null || unread === 0) return;
+    // Nothing on screen waits for it: what stays unread is read with the next page, or in the inbox.
+    api.workspaceApps.opened(orgId, app, route).catch(() => {});
+  }, [api, orgId, app, route, unread]);
 }
 
 export const isNotificationEvent = (e: { type: string }): e is NotificationEvent =>
@@ -10993,7 +11197,9 @@ export type NotificationAction =
   /** "Concluir todas" in a filter: what waits on me stays. */
   | { type: "doneAll"; filter: NotificationFilter }
   /** Undo of "Concluir todas": the ids it changed, back in the inbox. */
-  | { type: "undoneMany"; ids: string[] };
+  | { type: "undoneMany"; ids: string[] }
+  /** A Workspace app's row in the inbox, with all it stands for: read, or done. */
+  | { type: "appRead" | "appDone"; item: AppNotification; app: string };
 
 /** The changed items as the server sent them, and the ids "Marcar tudo como lido" touched. */
 export interface NotificationActionResult {
@@ -11028,12 +11234,23 @@ function notificationsAfter(qc: QC, orgId: string, action: NotificationAction, n
         const known = knownNotification(qc, orgId, id);
         return known ? [{ ...known, doneAt: null }] : [];
       });
+    case "appRead":
+      return [
+        {
+          ...action.item,
+          readAt: action.item.readAt ?? now,
+          ...(action.item.group ? { group: { ...action.item.group, unread: 0 } } : {}),
+        },
+      ];
+    case "appDone":
+      return [{ ...action.item, doneAt: now }];
   }
 }
 
 const notificationActionKey = (orgId: string) => ["notificationAction", orgId] as const;
 
-const isBulk = (action: NotificationAction | undefined) => action?.type === "doneAll" || action?.type === "undoneMany";
+const isBulk = (action: NotificationAction | undefined) =>
+  action?.type === "doneAll" || action?.type === "undoneMany" || action?.type === "appDone";
 
 /**
  * "Concluir todas" or its undo under way, from any screen or row: the inbox's own actions wait for it (each row runs
@@ -11076,6 +11293,10 @@ export function useNotificationAction(orgId: string) {
           };
         case "doneAll":
           return { items: [], ids: (await api.notifications.doneAll(orgId, action.filter)).ids };
+        case "appRead":
+          return { items: [], ids: (await api.notifications.readAll(orgId, undefined, action.app)).ids };
+        case "appDone":
+          return { items: [], ids: (await api.notifications.doneAll(orgId, undefined, action.app)).ids };
         case "undoneMany": {
           // One failure doesn't undo the rest: a row deleted meanwhile (its task or channel gone) is just gone, and
           // only when nothing came back does the undo fail.
@@ -11090,7 +11311,7 @@ export function useNotificationAction(orgId: string) {
     onMutate: async (action) => {
       const stopped = readsToStop(qc, { queryKey: keys.notifications(orgId) });
       await Promise.all(stopped.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })));
-      const lists = listCaches(qc, orgId);
+      const lists = [...listCaches(qc, orgId), ...appNoticeCaches(qc, orgId)];
       const count = qc.getQueryData<NotificationCount>(keys.notificationCount(orgId));
       const waiting = qc.getQueryData<WaitingList>(keys.waiting(orgId));
       for (const item of notificationsAfter(qc, orgId, action, new Date().toISOString())) {
@@ -11116,10 +11337,12 @@ export function useNotificationAction(orgId: string) {
         [keys.notificationCount(orgId), ...waits, ...(ctx?.stopped ?? [])].map((key) => hashKey(key)),
       );
       // A bulk action touches items beyond the loaded pages (and "Concluídas").
-      const lists = action.type === "readAll" || action.type === "unreadMany" || isBulk(action);
+      // So does one about an app's row, and one of what such a row stands for.
+      const ofApp = "item" in action && isAppNotice(action.item);
+      const lists = action.type === "readAll" || action.type === "unreadMany" || isBulk(action) || ofApp;
       void qc.invalidateQueries({
         queryKey: keys.notifications(orgId),
-        predicate: (q) => again.has(q.queryHash) || (lists && q.queryKey[3] === "list"),
+        predicate: (q) => again.has(q.queryHash) || (lists && (q.queryKey[3] === "list" || q.queryKey[3] === "app")),
       });
     },
   });
@@ -11550,6 +11773,7 @@ function refreshThreadUnread(qc: QueryClient, orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
       void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
       void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.appConversation(orgId) });
     },
     THREAD_READ_REFRESH_MS,
   );
@@ -11715,6 +11939,13 @@ export function applyIssueEvent(qc: QueryClient, orgId: string, event: { type: s
     readOncePerBurst(`${orgId}:unread-tasks`, () => void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) }));
   // So has a live file's (ADR 0199): a notice about the file refreshes its unread marks and its conversation's line.
   else if (event.type === "notification.upserted") {
+    // And an app's own (ADR 0412 §12), whose count is on the app's page.
+    const appId = appTalkNoticeOf(event);
+    if (appId)
+      readOncePerBurst(
+        `${orgId}:app-conversation:${appId}`,
+        () => void qc.invalidateQueries({ queryKey: keys.appConversation(orgId, appId) }),
+      );
     const fileId = fileNoticeOf(event);
     if (!fileId) return;
     readOncePerBurst(`${orgId}:unread-files`, () => void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) }));
@@ -11727,6 +11958,12 @@ export function applyIssueEvent(qc: QueryClient, orgId: string, event: { type: s
 
 const taskNoticeOf = (event: { type: string }) =>
   Boolean((event as { notification?: { source?: { issueId?: unknown } } }).notification?.source?.issueId);
+
+const appTalkNoticeOf = (event: { type: string }) => {
+  const source = (event as { notification?: { source?: { workspaceAppId?: unknown; messageId?: unknown } } })
+    .notification?.source;
+  return typeof source?.workspaceAppId === "string" && source.messageId ? source.workspaceAppId : null;
+};
 
 const fileNoticeOf = (event: { type: string }) => {
   const id = (event as { notification?: { source?: { artifactId?: unknown } } }).notification?.source?.artifactId;

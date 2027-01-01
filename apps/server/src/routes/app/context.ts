@@ -4,7 +4,6 @@ import type { Database } from "@agenteschat/db";
 import {
   type ActionServices,
   type AiStatusDeps,
-  attachmentDisposition,
   baseUrlFor,
   type ConnectorTriggerDeps,
   closedRefusal,
@@ -28,6 +27,7 @@ import { createMiddleware } from "hono/factory";
 import { type Auth, type SessionUser, sessionOf, sessionUser, signInPageUrl } from "../../auth";
 import { apiError, errorResponse, validationHook } from "../../http/errors";
 import { trustedLoopbackOrigin } from "../../http/native-hosts";
+import { attachmentHeaders } from "../../http/stored-file";
 import type { Logger } from "../../logger";
 import type { AppExtras } from "./extras";
 
@@ -139,6 +139,9 @@ export function allowedOrigins(config: Config): Set<string> {
  */
 export const APP_CLIENT_HEADER = "x-agentes-client";
 export const MOBILE_CLIENT = "mobile";
+/** Which of our apps a request comes from, as product analytics says it. */
+export const surfaceOf = (headers: Headers) => (headers.get(APP_CLIENT_HEADER) === MOBILE_CLIENT ? "phone" : "web");
+
 /** The phone app asked (`X-Agentes-Client: mobile`, which no web page can send). */
 export const fromApp = (c: { req: { header: (name: string) => string | undefined } }) =>
   c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT;
@@ -202,10 +205,17 @@ export const MULTIPART_PATHS = [
   /\/organizations\/[^/]+\/artifacts\/[^/]+\/marks$/,
   /\/organizations\/[^/]+\/imports\/files$/,
   /\/organizations\/[^/]+\/channels\/[^/]+\/voice$/,
+  // An App package, to look at and to bring in (ADR 0403 §11).
+  /\/organizations\/[^/]+\/workspace-app-packages(\/look)?$/,
   /\/feedback\/files$/,
+  // The CSV and certificates that fill a collection of an app's accounts (ADR 0408 §7).
+  /\/organizations\/[^/]+\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/,
 ];
-/** One part of a file uploaded in parts (ADR 0328): its bytes as they are, which no page of another site can send. */
-export const FILE_PART_PATH = /\/organizations\/[^/]+\/uploads\/[^/]+\/parts\/\d+$/;
+/**
+ * One part of a file uploaded in parts (ADR 0328), to the Drive or from an app's File picker (ADR 0415 §5): its bytes as
+ * they are, which no page of another site can send.
+ */
+export const FILE_PART_PATH = /\/organizations\/[^/]+(?:\/workspace-apps\/[^/]+\/page)?\/uploads\/[^/]+\/parts\/\d+$/;
 /** Multipart overhead allowed on top of an uploaded file itself. */
 export const MULTIPART_SLACK_BYTES = 64 * 1024;
 
@@ -293,10 +303,12 @@ export function agentDetailsGate(deps: Pick<AppDeps, "auth" | "db">) {
 /**
  * What a workspace being deleted still takes (ADR 0088 §7): restoring or deleting it, the person's own settings there,
  * their inbox and what they read, opening a DM it already has (`openDm` starts none then), the payer's way to its
- * invoices and card (`billing-link`) and their move of its plan to another workspace (`plan-move`).
+ * invoices and card (`billing-link`), their move of its plan to another workspace (`plan-move`), what an app's open page
+ * reads (`callFromPage` refuses its changes itself, ADR 0414 §4) and that they read it, which reads its notices, and an
+ * app's data taken out (ADR 0414).
  */
 const OPEN_WHILE_DELETING =
-  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move)$/;
+  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move|workspace-apps\/[^/]+\/(?:page\/(?:call|lookup|opened)|(?:files\/)?download))$/;
 
 /**
  * Before every route under a workspace: one being deleted reads as ever but changes nothing, so any write but leaving it
@@ -384,14 +396,6 @@ export const body = <T extends z.ZodType>(schema: T) => ({
 });
 export const OrgParams = z.object({ orgId: z.uuid().openapi({ param: { name: "orgId", in: "path" } }) });
 export const noContent = { 204: { description: "Done" } };
-
-/** A download's headers: always an attachment, never sniffed as another type, never run as a page. */
-export const attachmentHeaders = (file: { contentType: string; filename: string }) => ({
-  "content-type": file.contentType,
-  "content-disposition": attachmentDisposition(file.filename),
-  "x-content-type-options": "nosniff",
-  "content-security-policy": "sandbox",
-});
 
 /** A zip's headers, for one made as it is sent: kept nowhere, its bytes left as they are. */
 export const zipHeaders = (filename: string) => ({

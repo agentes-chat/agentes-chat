@@ -24,6 +24,7 @@ import {
   useThreadMessages,
 } from "@agenteschat/client";
 import { questionEmailOf } from "@agenteschat/client/lib/agent-questions";
+import { appGroupOf, appNoticeFrom, appToldTitle, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { approvalCardItems } from "@agenteschat/client/lib/approval-card";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
@@ -49,6 +50,8 @@ import {
   type InboxFilter,
   inboxFilterKey,
   inboxListFilter,
+  isAppRequestNotice,
+  isAppStateNotice,
   isCardAsk,
   isExpandable,
   isHistoryFilter,
@@ -101,6 +104,7 @@ import {
   useNow,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -125,6 +129,9 @@ import { CardSky, colorOf, prepareBurst } from "@/components/Sky";
 import { SkillChangeRead } from "@/components/skills/SkillChangeRead";
 import { TalkRequestActions } from "@/components/TalkAsks";
 import { WidgetNoticeActions, widgetNoticeLine } from "@/components/widgets/WidgetNotice";
+import { AppNotices } from "@/components/workspace-app/AppNotices";
+import { AskBuilder } from "@/components/workspace-app/conversation/AskBuilder";
+import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useInboxWaiting } from "@/hooks/useInboxWaiting";
 import { matchesNow } from "@/hooks/useMatchMedia";
@@ -216,6 +223,8 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   const device = deviceNoticeOf(n);
   if (device) [icon, label] = [device.phoneId ? "phone" : "computer", t("devices.notice.source")];
   else if (WIDGET_NOTICES.has(n.kind)) [icon, label] = ["grid", t("notifications.source.dashboard")];
+  else if (isAppNotice(n)) [icon, label] = ["grid", appNoticeFrom(t, n)];
+  else if (isAppRequestNotice(n.kind) || isAppStateNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
   else if (n.kind === "approval") [icon, label] = ["shield", t("notifications.source.approval")];
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];
@@ -268,7 +277,8 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
     [icon, label] = ["bulb", t("settings.section.usage")];
   else if (n.kind === "plan_model_dropped") [icon, label] = ["bulb", t("brain.title")];
   else if (n.kind === "audience_narrowed") [icon, label] = ["person", t("agentPage.fields.audience")];
-  else if (n.kind === "browser_handoff") [icon, label] = ["globe", t("notifications.source.browser")];
+  else if (n.kind === "browser_handoff" || n.kind === "workspace_app_hand_off")
+    [icon, label] = ["globe", t("notifications.source.browser")];
   else if (s.issueNumber != null)
     [icon, label] = ["issues", t("notifications.source.issue", { number: s.issueNumber })];
   else if (n.kind === "mission_finished" || n.kind === "mission_stopped")
@@ -681,6 +691,8 @@ function waitingWords(t: TFunction, n: AppNotification, dir: Dir) {
   if (n.kind === "secret_request") return secretNoticeLine(n);
   if (n.kind === "usage_limit") return usageLimitLine(t, n);
   if (deviceNoticeOf(n)) return deviceNoticeLine(t, n);
+  // Its title is the headline.
+  if (isAppNotice(n) || n.kind === "workspace_app_update") return n.latest.text ?? null;
   return widgetNoticeLine(t, n, dir) ?? n.latest.title ?? n.latest.text ?? null;
 }
 
@@ -741,23 +753,27 @@ function InboxRow({
   clock?: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const { me } = useOrg();
   const unread = n.readAt === null;
   const name = nameOf(t, dir, n.actors[0]);
   const own = workspaceHeadline(n);
   // What a screen reader hears for the row: the workspace's own headline, who asks to join (someone asking is no
   // member yet, and a notice that someone joined names them itself, ADR 0090), else who it is from.
   const asked = n.kind === "join_request" ? askersOf(n) : null;
-  const label = own
-    ? t(own, { name: headlineName(n) })
-    : n.kind === "app_created"
-      ? appCreatedLine(t, n)
-      : asked
-        ? asked.total > 1
-          ? t("notifications.wait.joinRequestNames", { names: namesText(t, asked.names, 2, asked.total) })
-          : t("notifications.wait.joinRequest", { count: 1, name: asked.names[0] })
-        : ((n.kind === "invitation_accepted" ? joinerOf(t, dir, n) : undefined) ??
-          // A computer's own sign-in row has no one behind it: its headline is the name.
-          (name || (n.kind === "department_budget" ? departmentBudgetLine(t, n) : (teamWatchLine(t, n) ?? ""))));
+  const fromApp = appToldTitle(t, n, me.user.id, i18n.language);
+  const label = fromApp
+    ? fromApp
+    : own
+      ? t(own, { name: headlineName(n), webhook: n.latest.webhook, schedule: n.latest.schedule })
+      : n.kind === "app_created"
+        ? appCreatedLine(t, n)
+        : asked
+          ? asked.total > 1
+            ? t("notifications.wait.joinRequestNames", { names: namesText(t, asked.names, 2, asked.total) })
+            : t("notifications.wait.joinRequest", { count: 1, name: asked.names[0] })
+          : ((n.kind === "invitation_accepted" ? joinerOf(t, dir, n) : undefined) ??
+            // A computer's own sign-in row has no one behind it: its headline is the name.
+            (name || (n.kind === "department_budget" ? departmentBudgetLine(t, n) : (teamWatchLine(t, n) ?? ""))));
   const words = itemWords(t, n, dir, channelName, i18n.language);
   const subject = briefQuestion(n, i18n.language)?.title || messageSubject(t, n);
   const channel = n.source.channelId && channelName(n.source.channelId);
@@ -856,6 +872,21 @@ export function InboxItemRow({ n, onOpen }: { n: AppNotification; onOpen: (n: Ap
   );
 }
 
+/** An app that couldn't be built again (ADR 0412 §13): its builder is asked, and the app opens with their conversation beside. */
+function MendUpdate({ app }: { app: string }) {
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  return (
+    <AskBuilder
+      app={app}
+      ask={{ rebuild: true }}
+      onAsked={(m) =>
+        void navigate({ to: "/org/$orgId/app-conversation/$app", params: { orgId: org.id, app }, search: { m } })
+      }
+    />
+  );
+}
+
 /**
  * An approval, decided right here as in its conversation: its own card, or its card's group while others on it still
  * wait (decided together, or one by one in the conversation). In the inbox the card is drawn flat (notifications.css).
@@ -908,6 +939,9 @@ function useRequest(approvalId: string | undefined) {
   return a && (a.messageId ? approvalCardItems(approvals.data, a.messageId, a) : [a]);
 }
 
+/** An app's notification to someone it isn't open to: its words are all there is, and nothing opens. */
+const staysHere = (n: AppNotification) => isAppNotice(n) && !n.source.appHandle;
+
 /** Others on its card still wait with it: decided together, else one by one. */
 const isSeveral = (items: readonly Approval[]) => items.filter((x) => x.status === "pending").length > 1;
 
@@ -929,17 +963,21 @@ function ItemMenu({
   agent?: Agent;
 }) {
   const { t, i18n } = useTranslation();
+  // Several of one app's: they are listed right here, each to open, and are done together.
+  const several = appGroupOf(n) !== null;
   const times = snoozeTimes();
   const day = (d: Date) => new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(d);
   const entries = (
     <>
-      <MenuItem icon="external" hint="↵" onSelect={() => h.onOpen(n)}>
-        {t("notifications.open")}
-      </MenuItem>
+      {!several && !staysHere(n) && (
+        <MenuItem icon="external" hint="↵" onSelect={() => h.onOpen(n)}>
+          {t("notifications.open")}
+        </MenuItem>
+      )}
       <MenuItem icon={n.doneAt ? "undo" : "check"} hint="E" disabled={busy} onSelect={() => h.onDone(n)}>
         {n.doneAt ? t("notifications.restore") : t("notifications.done")}
       </MenuItem>
-      {!n.doneAt && (
+      {!n.doneAt && !several && (
         <>
           <MenuSeparator />
           <MenuHeading>{t("notifications.snoozeMenu.heading")}</MenuHeading>
@@ -1135,8 +1173,16 @@ function InboxRead({
         what={title}
       />
     );
+  } else if (appGroupOf(n)) {
+    body = (
+      <div className="ib-item">
+        <h2 className="ib-read__title nt-what">{n.source.label}</h2>
+        <AppNotices app={appGroupOf(n) ?? ""} onOpen={h.onOpen} />
+      </div>
+    );
   } else {
     const say = n.waiting ? waitingWords(t, n, dir) : words.text;
+    const appRequest = isAppRequestNotice(n.kind) ? n.source.requestId : undefined;
     const said = (say || words.lead) && (
       <p className="ib-read__say">
         {words.lead && <b>{t("notifications.lead", { text: words.lead })} </b>}
@@ -1157,7 +1203,8 @@ function InboxRead({
         </h2>
         {n.kind === "reaction"
           ? l.quote && <p className="ib-read__say">{t("notifications.quote", { text: l.quote })}</p>
-          : (n.kind !== "change_request" || isCardAsk(n)) && said}
+          : // An app's request says why on its own card, and a change's has it there too.
+            !appRequest && (n.kind !== "change_request" || isCardAsk(n)) && said}
         {/* A finished run says nothing extra: only a stopped one shows where it stopped. */}
         {steps && failed && (
           <div className="nt-steprow">
@@ -1170,6 +1217,11 @@ function InboxRead({
           </div>
         )}
         {n.kind === "change_request" && !isCardAsk(n) && <ChangeRequestCard n={n} say={said} />}
+        {appRequest && (
+          <div className="nt-steprow">
+            <ReachRequest id={appRequest} wide gone={t("errors.said.gone")} />
+          </div>
+        )}
         {n.kind === "usage_limit" && <UsageLimitActions n={n} />}
         {n.kind === "skill_update" && n.source.skillId && n.source.changeId && !n.doneAt && (
           <SkillChangeRead skillId={n.source.skillId} changeId={n.source.changeId} />
@@ -1213,7 +1265,7 @@ function InboxRead({
             onSend={() => h.onSend(n, s.draft)}
             onCancel={h.onCancel}
           />
-        ) : (
+        ) : appRequest ? null : (
           <div className="ib-decide">
             {canReply && (
               <Button variant="primary" icon="reply" onClick={() => h.onReply(n)}>
@@ -1221,17 +1273,28 @@ function InboxRead({
               </Button>
             )}
             {/* What the right hand found names its way out on the button; anything else only opens. */}
-            <Button
-              variant={canReply || (n.kind === "skill_update" && n.waiting) ? "default" : "primary"}
-              title={t("notifications.openTip")}
-              onClick={() => h.onOpen(n)}
-            >
-              {n.kind === "plan_model_dropped"
-                ? t("notifications.planModelDropped.choose")
-                : found?.act
-                  ? (t as unknown as (key: string) => string)(found.act)
-                  : t("notifications.open")}
-            </Button>
+            {!staysHere(n) && (
+              <Button
+                variant={canReply || (n.kind === "skill_update" && n.waiting) ? "default" : "primary"}
+                title={t("notifications.openTip")}
+                onClick={() => h.onOpen(n)}
+              >
+                {n.kind === "plan_model_dropped"
+                  ? t("notifications.planModelDropped.choose")
+                  : found?.act
+                    ? (t as unknown as (key: string) => string)(found.act)
+                    : t("notifications.open")}
+              </Button>
+            )}
+            {/* What waits in an app ends in the app, or here by the person's own hand. */}
+            {n.kind === "workspace_app_update" && l.statusTo === "failed" && n.source.workspaceAppId && !n.doneAt && (
+              <MendUpdate app={n.source.workspaceAppId} />
+            )}
+            {isAppNotice(n) && !n.doneAt && (
+              <Button icon="check" disabled={s.busy} onClick={() => h.onDone(n)}>
+                {t("notifications.done")}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -1316,6 +1379,10 @@ function HistoryRead({
   );
 }
 
+/** The row that stands for what an app has open. */
+const appRow = (items: readonly AppNotification[], app: string) =>
+  items.find((n) => isAppNotice(n) && n.source.workspaceAppId === app);
+
 /** An item's row or card on screen. */
 const element = (id: string) => document.querySelector<HTMLElement>(`.ib-list [data-n="${CSS.escape(id)}"]`);
 
@@ -1371,16 +1438,22 @@ function useArrivals(items: AppNotification[], filter: NotificationFilter, ready
 /**
  * The inbox: one list of everything that involves me (what waits on me on top, the rest by day) and the open item
  * beside it, where it is answered: an approval decided, a question answered, a mention replied to. `filter`: the
- * filter it starts on; `approvalId`: the request to open (a decided one opens among the decided requests).
+ * filter it starts on; `approvalId`: the request to open (a decided one opens among the decided requests),
+ * `itemId`: the item.
  */
 export function NotificationsPage({
   filter: startFilter = "all",
   approvalId,
+  itemId,
+  appId,
   agentId,
   onFilterChange,
 }: {
   filter?: InboxFilter;
   approvalId?: string;
+  itemId?: string;
+  /** The Workspace app `itemId` is of: its row may be another one of its notifications by now. */
+  appId?: string;
   agentId?: string;
   onFilterChange: (filter: InboxFilter) => void;
 }) {
@@ -1423,7 +1496,7 @@ export function NotificationsPage({
   const badge = useNotificationCount(org.id);
   const action = useNotificationAction(org.id);
   const reply = useNotificationReply(org.id);
-  const [cur, setCur] = useState<string | null>(null);
+  const [picked, setCur] = useState<string | null>(null);
   const narrow = useMatchMedia(NARROW);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const today = new Date(useNow(60_000));
@@ -1436,7 +1509,14 @@ export function NotificationsPage({
   const [sending, setSending] = useState<string | null>(null);
   const later = useLater();
 
-  const items = allItems(list.data);
+  const items = useMemo(() => allItems(list.data), [list.data]);
+  // An app's row is the newest of what it has open. Once that one is gone the next stands for the rest, still open here.
+  const appsOf = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const n of items) if (isAppNotice(n)) appsOf.current.set(n.id, n.source.workspaceAppId ?? "");
+  }, [items]);
+  const pickedApp = picked && !items.some(({ id }) => id === picked) ? appsOf.current.get(picked) : undefined;
+  const cur = (pickedApp && appRow(items, pickedApp)?.id) || picked;
   const counts = list.data?.pages[0]?.counts;
   const { fresh, pulse } = useArrivals(items, listFilter, list.isSuccess && !list.isPlaceholderData);
   const mine = dir.memberById.get(me.user.id)?.handle ?? null;
@@ -1503,8 +1583,19 @@ export function NotificationsPage({
     setHistoryId(id);
   }, [items, list.isSuccess, approvals.isSuccess, approvals.data]);
 
+  const askedItem = useRef(itemId ?? null);
+  useEffect(() => {
+    if (!askedItem.current || !list.isSuccess) return;
+    const item = items.find(({ id }) => id === askedItem.current) ?? (appId && appRow(items, appId));
+    if (item) setCur(item.id);
+    askedItem.current = null;
+  }, [items, list.isSuccess, appId]);
+
   const markRead = (n: AppNotification) => {
-    if (n.readAt === null) action.mutate({ type: "read", item: n, read: true });
+    const app = appGroupOf(n);
+    if (app) {
+      if (n.group?.unread) action.mutate({ type: "appRead", item: n, app });
+    } else if (n.readAt === null) action.mutate({ type: "read", item: n, read: true });
   };
 
   /** Slide out, fold the space, then change the lists (the next item takes the cursor). */
@@ -1544,6 +1635,10 @@ export function NotificationsPage({
   // Its own observer: a row's read or Feito on the page's `action` must not take over the clear's toast and Desfazer.
   const bulkAction = useNotificationAction(org.id);
   const bulk = useNotificationBulkPending(org.id);
+  const undoDone = (ids: string[]) => ({
+    label: t("notifications.toast.undo"),
+    run: () => bulkAction.mutate({ type: "undoneMany", ids }, { onError: (e) => toast.show(errorText(t, e), "error") }),
+  });
 
   const done = (n: AppNotification) => {
     if (bulk) return;
@@ -1553,6 +1648,21 @@ export function NotificationsPage({
         label: t("notifications.toast.undo"),
         run: () => action.mutate({ type: "done", item: { ...n, doneAt: null }, done: true }),
       });
+      return;
+    }
+    // All of an app's at once, what waits too: the person puts the row away with what it stands for.
+    const app = appGroupOf(n);
+    if (app) {
+      leave(n, () =>
+        bulkAction.mutate(
+          { type: "appDone", item: n, app },
+          {
+            onSuccess: ({ ids }) =>
+              toast.show(t("notifications.toast.doneAll", { count: ids.length }), "info", undoDone(ids)),
+            onError: (e) => toast.show(errorText(t, e), "error"),
+          },
+        ),
+      );
       return;
     }
     const name = nameOf(t, dir, n.actors[0]);
@@ -1595,6 +1705,8 @@ export function NotificationsPage({
   const connectsAi = (n: AppNotification) => connect !== null && opensConnectAi(n, aiStatus.data);
   /** "Abrir": the same place a click on its browser notification goes (`useNotificationOpener`). */
   const openItem = (n: AppNotification) => {
+    // Several of one app's open right here, each to its page.
+    if (appGroupOf(n)) return select(n);
     markRead(n);
     openNotification(n, org.id, { ai: aiStatus.data });
   };
@@ -1684,14 +1796,7 @@ export function NotificationsPage({
         onSuccess: (res) => {
           setCur(null);
           if (res.ids.length)
-            toast.show(t("notifications.toast.doneAll", { count: res.ids.length }), "info", {
-              label: t("notifications.toast.undo"),
-              run: () =>
-                bulkAction.mutate(
-                  { type: "undoneMany", ids: res.ids },
-                  { onError: (e) => toast.show(errorText(t, e), "error") },
-                ),
-            });
+            toast.show(t("notifications.toast.doneAll", { count: res.ids.length }), "info", undoDone(res.ids));
         },
         onError: (e) => toast.show(errorText(t, e), "error"),
       },
@@ -2101,7 +2206,7 @@ export function NotificationsPage({
 
       {curItem ? (
         <InboxRead
-          key={curItem.id}
+          key={(isAppNotice(curItem) && curItem.source.workspaceAppId) || curItem.id}
           n={curItem}
           s={stateOf(curItem)}
           h={handlers}

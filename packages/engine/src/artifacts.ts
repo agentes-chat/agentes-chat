@@ -81,6 +81,7 @@ import { markdownToPdf } from "./pdf";
 import { maySql } from "./permissions";
 import { routineCreatorOf } from "./requester";
 import { isRightHandId } from "./right-hand";
+import { isAssignmentRoomKey } from "./routine-brief";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { accountInUse, closedRefusal, readRefusal } from "./standing";
 import {
@@ -89,13 +90,14 @@ import {
   artifactCol,
   channelReaderSql,
   driveKeeperSql,
-  fileConversationReaderSql,
   fileSeenSql,
   fileSharedSql,
-  taskReaderSql,
+  kindStandsForSomething,
+  readsWhatItStandsForSql,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
 import type { ToolDefinition } from "./tools/types";
+import { fileAppNames } from "./workspace-apps/made/author";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -246,8 +248,11 @@ type TextContent = Exclude<ArtifactContent, FileContent | LiveContent>;
 const isLiveContent = (content: ArtifactContent): content is LiveContent => isLiveArtifactKind(content.kind);
 
 export interface ArtifactAuthor {
-  type: "agent" | "person";
+  /** `app`: a Workspace app, that copied it on a post of its own (ADR 0415 §7) or made it in the Drive (ADR 0409 §9). */
+  type: "agent" | "person" | "app";
   id: string;
+  /** An app's, which is in no list of the workspace's people and agents, and may be gone. */
+  name?: string;
 }
 
 /** An artifact as the app lists it. */
@@ -898,7 +903,14 @@ const wantsFileText = (v: Pick<VersionRow, "fileName" | "contentType" | "size">)
 /** The content of a `file` version just written from `body`. */
 const storedFileContent = (
   name: string,
-  blob: { contentType: string; size: number; sha: string; width: number | null; height: number | null },
+  blob: {
+    contentType: string;
+    size: number;
+    sha: string;
+    senderSha?: string | null;
+    width: number | null;
+    height: number | null;
+  },
   body: Uint8Array,
 ) => {
   const v = {
@@ -906,6 +918,7 @@ const storedFileContent = (
     contentType: blob.contentType,
     size: blob.size,
     sha256: blob.sha,
+    senderSha256: blob.senderSha ?? null,
     width: blob.width,
     height: blob.height,
   };
@@ -1270,7 +1283,7 @@ async function sharedWith(db: Database, userId: string, ids: string[]) {
 
 /**
  * Whether a person reads a conversation's files: a member, anyone for a public channel, an administrator for any
- * channel, whoever sees the task of a task's conversation, whoever reads the file of a live file's conversation.
+ * channel, whoever reads what a task's conversation, a live file's or an app's stands for.
  */
 async function readsWhereItLives(db: Database, userId: string, orgId: string, channelId: string) {
   const [row] = await placesRead(db, userId, orgId, [channelId]);
@@ -1285,10 +1298,8 @@ const placesRead = (db: Database, userId: string, orgId: string, channelIds: str
       visibility: channels.visibility,
       kind: channels.kind,
       memberId: channelMembers.id,
-      // A task's conversation: whoever sees the task (ADR 0145).
-      taskReader: taskReaderSql(sql`${channels.id}`, sql`${userId}::text`),
-      // A live file's conversation: whoever reads the file (ADR 0199).
-      fileReader: sql<boolean>`${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)}`,
+      // A task's conversation, a live file's or an app's: whoever reads what it stands for.
+      conversationReader: readsWhatItStandsForSql(sql`${userId}::text`),
       admin: sql<boolean>`${adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`)}`,
     })
     .from(channels)
@@ -1297,8 +1308,8 @@ const placesRead = (db: Database, userId: string, orgId: string, channelIds: str
 
 /** Whether they read the files of the conversation, by the rule of `readsWhereItLives`. */
 function readsPlace(row: Awaited<ReturnType<typeof placesRead>>[number]) {
-  if (row.kind === "task") return row.taskReader === true || String(row.taskReader) === "t";
-  if (row.kind === "file") return row.fileReader === true || String(row.fileReader) === "t";
+  if (kindStandsForSomething(row.kind))
+    return row.conversationReader === true || String(row.conversationReader) === "t";
   return (
     row.memberId !== null ||
     (row.visibility === "public" && row.kind === "channel") ||
@@ -1308,8 +1319,8 @@ function readsPlace(row: Awaited<ReturnType<typeof placesRead>>[number]) {
 }
 
 /**
- * The channels whose files this person may read: those they belong to, public channels, tasks they see, the
- * conversations of live files they read, and for an administrator every channel.
+ * The channels whose files this person may read: those they belong to, public channels, the conversations of the tasks
+ * they see, of the live files they read and of the apps they may have changed, and for an administrator every channel.
  */
 async function personReadableChannels(db: Database, userId: string, orgId: string): Promise<string[]> {
   return (await readableChannelsRead(db, userId, orgId)).map((r) => r.id);
@@ -1329,8 +1340,7 @@ function readableChannelsRead(db: Database, userId: string, orgId: string, among
         or(
           sql`${channelMembers.id} is not null`,
           open,
-          and(eq(channels.kind, "task"), taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
-          and(eq(channels.kind, "file"), fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),
@@ -1411,7 +1421,17 @@ async function agentReaches(
     return (await ownRoomFile(db, actor, orgId, a.id)) || namedWhereSeen(db, actor, orgId, a);
   }
   const dm = await agentsDmReads(db, orgId, a.channelId, () => readerOfRun(db, orgId, actor.runId));
-  return !dm || madeForSamePerson(db, dm, a.id);
+  return !dm || (await madeForSamePerson(db, dm, a.id)) || isLentTo(db, orgId, a.id, actor.runId);
+}
+
+/** Whether a Workspace app lent the file for the very work this run does (ADR 0415 §8). */
+async function isLentTo(db: Database, orgId: string, artifactId: string, runId: string | null | undefined) {
+  if (!runId) return false;
+  const { workspaceAppAssignments: work } = schema;
+  const lent = sql`${work.files} @> ${JSON.stringify([{ id: artifactId }])}::jsonb`;
+  return (
+    (await db.$count(work, and(eq(work.orgId, orgId), eq(work.runId, runId), eq(work.state, "running"), lent))) > 0
+  );
 }
 
 /**
@@ -1897,6 +1917,8 @@ async function placeFile(
   if (actor.type !== "agent" || !actor.runId) return place;
   const room = await agentRoom(db, orgId, actor.channelId);
   if (!room) return place;
+  // What an agent makes in an app's work is of that work: in no list, and gone with it unless it is handed in.
+  if (isAssignmentRoomKey(room.dmKey)) return { ...place, channelId: actor.channelId, threadId: null, folderId: null };
   const [run] = await db
     .select()
     .from(schema.agentRuns)
@@ -1905,6 +1927,182 @@ async function placeFile(
   const brief = run.background ? await routineBriefOfRun(db, run) : null;
   const toDrive = brief?.toDrive && brief.creatorUserId && (await addsToDrive(db, orgId, brief.creatorUserId));
   return { ...place, ...(toDrive ? { channelId: null, threadId: null } : await peopleSee(db, run, room)) };
+}
+
+/** A new artifact's rows, its version 1 whose bytes are stored already, its index and its audit entry. */
+async function insertRows(
+  tx: Executor,
+  orgId: string,
+  input: {
+    id: string;
+    kind: ArtifactKind;
+    title: string;
+    channelId: string | null;
+    threadId: string | null;
+    folderId?: string | null;
+    untrusted: boolean;
+    inDrive?: boolean;
+    excerpt: string;
+    sharing: FileSharing;
+    stored: Pick<Stored, "fileName">;
+    note?: string | null;
+  },
+  blob: WrittenBlob,
+  { author, by, runId }: { author: ArtifactAuthor; by: ArtifactAuthor; runId: string | null },
+): Promise<ArtifactRow> {
+  const { id } = input;
+  const [a] = await tx
+    .insert(artifacts)
+    .values({
+      id,
+      orgId,
+      kind: input.kind,
+      title: input.title,
+      channelId: input.channelId,
+      threadId: input.threadId,
+      folderId: input.folderId ?? null,
+      untrusted: input.untrusted,
+      inDrive: input.inDrive ?? true,
+      excerpt: input.excerpt,
+      share: input.sharing.mode,
+      shareUserIds: input.sharing.userIds,
+      shareRoleIds: input.sharing.roleIds,
+      currentVersion: 1,
+      createdByType: author.type,
+      createdById: author.id,
+      updatedByType: author.type,
+      updatedById: author.id,
+    })
+    .returning();
+  if (!a) throw new Error("artifact insert returned nothing");
+  await tx.insert(artifactVersions).values({
+    orgId,
+    artifactId: id,
+    version: 1,
+    storageConfigId: blob.storageConfigId,
+    blobKey: blob.key,
+    contentType: blob.contentType,
+    size: blob.size,
+    sha256: blob.sha,
+    senderSha256: blob.senderSha ?? null,
+    fileName: input.stored.fileName ?? null,
+    width: blob.width,
+    height: blob.height,
+    note: input.note?.trim().slice(0, 500) || null,
+    authorType: author.type,
+    authorId: author.id,
+    runId,
+  });
+  if (input.inDrive !== false) await enqueueIndex(tx, { orgId, kind: "file", sourceId: id });
+  await recordAudit(tx, {
+    orgId,
+    actor: by,
+    action: "artifact.created",
+    target: { type: "artifact", id },
+    details: { kind: input.kind, version: 1, size: blob.size },
+  });
+  return a;
+}
+
+/**
+ * A file that a Workspace app put in a channel with a post (ADR 0415 §7), or in the Drive (`sharing`), its bytes stored
+ * already, within the caller's transaction. The caller tells whoever sees it once that is through: a channel by
+ * `publishAppFiles`, the Drive's lists by `tellOfFiles` of `made/files.ts`.
+ */
+export async function insertAppFile(
+  tx: Executor,
+  input: {
+    id: string;
+    orgId: string;
+    app: ArtifactAuthor;
+    name: string;
+    channelId: string | null;
+    threadId: string | null;
+    /** Who sees it, for a file of the Drive. One of a channel is its people's. */
+    sharing?: FileSharing;
+    /** False: lent to the agent that works in its room, and in no list. */
+    inDrive?: boolean;
+  },
+  blob: WrittenBlob,
+): Promise<{ view: ArtifactView; ref: { id: string; version: number; title: string } & ReturnType<typeof fileFacts> }> {
+  const { orgId, app: author, name, sharing = CONVERSATION_ALONE, ...where } = input;
+  const title = name.slice(0, ARTIFACT_LIMITS.titleChars);
+  const row = await insertRows(
+    tx,
+    orgId,
+    {
+      ...where,
+      kind: "file",
+      title,
+      untrusted: true,
+      excerpt: name,
+      sharing,
+      stored: { fileName: name },
+    },
+    blob,
+    { author, by: author, runId: null },
+  );
+  return {
+    view: { ...view(row, true), createdBy: author },
+    ref: { id: row.id, version: 1, title, ...fileFacts({ ...blob, fileName: name }) },
+  };
+}
+/** Tells the people of a channel of the files a Workspace app put there, and of the ones it took back to the trash. */
+export async function publishAppFiles(
+  pubsub: PubSub | undefined,
+  orgId: string,
+  channelId: string,
+  { made, dropped }: { made: readonly ArtifactView[]; dropped: readonly string[] },
+) {
+  if (made.length + dropped.length === 0) return;
+  for (const artifact of made) await publishChannelEvent(pubsub, { type: "artifact.created", channelId, artifact });
+  for (const artifactId of dropped)
+    await publishChannelEvent(pubsub, { type: "artifact.deleted", channelId, artifactId });
+  await publishListChanged(pubsub, orgId, "artifacts");
+}
+/**
+ * Puts the files of a post that its app took back, or left out as it edited it, in the trash, within the caller's
+ * transaction. One that somebody changed, shared or put in a folder since is theirs by now, and stays.
+ */
+export async function trashAppFiles(
+  tx: Executor,
+  { orgId, appId, ids }: { orgId: string; appId: string; ids: readonly string[] },
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const untouched = and(
+    inArray(artifacts.id, [...ids]),
+    eq(artifacts.updatedByType, "app"),
+    eq(artifacts.updatedById, appId),
+    eq(artifacts.share, "conversation"),
+    isNull(artifacts.folderId),
+  );
+  return trashFilesOfApp(tx, { orgId, appId, which: untouched });
+}
+/** The same for whichever of an app's files, over the columns of `artifacts`. */
+export async function trashFilesOfApp(
+  tx: Executor,
+  { orgId, appId, which }: { orgId: string; appId: string; which: SQL | undefined },
+): Promise<string[]> {
+  const gone = await tx
+    .update(artifacts)
+    .set({ deletedAt: new Date() })
+    .where(and(eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt), which))
+    .returning({ id: artifacts.id, title: artifacts.title });
+  for (const { id, title } of gone) {
+    // As whoever deletes one: a public link never comes back with it.
+    await tx
+      .delete(schema.drivePublicLinks)
+      .where(and(eq(schema.drivePublicLinks.orgId, orgId), eq(schema.drivePublicLinks.artifactId, id)));
+    await enqueueIndex(tx, { orgId, kind: "file", sourceId: id });
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "app", id: appId },
+      action: "artifact.deleted",
+      target: { type: "artifact", id },
+      details: { title },
+    });
+  }
+  return gone.map(({ id }) => id);
 }
 
 /** Version 1 of a new artifact: blob, rows, index, audit and the channel event. */
@@ -1944,58 +2142,16 @@ async function insertArtifact(
   const sharing = input.sharing ?? (input.channelId ? CONVERSATION_ALONE : SHARED_WITH_EVERYONE);
   const blob: WrittenBlob = input.written ?? (await writeBlob(deps, orgId, id, 1, input.stored));
   const author = input.author ?? authorOf(actor);
+  const runId = actor.type === "agent" ? (actor.runId ?? null) : null;
+  const room = actor.type === "agent" && input.channelId ? await agentRoom(db, orgId, input.channelId) : null;
+  const inDrive = isAssignmentRoomKey(room?.dmKey) ? false : input.inDrive;
   const row = await db.transaction(async (tx) => {
-    const [a] = await tx
-      .insert(artifacts)
-      .values({
-        id,
-        orgId,
-        kind: input.kind,
-        title: input.title,
-        channelId: input.channelId,
-        threadId: input.threadId,
-        folderId: input.folderId ?? null,
-        untrusted: input.untrusted,
-        inDrive: input.inDrive ?? true,
-        excerpt: input.excerpt,
-        share: sharing.mode,
-        shareUserIds: sharing.userIds,
-        shareRoleIds: sharing.roleIds,
-        currentVersion: 1,
-        createdByType: author.type,
-        createdById: author.id,
-        updatedByType: author.type,
-        updatedById: author.id,
-      })
-      .returning();
-    if (!a) throw new Error("artifact insert returned nothing");
-    await tx.insert(artifactVersions).values({
-      orgId,
-      artifactId: id,
-      version: 1,
-      storageConfigId: blob.storageConfigId,
-      blobKey: blob.key,
-      contentType: blob.contentType,
-      size: blob.size,
-      sha256: blob.sha,
-      senderSha256: blob.senderSha ?? null,
-      fileName: input.stored.fileName ?? null,
-      width: blob.width,
-      height: blob.height,
-      note: input.note?.trim().slice(0, 500) || null,
-      authorType: author.type,
-      authorId: author.id,
-      runId: actor.type === "agent" ? (actor.runId ?? null) : null,
+    const a = await insertRows(tx, orgId, { ...input, id, sharing, inDrive }, blob, {
+      author,
+      by: authorOf(actor),
+      runId,
     });
     await input.inTx?.(tx, a);
-    if (input.inDrive !== false) await enqueueIndex(tx, { orgId, kind: "file", sourceId: id });
-    await recordAudit(tx, {
-      orgId,
-      actor: authorOf(actor),
-      action: "artifact.created",
-      target: { type: "artifact", id },
-      details: { kind: input.kind, version: 1, size: blob.size },
-    });
     return a;
   });
   const artifact = view(row, editableKind(row.kind));
@@ -2004,6 +2160,65 @@ async function insertArtifact(
   }
   if (row.inDrive) await publishListChanged(deps.pubsub, orgId, "artifacts");
   return { artifact, blob };
+}
+
+/**
+ * The rows of a new version of `current`, its index and its audit entry, within a transaction. Null: a newer version came
+ * in between, or it isn't one of `only`, over the columns of `artifacts`.
+ */
+export async function insertVersionRows(
+  tx: Executor,
+  current: Pick<ArtifactRow, "id" | "orgId" | "currentVersion">,
+  next: {
+    title: string;
+    excerpt: string;
+    fileName: string | null;
+    note: string | null;
+    blob: WrittenBlob;
+    author: ArtifactAuthor;
+    runId: string | null;
+  },
+  inTx?: (tx: Executor) => Promise<void>,
+  only?: SQL,
+): Promise<ArtifactRow | null> {
+  const { title, excerpt, blob, author, note } = next;
+  const { orgId, id: artifactId } = current;
+  const version = current.currentVersion + 1;
+  const by = { updatedByType: author.type, updatedById: author.id, updatedAt: new Date() };
+  const [a] = await tx
+    .update(artifacts)
+    .set({ currentVersion: version, title, excerpt, ...by })
+    .where(and(eq(artifacts.id, artifactId), eq(artifacts.currentVersion, current.currentVersion), only))
+    .returning();
+  if (!a) return null;
+  await tx.insert(artifactVersions).values({
+    orgId,
+    artifactId,
+    version,
+    storageConfigId: blob.storageConfigId,
+    blobKey: blob.key,
+    contentType: blob.contentType,
+    size: blob.size,
+    sha256: blob.sha,
+    senderSha256: blob.senderSha ?? null,
+    fileName: next.fileName,
+    width: blob.width,
+    height: blob.height,
+    note,
+    authorType: author.type,
+    authorId: author.id,
+    runId: next.runId,
+  });
+  await inTx?.(tx);
+  await enqueueIndex(tx, { orgId, kind: "file", sourceId: artifactId });
+  await recordAudit(tx, {
+    orgId,
+    actor: { type: author.type, id: author.id },
+    action: "artifact.version_created",
+    target: { type: "artifact", id: artifactId },
+    details: { version, size: blob.size, note },
+  });
+  return a;
 }
 
 /** A new version of `current`: blob, rows (a newer version in between is a conflict), index, audit, event. */
@@ -2031,46 +2246,11 @@ export async function insertVersion(
   const title = input.title?.trim().slice(0, ARTIFACT_LIMITS.titleChars) || current.title;
   const note = input.note?.trim().slice(0, 500) || null;
   const row = await db.transaction(async (tx) => {
-    const [a] = await tx
-      .update(artifacts)
-      .set({
-        currentVersion: version,
-        title,
-        excerpt: input.excerpt,
-        updatedByType: author.type,
-        updatedById: author.id,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(artifacts.id, artifactId), eq(artifacts.currentVersion, current.currentVersion)))
-      .returning();
+    const { excerpt, stored } = input;
+    const runId = actor.type === "agent" ? (actor.runId ?? null) : null;
+    const next = { title, excerpt, fileName: stored.fileName ?? null, note, blob, author, runId };
+    const a = await insertVersionRows(tx, current, next, input.inTx);
     if (!a) throw new ConflictError("Someone saved a newer version. Reload and try again.");
-    await tx.insert(artifactVersions).values({
-      orgId,
-      artifactId,
-      version,
-      storageConfigId: blob.storageConfigId,
-      blobKey: blob.key,
-      contentType: blob.contentType,
-      size: blob.size,
-      sha256: blob.sha,
-      senderSha256: blob.senderSha ?? null,
-      fileName: input.stored.fileName ?? null,
-      width: blob.width,
-      height: blob.height,
-      note,
-      authorType: author.type,
-      authorId: author.id,
-      runId: actor.type === "agent" ? (actor.runId ?? null) : null,
-    });
-    await input.inTx?.(tx);
-    await enqueueIndex(tx, { orgId, kind: "file", sourceId: artifactId });
-    await recordAudit(tx, {
-      orgId,
-      actor: author,
-      action: "artifact.version_created",
-      target: { type: "artifact", id: artifactId },
-      details: { version, size: blob.size, note },
-    });
     return a;
   });
   const artifact = view(row, editableKind(row.kind));
@@ -2601,11 +2781,12 @@ export async function fileReach(db: Database, orgId: string, artifactId: string,
   }
   if (!a.channelId) {
     // A file of the Drive itself lives with its maker (ADR 0157, amendment 2026-11-17).
-    const maker = await makerName(db, orgId, a.createdByType, a.createdById);
+    // An app that made it is nobody who sees it.
+    const maker = a.createdByType === "app" ? "" : await makerName(db, orgId, a.createdByType, a.createdById);
     const who =
       a.share === "people"
-        ? `${maker}, ${await sharedList(db, orgId, a.userIds, a.roleIds)}`
-        : `${maker} and administrators`;
+        ? `${maker && `${maker}, `}${await sharedList(db, orgId, a.userIds, a.roleIds)}`
+        : `${maker && `${maker} and `}administrators`;
     return `It is in the Drive, not shared with the whole workspace: only ${who} see it.`;
   }
   if (a.share === "everyone") return "It was shared with the whole workspace: everyone in the workspace sees it.";
@@ -2915,6 +3096,48 @@ export async function storedFileById(
     .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
   if (a?.kind !== "file") return null;
   return storedOf(deps, a, await versionRow(deps.db, a, version));
+}
+
+/**
+ * A file as an app reads it, by its id alone: only for what weighed who reads it before (`workspace-apps/places`). Where
+ * its bytes are, or, for a live file, the bytes made of it now: a document's as Markdown. Null when it is gone.
+ */
+export async function fileForApp(
+  deps: ArtifactDeps,
+  orgId: string,
+  artifactId: string,
+): Promise<({ name: string; type: string } & ({ stored: StoredObject } | { body: Uint8Array })) | null> {
+  const [a] = await deps.db
+    .select()
+    .from(artifacts)
+    .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
+  if (!a) return null;
+  const v = await versionRow(deps.db, a);
+  if (isLiveArtifactKind(a.kind)) {
+    const made = await liveFile(deps, a, a.kind, v, a.kind === "document" ? { format: "md" } : {});
+    return { name: made.filename, type: made.contentType, body: made.body };
+  }
+  const { storageConfigId, blobKey, size, contentType } = v;
+  return { name: v.fileName ?? a.title, type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
+}
+/**
+ * The same for the answer of an agent that works for an app (ADR 0409 §12): a file the agent reads itself, and none of a
+ * confidential thread. Null: no such one.
+ */
+export async function fileForAnswer(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
+  if (!UUID.test(artifactId)) return null;
+  await readable(deps, actor, orgId, artifactId);
+  const { workspaceAppSealedFiles: sealed } = schema;
+  return (await deps.db.$count(sealed, eq(sealed.artifactId, artifactId))) > 0
+    ? null
+    : fileForApp(deps, orgId, artifactId);
+}
+/** Where an object of a workspace's is kept. */
+export interface StoredObject {
+  orgId: string;
+  storageConfigId: string | null;
+  blobKey: string;
+  size: number;
 }
 
 /**
@@ -3234,9 +3457,16 @@ export async function listArtifactVersions(
     .from(artifactVersions)
     .where(eq(artifactVersions.artifactId, a.id))
     .orderBy(desc(artifactVersions.version));
+  // Only the app that made a file writes in it.
+  const byApp = rows.some((v) => v.authorType === "app");
+  const app = byApp ? (await fileAppNames(deps.db, orgId, [a.id])).get(a.id) : undefined;
   return rows.map((v) => ({
     version: v.version,
-    author: { type: v.authorType as ArtifactAuthor["type"], id: v.authorId },
+    author: {
+      type: v.authorType as ArtifactAuthor["type"],
+      id: v.authorId,
+      ...(app && v.authorType === "app" ? { name: app } : {}),
+    },
     note: v.note,
     createdAt: v.createdAt.toISOString(),
   }));
@@ -3885,22 +4115,34 @@ type Ownable = Pick<ArtifactRow, "id" | "createdByType" | "createdById">;
  */
 async function deletableIds(db: Database, userId: string, orgId: string, list: Ownable[]): Promise<Set<string>> {
   const membership = await requireActiveMembership(db, userId, orgId);
-  const read =
-    madeByAgents(membership, list).length > 0
-      ? await readTogether(db, deletableReads(db, membership, userId, list))
-      : { owned: [], asked: [] };
+  const asks = madeBy(membership, list, "agent").length + madeBy(membership, list, "app").length > 0;
+  const read = asks
+    ? await readTogether(db, deletableReads(db, membership, userId, list))
+    : { owned: [], ownedApps: [], asked: [] };
   return deletableOf(membership, userId, list, read);
 }
 
-/** The files whose deleting takes a read: an agent's, for whoever is no administrator. */
-const madeByAgents = (membership: Membership, list: Ownable[]) =>
-  can(membership, "configure") ? [] : list.filter((a) => a.createdByType === "agent");
+/** The files whose deleting takes a read: an agent's or a Workspace app's, for whoever is no administrator. */
+const madeBy = (membership: Membership, list: Ownable[], type: "agent" | "app") =>
+  can(membership, "configure") ? [] : list.filter((a) => a.createdByType === type);
 
 /** What `deletableOf` reads. */
 function deletableReads(db: Database, membership: Membership, userId: string, list: Ownable[]) {
   const { orgId } = membership;
-  const byAgent = madeByAgents(membership, list);
+  const { workspaceApps: apps } = schema;
+  const byAgent = madeBy(membership, list, "agent");
+  const byApp = madeBy(membership, list, "app");
   return {
+    // What an app posted is its owner's to clean up, as an agent's is.
+    ownedApps: db
+      .select({ id: apps.id })
+      .from(apps)
+      .where(
+        and(
+          eq(apps.ownerUserId, userId),
+          isAnyOf(apps.id, [...new Set(byApp.map((a) => a.createdById))], { check: eq(apps.orgId, orgId) }),
+        ),
+      ),
     owned: db
       .select({ id: schema.agents.id })
       .from(schema.agents)
@@ -3938,14 +4180,14 @@ function deletableOf(
   membership: Membership,
   userId: string,
   list: Ownable[],
-  { owned, asked }: { owned: { id: string }[]; asked: { artifactId: string }[] },
+  { owned, ownedApps, asked }: Record<"owned" | "ownedApps", { id: string }[]> & { asked: { artifactId: string }[] },
 ): Set<string> {
   if (can(membership, "configure")) return new Set(list.map((a) => a.id));
-  const ownedAgents = new Set(owned.map((r) => r.id));
+  const theirs = { agent: new Set(owned.map((r) => r.id)), app: new Set(ownedApps.map((r) => r.id)) };
   const made = (a: Ownable) =>
     a.createdByType === "person"
       ? a.createdById === userId
-      : a.createdByType === "agent" && ownedAgents.has(a.createdById);
+      : theirs[a.createdByType === "app" ? "app" : "agent"].has(a.createdById);
   return new Set([...list.filter(made).map((a) => a.id), ...asked.map((r) => r.artifactId)]);
 }
 
@@ -4105,6 +4347,7 @@ export async function withPersonFacts<
   const { chans, dmMembers } = read;
   const deletable = deletableOf(membership, userId, ownable, read);
   const conversations = fileConversationsOf(read.talks);
+  const posted = await namesOfApps(db, orgId, list);
   const admin = read.held[0]?.admin === true;
   const myRoles = new Set(read.held[0]?.roles);
   const keeps = (a: T) => mine(a) || admin;
@@ -4148,6 +4391,7 @@ export async function withPersonFacts<
   );
   return list.map((a) => ({
     ...a,
+    createdBy: posted.get(a.id) ?? a.createdBy,
     // What lives in its conversation was never in the Drive, so it has no trash to go to (ADR 0113).
     canDelete: a.inDrive && deletable.has(a.id),
     audience: a.channelId ? (audience.get(a.channelId) ?? { kind: "dm", with: null }) : { kind: "workspace" },
@@ -4156,6 +4400,17 @@ export async function withPersonFacts<
     myAccess: edits(a) ? ("edit" as const) : ("view" as const),
     conversation: conversations.get(a.id) ?? null,
   }));
+}
+
+/** Of the files that an app posted or made, by file: the app with its name. */
+async function namesOfApps(db: Database, orgId: string, list: readonly Pick<ArtifactView, "id" | "createdBy">[]) {
+  const theirs = list.filter((a) => a.createdBy.type === "app");
+  const names = await fileAppNames(
+    db,
+    orgId,
+    theirs.map((a) => a.id),
+  );
+  return new Map(theirs.map(({ id, createdBy }) => [id, { ...createdBy, name: names.get(id) }]));
 }
 
 /** The people (active members of this workspace) and roles (its own, never `everyone`) a list may hold. */
@@ -4286,6 +4541,21 @@ async function workspaceAgents(db: Database, orgId: string, ids: string[]) {
   return new Set(rows.map((r) => r.id));
 }
 
+/** A file of the Drive whose access this person may change (`setFileAccess`): refused to anyone else. */
+export async function sharableFile(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string) {
+  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
+  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
+  if (!(await changesSharing(deps.db, userId, orgId, a))) {
+    throw new ForbiddenError(
+      a.channelId
+        ? "Only who edits the file in its conversation changes who sees and edits it"
+        : "Only who made the file and administrators change who sees and edits it",
+      "artifact.sharing_forbidden",
+    );
+  }
+  return a;
+}
+
 /**
  * Compartilhar with levels (ADR 0202): who sees a file and who edits it, people, roles and agents. Whoever may change
  * who sees it (`setFileSharing`) and edits it may change this. Stored as its sharing (who sees), its editors (who
@@ -4300,16 +4570,7 @@ export async function setFileAccess(
   input: FileAccessInput,
 ) {
   const { db } = deps;
-  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
-  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
-  if (!(await changesSharing(db, userId, orgId, a))) {
-    throw new ForbiddenError(
-      a.channelId
-        ? "Only who edits the file in its conversation changes who sees and edits it"
-        : "Only who made the file and administrators change who sees and edits it",
-      "artifact.sharing_forbidden",
-    );
-  }
+  const a = await sharableFile(deps, userId, orgId, artifactId);
   const level = (v: unknown, allowed: readonly AccessLevel[], what: string): AccessLevel => {
     if (typeof v === "string" && allowed.includes(v as AccessLevel)) return v as AccessLevel;
     throw new ValidationError(`${what}: one of ${allowed.join(", ")}`, "artifact.access_invalid");
@@ -4566,7 +4827,18 @@ async function deletedRow(db: Database, actor: ArtifactActor | null, orgId: stri
 }
 
 /** The titles of the files of `ids` that this person or agent reads, in the trash or not, in the order given. */
-export async function readableTitles(db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) {
+export const readableTitles = async (db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) =>
+  (await readableOnes(db, actor, orgId, ids)).map(({ title }) => title);
+
+/** Which of these files, in the trash or not, this person or agent reads. */
+export const readableArtifactIds = async (
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  ids: readonly string[],
+): Promise<Set<string>> => new Set((await readableOnes(db, actor, orgId, ids)).map(({ id }) => id));
+
+async function readableOnes(db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) {
   const valid = ids.filter((id) => UUID.test(id));
   if (valid.length === 0) return [];
   const rows = await db
@@ -4574,12 +4846,12 @@ export async function readableTitles(db: Database, actor: ArtifactActor, orgId: 
     .from(artifacts)
     .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, valid)));
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const titles: string[] = [];
+  const read: ArtifactRow[] = [];
   for (const id of valid) {
     const a = byId.get(id);
-    if (a && (await canRead(db, actor, orgId, a))) titles.push(a.title);
+    if (a && (await canRead(db, actor, orgId, a))) read.push(a);
   }
-  return titles;
+  return read;
 }
 
 /** Still in the trash: deleted, and not longer ago than the trash keeps files. */
@@ -4616,14 +4888,20 @@ export async function listDeletedArtifacts(
     (a.channelId ? readable.has(a.channelId) : admin || madeByPerson(a, userId)) || sharedIds.has(a.id);
   const deletable = await deletableIds(db, userId, orgId, rows.filter(reads));
   const out: TrashedArtifactView[] = [];
+  const posted = await fileAppNames(
+    db,
+    orgId,
+    rows.flatMap((a) => (a.createdByType === "app" && deletable.has(a.id) ? [a.id] : [])),
+  );
   for (const a of rows) {
     if (!deletable.has(a.id)) continue;
+    const name = posted.get(a.id);
     out.push({
       id: a.id,
       title: a.title,
       kind: a.kind,
       channelId: a.channelId,
-      createdBy: { type: a.createdByType as ArtifactAuthor["type"], id: a.createdById },
+      createdBy: { type: a.createdByType as ArtifactAuthor["type"], id: a.createdById, ...(name ? { name } : {}) },
       deletedAt: (a.deletedAt as Date).toISOString(),
       purgeAt: purgeAt(a.deletedAt as Date).toISOString(),
     });
@@ -4681,10 +4959,15 @@ export async function restoreArtifact(
 /** Removes these versions' blobs and rows (the artifact row stays as a tombstone). */
 async function dropVersions(deps: ArtifactDeps, list: { version: VersionRow; orgId: string }[]) {
   for (const { version: v, orgId } of list) {
-    const store = await deps.blobs.forConfig(orgId, v.storageConfigId).catch(() => null);
-    await store?.delete(v.blobKey).catch(() => undefined);
-    await store?.delete(transcriptKey(v.blobKey)).catch(() => undefined);
-    await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id));
+    const drop = async ({ storageConfigId, blobKey }: Pick<VersionRow, "storageConfigId" | "blobKey">) => {
+      const store = await deps.blobs.forConfig(orgId, storageConfigId).catch(() => null);
+      await store?.delete(blobKey).catch(() => undefined);
+      await store?.delete(transcriptKey(blobKey)).catch(() => undefined);
+    };
+    await drop(v);
+    const [at] = await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id)).returning();
+    // It went to the workspace's new storage since its place was read.
+    if (at && at.blobKey !== v.blobKey) await drop(at);
   }
   return list.length;
 }
@@ -4763,6 +5046,21 @@ export async function purgeArtifactNow(deps: ArtifactDeps, userId: string, orgId
   await dropVersions(deps, versions);
   if (isLiveArtifactKind(a.kind)) await dropLiveContent(deps, orgId, a.id);
   await publishListChanged(deps.pubsub, orgId, "artifacts");
+}
+
+/** Files of a room that no person reads, gone with what they were for (ADR 0409 §12): as purged, and told to nobody. */
+export async function discardRoomFiles(deps: ArtifactDeps, orgId: string, ids: readonly string[]) {
+  if (ids.length === 0) return;
+  const its = and(eq(artifacts.orgId, orgId), inArray(artifacts.id, [...ids]), eq(artifacts.inDrive, false));
+  const gone = new Date(Date.now() - ARTIFACT_TRASH_DAYS * 86_400_000 - 1000);
+  const rows = await deps.db.update(artifacts).set({ deletedAt: gone }).where(its).returning();
+  const versions = await deps.db
+    .select({ version: artifactVersions, orgId: artifacts.orgId })
+    .from(artifactVersions)
+    .innerJoin(artifacts, eq(artifacts.id, artifactVersions.artifactId))
+    .where(its);
+  await dropVersions(deps, versions);
+  for (const { id, kind } of rows) if (isLiveArtifactKind(kind)) await dropLiveContent(deps, orgId, id);
 }
 
 /** Of the files attached to these messages (`meta.artifacts`), the deleted ones: for `markDeletedArtifacts`. */
@@ -5562,20 +5860,23 @@ async function liveKeptBytes(db: Database, fileId: string) {
 
 /** Removes a live file's document, its changes, its picture requests and its pictures (blobs first); the row stays. */
 async function dropLiveContent(deps: ArtifactDeps, orgId: string, fileId: string) {
-  const assets = await deps.db
-    .select({ storageConfigId: schema.liveAssets.storageConfigId, blobKey: schema.liveAssets.blobKey })
-    .from(schema.liveAssets)
-    .where(eq(schema.liveAssets.artifactId, fileId));
-  for (const asset of assets) {
-    const store = await deps.blobs.forConfig(orgId, asset.storageConfigId).catch(() => null);
-    await store?.delete(asset.blobKey).catch(() => undefined);
-  }
-  await deps.db.transaction(async (tx) => {
-    await tx.delete(schema.liveAssets).where(eq(schema.liveAssets.artifactId, fileId));
+  const its = eq(schema.liveAssets.artifactId, fileId);
+  const place = { storageConfigId: schema.liveAssets.storageConfigId, blobKey: schema.liveAssets.blobKey };
+  const drop = async ({ storageConfigId, blobKey }: { storageConfigId: string | null; blobKey: string }) => {
+    const store = await deps.blobs.forConfig(orgId, storageConfigId).catch(() => null);
+    await store?.delete(blobKey).catch(() => undefined);
+  };
+  const assets = await deps.db.select(place).from(schema.liveAssets).where(its);
+  for (const asset of assets) await drop(asset);
+  const last = await deps.db.transaction(async (tx) => {
+    const rows = await tx.delete(schema.liveAssets).where(its).returning(place);
     await tx.delete(schema.liveImageRequests).where(eq(schema.liveImageRequests.artifactId, fileId));
     await tx.delete(schema.liveDocUpdates).where(eq(schema.liveDocUpdates.artifactId, fileId));
     await tx.delete(schema.liveDocs).where(eq(schema.liveDocs.artifactId, fileId));
+    return rows;
   });
+  // Some went to the workspace's new storage since their places were read.
+  for (const asset of last) if (!assets.some(({ blobKey }) => blobKey === asset.blobKey)) await drop(asset);
 }
 
 /**

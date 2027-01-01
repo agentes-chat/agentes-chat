@@ -1,4 +1,4 @@
-import { useApi, useAuthConfig, useLinksShown } from "@agenteschat/client";
+import { useApi, useAuthConfig, useLinksShown, useWorkspaceApps } from "@agenteschat/client";
 import { CLOUD_AFFILIATES_URL, showsAbout } from "@agenteschat/client/lib/about";
 import { isAppLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { useMutation } from "@tanstack/react-query";
@@ -27,6 +27,7 @@ import { FocusLive, goBack } from "../shared/parts";
 import { SkyPage } from "../shared/SkyPage";
 import { PageSplitScreen, type SplitPages, useLitPage, useOpenPage } from "../shared/SplitPanes";
 import { StatusScreen } from "../status/StatusScreen";
+import { LentAppsScreen } from "../workspace-apps/LentApps";
 import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
 import { AppearancePage } from "./AppearanceScreen";
@@ -55,6 +56,7 @@ const ME_PAGE_VIEWS = {
   "/me/status": () => <StatusScreen />,
   "/me/notifications": () => <NotificationsPage />,
   "/me/linked-accounts": () => <LinkedAccountsPage />,
+  "/me/lent-apps": () => <LentAppsScreen />,
   "/me/start": () => <StartPage />,
   "/me/appearance": () => <AppearancePage />,
   "/me/sounds": () => <SoundsPage />,
@@ -168,12 +170,15 @@ function Preferences() {
 /** What is yours: the account, what is linked to it and your AIs. */
 function Yours() {
   const { t } = useTranslation();
+  const apps = useWorkspaceApps(useOrg().orgId).data;
   const row = usePageRow();
   return (
     <GroupedList>
       {row("/me/account", "person", t("mobile.me.account.title"))}
       {/* The outside apps linked to the account and the Google account of their meetings, for who has either. */}
       {useLinksShown() ? row("/me/linked-accounts", "link", t("settings.section.links")) : null}
+      {/* What Workspace apps hold of mine (ADR 0409 §8), where this server runs them. */}
+      {apps?.on ? row("/me/lent-apps", "key", t("settings.section.lent")) : null}
       {row("/ai-accounts", "chart", t("settings.section.usage"))}
     </GroupedList>
   );

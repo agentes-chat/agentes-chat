@@ -4,8 +4,9 @@ import { getChannelCached } from "../context";
 import { ConflictError } from "../errors";
 import { cutText } from "../format";
 import { announceMessageMemories } from "../message-memories";
+import { isAppPost, replacesUntrusted } from "../message-origin";
 import { isRightHand } from "../right-hand";
-import { isMailRoomKey } from "../routine-brief";
+import { learnsNothingIn } from "../routine-brief";
 import { asOneEntry, ENTRY_RULE, lastEntries, neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
@@ -135,7 +136,7 @@ export function parseReflectOutput(text: string): ReflectOutput {
 }
 
 export interface ReflectResult {
-  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "mail";
+  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "no_learning";
   results: ConsolidateResult[];
   rejected: { content: string; reason: "secret" | "permissions" | "no_sources" }[];
   proposals: string[];
@@ -165,8 +166,8 @@ export async function reflectThread(
   const last = thread?.messages.at(-1);
   if (!thread || !last) return { ...out, skipped: "missing" };
   // As a run there learns nothing (`afterTurnDone`): what the agent answered in an email's room says what it was told.
-  if (isMailRoomKey((await getChannelCached(db, input.orgId, thread.root.channelId))?.dmKey)) {
-    return { ...out, skipped: "mail" };
+  if (learnsNothingIn((await getChannelCached(db, input.orgId, thread.root.channelId))?.dmKey)) {
+    return { ...out, skipped: "no_learning" };
   }
   const [state] = await db
     .select()
@@ -243,7 +244,9 @@ export async function reflectThread(
 
   for (const [n, item] of parsed.items.entries()) {
     const sources = item.sources.map((r) => refs.get(r.trim())).filter((s): s is NonNullable<typeof s> => Boolean(s));
-    if (sources.length === 0) {
+    // What an app posted teaches no agent: beside a person's or an agent's words it only says what they were about.
+    const byPost = sources.some(({ message }) => message && isAppPost(message));
+    if (sources.every(({ message }) => message && isAppPost(message))) {
       out.rejected.push({ content: item.content, reason: "no_sources" });
       continue;
     }
@@ -305,7 +308,7 @@ export async function reflectThread(
           confidence: item.confidence,
           createdByKind: "job",
         },
-        memoryJudging(deps),
+        { ...memoryJudging(deps), ...(byPost ? { mayReplace: replacesUntrusted } : {}) },
       );
       out.results.push(res);
       await announceMessageMemories(deps, input.orgId, res.item).catch(() => {});
@@ -318,16 +321,17 @@ export async function reflectThread(
 
   for (const entity of parsed.entities.slice(0, 20)) {
     if (!entity.note.trim() || looksLikeSecret(entity.note)) continue;
-    if (await changesPermissions(judge, input.orgId, entity.note)) continue;
     const cited = (Array.isArray(entity.sources) ? entity.sources : []).flatMap(
-      (r) => refs.get(String(r).trim())?.message?.id ?? [],
+      (r) => refs.get(String(r).trim())?.message ?? [],
     );
+    if (cited.length > 0 && cited.every(isAppPost)) continue;
+    if (await changesPermissions(judge, input.orgId, entity.note)) continue;
     await refreshEntityProfile(db, {
       orgId: input.orgId,
       name: entity.name,
       type: entity.type,
       note: entity.note,
-      sourceIds: cited.length > 0 ? [...new Set(cited)] : thread.messages.map((m) => m.id),
+      sourceIds: cited.length > 0 ? [...new Set(cited.map((m) => m.id))] : thread.messages.map((m) => m.id),
       channelIds,
       trusted: thread.messages.every(isTrustedMessage),
     }).catch((error: unknown) => {

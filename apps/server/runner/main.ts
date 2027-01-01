@@ -106,7 +106,7 @@ import type { DataListener, DataSocket } from "./streams";
 import { runTaskWrapper } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalsOptions } from "./terminal";
 import { probeToolchains, TOOLCHAINS_FILE } from "./toolchains";
-import { runWorker } from "./worker";
+import { runAppWorker, runWorker } from "./worker";
 
 const HELP = `agentes-runner ${RUNNER_VERSION}: connects this computer to agentes.chat
 
@@ -224,6 +224,7 @@ const VALUE_FLAGS = new Set([
   "run",
   "home",
   "agent",
+  "app",
   "code",
   "agent-uid-range",
   "token-env",
@@ -601,9 +602,10 @@ async function app(): Promise<number> {
  */
 async function worker(p: Parsed): Promise<number> {
   const agentId = flagString(p, "agent");
+  const appId = flagString(p, "app");
   const dir = flagString(p, "dir");
-  if (!agentId || !dir || !flagString(p, "home")) {
-    console.error("Usage: agentes-runner worker --agent <id> --dir <folder> --home <dir>");
+  if (!agentId === !appId || !dir || !flagString(p, "home")) {
+    console.error("Usage: agentes-runner worker (--agent <id> | --app <id>) --dir <folder> --home <dir>");
     return 1;
   }
   if (process.getuid?.() === 0) {
@@ -619,16 +621,13 @@ async function worker(p: Parsed): Promise<number> {
   const folder = expandHome(dir);
   // Started in our program's own folder (`inOwnFolder`): what it starts in turn begins in its agent's.
   process.chdir(folder);
-  return runWorker({
-    agentId,
-    browserPorts: browserPortsForUid(process.getuid?.() ?? 0),
-    home: runnerHome(),
-    dir: folder,
-    input: process.stdin,
-    output: process.stdout,
+  const its = {
+    ...{ home: runnerHome(), dir: folder, input: process.stdin, output: process.stdout },
     // The root runner's log stamps it.
-    log: (line) => toStderr(line),
-  });
+    log: (line: string) => toStderr(line),
+  };
+  if (appId) return runAppWorker({ ...its, appId });
+  return runWorker({ ...its, agentId: agentId ?? "", browserPorts: browserPortsForUid(process.getuid?.() ?? 0) });
 }
 
 /** Internal kernel self-check run by root in the candidate agent slice; prints the /tmp it sees for root to check. */

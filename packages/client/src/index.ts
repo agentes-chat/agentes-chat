@@ -15,6 +15,7 @@ import type { TransportOptions } from "./api/http";
 import { createHttpApi } from "./api/http-client";
 
 export * from "./api/account-safety";
+export * from "./api/agent-app-work";
 export * from "./api/agent-email";
 export * from "./api/agent-proxies";
 export * from "./api/ai-hub";
@@ -25,9 +26,11 @@ export * from "./api/connection-levels";
 export * from "./api/context";
 export * from "./api/databases";
 export * from "./api/email-domain";
+export * from "./api/hand-offs";
 export * from "./api/http";
 export * from "./api/http-client";
 export * from "./api/keys";
+export * from "./api/lending";
 export * from "./api/missions";
 export * from "./api/outbox";
 export * from "./api/phone-setup";
@@ -35,8 +38,16 @@ export * from "./api/queries";
 export * from "./api/read-ahead";
 export * from "./api/snapshot";
 export * from "./api/types";
-export type { DiskFile } from "./api/upload";
+export type { DiskFile, PartUploadOptions } from "./api/upload";
 export * from "./api/who-uses";
+export * from "./api/workspace-app-accounts";
+export * from "./api/workspace-app-browsers";
+export * from "./api/workspace-app-connectors";
+export * from "./api/workspace-app-conversation";
+export * from "./api/workspace-app-manage";
+export * from "./api/workspace-app-packages";
+export * from "./api/workspace-app-places";
+export * from "./api/workspace-app-requests";
 export {
   AGENT_ARROW,
   applyBrowserHandoff,
@@ -615,6 +626,7 @@ export {
   useSavedForSecret,
   useSaveSecretToVault,
   useSyncVaultConnection,
+  useTakeAppOffItem,
   useUpdateVaultConnection,
   useUpdateVaultItem,
   useVault,
@@ -635,6 +647,7 @@ export type {
   VaultImportInput,
   VaultImportResult,
   VaultItem,
+  VaultItemApp,
   VaultItemDetail,
   VaultItemInput,
   VaultItemKind,

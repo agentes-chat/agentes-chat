@@ -189,7 +189,7 @@ describe("deleting an account", () => {
     expect(row?.deletionRequestedBy).toBeNull();
     expect((await orgRow(two.id))?.deletionDueAt).toEqual(earlier.dueAt);
     expect(signals).toContainEqual({ type: "machine.accounts", machineId });
-    expect(signals).not.toContainEqual({ type: "machine.revoke", machineId });
+    expect(signals).not.toContainEqual(expect.objectContaining({ type: "machine.revoke", machineId }));
     expect(await f.db.select().from(schema.machineAccounts)).toMatchObject([{ machineId, status: "removing" }]);
     const due = new Date(dueAt).toISOString();
     expect(await feedOf("organization.deletion_requested")).toMatchObject([
@@ -284,8 +284,8 @@ describe("deleting an account", () => {
       ["Bia's laptop", true],
       ["Team server", false],
     ]);
-    expect(signals).toContainEqual({ type: "machine.revoke", machineId: laptop });
-    expect(signals).not.toContainEqual({ type: "machine.revoke", machineId: server });
+    expect(signals).toContainEqual({ type: "machine.revoke", machineId: laptop, letGo: true });
+    expect(signals).not.toContainEqual(expect.objectContaining({ type: "machine.revoke", machineId: server }));
     expect(await agentComputer()).toBeNull();
     expect(await auditOf("machine.deleted")).toMatchObject([
       { orgId: f.org.id, actorId: bia.id, targetId: laptop, details: { name: "Bia's laptop", agents: [f.agent.id] } },

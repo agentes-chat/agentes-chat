@@ -54,6 +54,7 @@ import { enqueue } from "./outbox";
 import { type PushLocale, type PushTextInput, pushLocale, renderPush } from "./push-messages";
 import { routinePlanWaits, routineRunsOpen } from "./routine-plan-waits";
 import { accountClosed, accountInUse, readRefusal, STANDING_COLUMNS } from "./standing";
+import { APP_NOTICE_KIND, isNoticeShown, nextAppPush } from "./workspace-apps/notices/push";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -241,7 +242,7 @@ function toldAs<R extends Pick<NotificationRow, "kind" | "waiting" | "actors" | 
  * in their car up to that message (`heardInCar`), and this tells what came after.
  */
 export async function enqueuePush(
-  db: Database,
+  db: Executor,
   row: NotificationRow,
   now = new Date(),
   prefs?: NoticePrefs,
@@ -536,15 +537,17 @@ export function pushIsQuiet(kind: string, waiting: boolean): boolean {
  * How a push groups on an iPhone (ADR 0071, addendum of 2026-12-07): `thread`, its conversation (a thread, else a
  * channel or DM, else its kind), so one conversation's pushes stack together; `collapseId`, what a later push replaces.
  * An agent's answers replace each other per conversation, so the list holds its latest answer there, not each one, and
- * a missed call its ring (`line`, that ring's id); any other notification replaces only its own earlier push (a
- * reminder, a snooze's wake). Never one key for a whole call: released apps open each key once while they run, so
- * Answer on a second ring of the call would do nothing.
+ * a missed call its ring (`line`, that ring's id). A Workspace app's replace each other too, for the next one says how
+ * many wait. Any other notification replaces only its own earlier push (a reminder, a snooze's wake). Never one key for a
+ * whole call: released apps open each key once while they run, so Answer on a second ring of the call would do nothing.
  */
 export function pushGrouping(
   row: Pick<NotificationRow, "id" | "kind">,
-  source: Pick<NotificationSource, "channelId" | "threadId">,
+  source: Pick<NotificationSource, "channelId" | "threadId" | "workspaceAppId">,
   line?: string,
 ): { thread: string; collapseId: string } {
+  if (row.kind === APP_NOTICE_KIND && source.workspaceAppId)
+    return { thread: `app:${source.workspaceAppId}`, collapseId: `app:${source.workspaceAppId}` };
   const conversation = source.threadId ?? source.channelId;
   const place = source.threadId ? `t:${source.threadId}` : source.channelId ? `c:${source.channelId}` : null;
   const reply = row.kind === "agent_reply" && conversation ? `reply:${conversation}` : null;
@@ -742,9 +745,19 @@ export const PUSH_PLACE_KEYS = [
   // A device and a request about it (bring your own devices): the apps open its page or the request.
   "phoneId",
   "requestId",
+  // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's apps.
+  "workspaceAppId",
+  // An account the reader connected of their own (ADR 0409 §8): their settings, not the app's page among the workspace's.
+  "own",
+  // One of a Workspace app's own (ADR 0409 §11): the app, and the page in it.
+  "appHandle",
+  "appRoute",
   // A call (ADR 0298): the phone opens its conversation and its ring.
   "callId",
 ] as const;
+
+/** Apple and Google refuse a push over 4 KiB, and a browser one hardly less. */
+const PUSH_ROUTE_BYTES = 1024;
 
 /** The in-app page a browser notification opens: the inbox, which opens the notification itself. */
 export function pushPagePath(orgId: string): string {
@@ -851,6 +864,7 @@ async function pushWords(
   notice: NotificationRow,
   stalled: Awaited<ReturnType<typeof stalledRoutines>>,
   prefs: NoticePrefs,
+  waits?: number,
 ) {
   const row = toldAs(notice, prefs) ?? notice;
   const source = row.source as NotificationSource;
@@ -908,6 +922,17 @@ async function pushWords(
     personal,
     routines: stalled?.count ?? (row.kind === "routine_waiting_plan" ? row.count : null),
     overdue: Boolean(latest.resetsAt),
+    waits: waits ?? null,
+    halted: latest.halted ?? null,
+    webhook: latest.webhook ?? null,
+    schedule: latest.schedule ?? null,
+    version: latest.version ?? null,
+    messages: latest.messages === true,
+    account: latest.account ?? null,
+    accounts: latest.accounts ?? null,
+    takenBack: latest.takenBack === true,
+    listener: latest.listener ?? null,
+    computer: latest.computer ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
   return { text, actor, image };
@@ -930,6 +955,9 @@ async function pushWords(
  *
  * Someone in more than one workspace also hears it in the apps they have open, once (`notice.elsewhere`): the one that
  * shows another workspace says it. Nothing goes anywhere once the person can't read the workspace (`workspaceOf`).
+ *
+ * A Workspace app's own (ADR 0409 §11) come one a minute at most: the one that is due is the app's newest, whichever row
+ * asked for it, and says how many wait (`nextAppPush`).
  *
  * A call that rings goes to the phones again every `RING_AGAIN_MS` (`ring`: which time this is), each push replacing
  * the last one there, until its row is done (answered, declined, missed or ended anywhere) or the ring is over. A
@@ -962,11 +990,32 @@ export async function deliverPush(
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
   const [row] = await db.select().from(notifications).where(eq(notifications.id, notificationId));
-  if (!row) return none;
+  if (row?.kind !== APP_NOTICE_KIND) return row ? deliverRow(deps, row, now, options) : none;
+  const next = await nextAppPush(db, row, now);
+  if (!next) return none;
+  try {
+    // Named by its own time, where it isn't the row that asked for it.
+    const at = next.row.id === row.id ? options.at : undefined;
+    return await deliverRow(deps, next.row, now, { ...options, at, waits: next.waits });
+  } catch (error) {
+    await next.release();
+    throw error;
+  }
+}
+
+async function deliverRow(
+  deps: PushDeps,
+  row: NotificationRow,
+  now: Date,
+  options: NonNullable<Parameters<typeof deliverPush>[2]> & { waits?: number },
+): Promise<PushDelivery> {
+  const none: PushDelivery = { sent: 0, removed: 0, failed: 0 };
+  const { db } = deps;
   const prefs = await readNoticePrefs(db, row.orgId, row.userId);
   if (!pushWorthy(row, now, prefs)) return none;
   // Muted while the push was held for them (`held`): it stays in their inbox alone.
   if (options.held && (await mutedFor(db, row.orgId, row, [row.userId])).has(row.userId)) return none;
+  if (!(await isNoticeShown(db, row))) return none;
   const ringEnds = row.kind === "call_incoming" ? row.createdAt.getTime() + RING_MS : null;
   if (ringEnds !== null && now.getTime() >= ringEnds) return none;
   // A device that was away through the ring never hears of it as one: the missed call has a notice of its own.
@@ -985,7 +1034,8 @@ export async function deliverPush(
   }
   // Before the devices: held for them, it is news now to an app with another workspace open. A ring has `call.ring`.
   const first = !options.held && !options.ring && !options.only && ringEnds === null;
-  const words = first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled, prefs) : null;
+  const words =
+    first && deps.pubsub && workspace.several ? await pushWords(db, row, stalled, prefs, options.waits) : null;
   if (words) {
     const devices = [...targets.phones, ...targets.browsers].map((d) => d.locale);
     const at = options.at ?? row.updatedAt.toISOString();
@@ -1036,15 +1086,27 @@ export async function deliverPush(
     });
   }
 
-  const { text: newest, actor, image } = words ?? (await pushWords(db, row, stalled, prefs));
+  const { text: newest, actor, image } = words ?? (await pushWords(db, row, stalled, prefs, options.waits));
   const text = car?.line && car.messageId !== about.source.messageId ? { ...newest, text: car.line } : newest;
   const data: Record<string, unknown> = { orgId: row.orgId, kind: row.kind, notificationId: row.id };
   if (deps.server) data.server = deps.server;
   // Whose it is: a phone or browser signed in to this server with several accounts opens it as theirs (ADR 0183).
   data.user = row.userId;
+  const latest = row.latest as NotificationLatest;
+  // Several of a Workspace app's wait, or a route that alone would fill what a push may weigh: the inbox says which.
+  const inApp = (options.waits ?? 0) <= 1 && Buffer.byteLength(source.appRoute ?? "") <= PUSH_ROUTE_BYTES;
   for (const key of PUSH_PLACE_KEYS) {
+    if (key.startsWith("app") && !inApp) continue;
     if (source[key] != null && source[key] !== "") data[key] = String(source[key]);
   }
+  // About one of an app's webhooks or schedules, or what it hears (ADR 0406 §10): where that is looked after.
+  if (latest.webhook) data.webhook = latest.webhook;
+  if (latest.schedule) data.schedule = latest.schedule;
+  if (latest.messages || latest.takenBack) data.messages = "true";
+  // The Version that didn't go live (ADR 0403 §6): its page says why.
+  if (latest.statusTo === "not_live" && latest.version) data.version = String(latest.version);
+  // The one execution that Halted (ADR 0405 §6): its page.
+  if (latest.execution) data.execution = latest.execution;
   const workspaceOn = (d: { elsewhere: boolean }) =>
     workspace.name && (workspace.several || d.elsewhere) ? { workspace: workspace.name } : {};
 

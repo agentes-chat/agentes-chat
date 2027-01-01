@@ -23,10 +23,12 @@ export const channelVisibilityEnum = pgEnum("channel_visibility", ["public", "pr
  * `channel`: a named channel. `dm`: a direct conversation (person↔person or person↔agent), participants only.
  * `task`: a task's conversation (ADR 0145): read by whoever sees the task, never listed; only agents are members.
  * `file`: a live file's conversation (ADR 0199): read by whoever reads the file, never listed; only agents are members.
+ * `app`: a Workspace app's conversation (ADR 0412 §12): read by whoever may have the app changed, never listed; only
+ * agents are members.
  * `forum` is unused: the forum was removed (migration 0216), and Postgres drops an enum value only by recreating the
  * type, which would rewrite `channels` under a lock.
  */
-export const channelKindEnum = pgEnum("channel_kind", ["channel", "dm", "forum", "task", "file", "code"]);
+export const channelKindEnum = pgEnum("channel_kind", ["channel", "dm", "forum", "task", "file", "code", "app"]);
 /** The kinds a channel has: no row is `forum` since migration 0216. */
 export type ChannelKind = Exclude<(typeof channelKindEnum.enumValues)[number], "forum">;
 
@@ -198,10 +200,19 @@ export const authorTypeEnum = pgEnum("author_type", ["person", "agent", "app"]);
  * session) is a person's own words; `mcp` (an AI app or a script with a personal token) and `surface` (an outside chat
  * bridged in, ADR 0187) are only with the server-set `meta.ownWords` (a `manage` connection, a linked sender's own
  * message), else they may carry anyone's text under the person's name. `system`: written by the server
- * (a routine's brief, a notice, a root). `integration`: posted by an integration app as itself (ADR 0251). `unknown`:
+ * (a routine's brief, a notice, a root). `integration`: posted by an integration app as itself (ADR 0251).
+ * `workspace_app`: posted by the code of an app made here (ADR 0409 §10), outside text to whoever reads it. `unknown`:
  * written before origins were recorded, never trusted as anyone's.
  */
-export type MessageOrigin = "app" | "mcp" | "surface" | "agent" | "system" | "integration" | "unknown";
+export type MessageOrigin =
+  | "app"
+  | "mcp"
+  | "surface"
+  | "agent"
+  | "system"
+  | "integration"
+  | "workspace_app"
+  | "unknown";
 
 /**
  * Chat messages. Partitioned by month on `created_at` (see migration 0000 and

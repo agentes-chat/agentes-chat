@@ -11,8 +11,9 @@ import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { MissingCredentialError } from "../errors";
 import { cutText } from "../format";
+import { appLineAuthor } from "../integrations/author";
 import { oneLine } from "../mail/text";
-import { ownTyped } from "../message-origin";
+import { isAppPost, ownTyped, replacesUntrusted } from "../message-origin";
 import { noticeWriter } from "../notices";
 import { BusyJobError, enqueue } from "../outbox";
 import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
@@ -26,6 +27,7 @@ import { addRunStep } from "../runs";
 import type { ToolContext } from "../tools/types";
 import { asOneEntry, ENTRY_RULE, lastEntries } from "../untrusted";
 import { agentBudgetState } from "../usage";
+import { isAppSkill } from "../workspace-apps/told";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   accessSubject,
@@ -619,7 +621,8 @@ export async function learnRun(
         .filter((c) => c.name === "load_skill" && !c.result?.isError)
         .map((c) => String((c.input as { name?: unknown } | null)?.name ?? "").toLowerCase()),
     ),
-  ].filter(Boolean);
+    // A Workspace app's skill changes only with the app.
+  ].filter((name) => name && !isAppSkill(name));
   const ownSkills = await db
     .select({ slug: skills.slug })
     .from(skills)
@@ -758,7 +761,8 @@ export async function learnRun(
         return call ? [call] : [];
       }),
     };
-    if (cited.messages.length + cited.calls.length === 0) {
+    // What an app posted teaches no agent: beside a person's or an agent's words it only says what they were about.
+    if (cited.messages.filter((m) => !isAppPost(m)).length + cited.calls.length === 0) {
       out.rejected.push({ content: item.content, reason: "no_sources" });
       continue;
     }
@@ -857,7 +861,10 @@ export async function learnRun(
       createdById: agent.id,
     };
     try {
-      const res = await consolidateItem(db, base, judging);
+      const byPost = cited.messages.some(isAppPost);
+      const mayReplace = (old: { createdByKind: string; trust: string }) =>
+        judging.mayReplace(old) && replacesUntrusted(old);
+      const res = await consolidateItem(db, base, byPost ? { ...judging, mayReplace } : judging);
       out.saved.push({ id: res.item.id, action: res.action, trust: res.item.trust, scopeType: res.item.scopeType });
       // Only what a person told it, or what changes a person's memory, gets one plain line in the chat.
       const line = savedReceiptLine(res);
@@ -968,7 +975,10 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
   return {
     messages: list,
     names: new Map(
-      list.map((m) => [m.id, noticeWriter(m.meta) ?? nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? "someone"]),
+      list.map((m) => [
+        m.id,
+        noticeWriter(m.meta) ?? nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? appLineAuthor(m) ?? "someone",
+      ]),
     ),
   };
 }

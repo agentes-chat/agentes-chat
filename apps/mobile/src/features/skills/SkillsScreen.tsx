@@ -2,6 +2,7 @@ import {
   type Skill,
   type SkillChange,
   type SkillDraft,
+  useBuildingGuide,
   useDraftSkill,
   useSkillAction,
   useSkillSettings,
@@ -12,7 +13,7 @@ import { relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { skillChangeSays, skillReview, skillsToDecide, skillViewer } from "@agenteschat/client/lib/skill-changes";
-import { skillTitle, waitingUpdate } from "@agenteschat/client/lib/skills";
+import { BUILDING_GUIDE_PATH, skillTitle, waitingUpdate } from "@agenteschat/client/lib/skills";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -193,6 +194,26 @@ function Skills() {
       t("common.cancel"),
     );
   });
+  // The skill that comes with the server (ADR 0409), after the ones people have.
+  const guide = useBuildingGuide(orgId).data;
+  const guideRow =
+    all && guide && !q ? (
+      <View style={styles.after}>
+        <GroupedList>
+          <GroupedRow
+            label={t("skills.guide.title")}
+            sub={t("skills.guide.line")}
+            below={
+              <Text variant="caption" tone="faint">
+                {t("skills.guide.builtIn")}
+              </Text>
+            }
+            chevron
+            onPress={() => router.push(skillHref(BUILDING_GUIDE_PATH) as never)}
+          />
+        </GroupedList>
+      </View>
+    ) : null;
   const headOf = (g: SkillGroup) =>
     g.key === "others"
       ? t("skills.personal.others")
@@ -235,13 +256,16 @@ function Skills() {
           <LoadFailed error={skills.error} onRetry={() => void skills.refetch()} size="page" />
         )
       ) : !some ? (
-        <FirstUse
-          place="skills"
-          acts={mayTeach}
-          label={t("skills.page.teachNew")}
-          onPress={teach.write}
-          {...(admin ? {} : { copy: { title: "skills.personal.emptyTitle", text: "skills.personal.emptyText" } })}
-        />
+        <>
+          <FirstUse
+            place="skills"
+            acts={mayTeach}
+            label={t("skills.page.teachNew")}
+            onPress={teach.write}
+            {...(admin ? {} : { copy: { title: "skills.personal.emptyTitle", text: "skills.personal.emptyText" } })}
+          />
+          {guideRow}
+        </>
       ) : groups.length === 0 ? (
         <NoMatch q={search.q} onClear={search.clear} />
       ) : (
@@ -276,9 +300,10 @@ function Skills() {
               </View>
             );
           })}
+          {held <= rows ? guideRow : null}
           {!q && held <= rows && settings.data ? (
             <Loaded>
-              <View style={styles.learns}>
+              <View style={styles.after}>
                 <GroupedList>
                   <GroupedRow
                     label={t("skills.agentsImprove")}
@@ -414,5 +439,5 @@ const SkillRow = memo(function SkillRow({
 
 const styles = StyleSheet.create({
   asks: { gap: SPACE[1], paddingHorizontal: SPACE[2], paddingTop: SPACE[1], paddingBottom: SPACE[2] },
-  learns: { marginHorizontal: SCREEN_X, marginTop: SPACE[6] },
+  after: { marginHorizontal: SCREEN_X, marginTop: SPACE[6] },
 });

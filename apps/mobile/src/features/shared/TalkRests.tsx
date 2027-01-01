@@ -1,6 +1,7 @@
 import type { LiveRun, Message } from "@agenteschat/client";
 import { activityText } from "@agenteschat/client/lib/activity";
 import { textOrMedia } from "@agenteschat/client/lib/media";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/ui";
@@ -61,7 +62,7 @@ export function TalkRests({
     return dockLine({
       draft,
       working: worker ? { agentId: worker.id, text: activityText(t, entries) } : null,
-      unread: said ? { name: dir.nameOf(said.author), text: textOrMedia(t, said.body, said.meta) } : null,
+      unread: said ? { name: dir.nameOf(authorOf(said)), text: textOrMedia(t, said.body, said.meta) } : null,
     });
   }, [draft, runs, unread, messages, meId, dir, t]);
   const words = line.kind === "hint" ? hint : line.text;

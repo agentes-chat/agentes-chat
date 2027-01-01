@@ -91,6 +91,7 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".code-card__preview": "content",
   ".code-tabs": "strip",
   ".pu-table-card": "content",
+  ".ac-table__scroll": "content",
   ".spec-block__table": "content",
   ".machine-command__code": "content",
   ".md__table-scroll": "content",
@@ -103,6 +104,8 @@ const SIDEWAYS: Record<string, "strip" | "content"> = {
   ".mi-cmd__line": "content",
   ".ac-msg__text pre": "content",
   ".sl-chartdlg__data": "content",
+  // A Version's page opened as a test, in a width larger than there is room for (ADR 0412 §9).
+  ".app-test__room": "content",
 };
 
 describe("our scrollbars, never the browser's", () => {

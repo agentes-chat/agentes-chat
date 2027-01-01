@@ -27,6 +27,8 @@ import { lockOrgMembers } from "./organizations";
 import { enqueue } from "./outbox";
 import { ensureRightHand } from "./right-hand";
 import { closedRefusal, STANDING_COLUMNS } from "./standing";
+import { removeOrgApps, requireNoApps } from "./workspace-apps/deletion";
+import type { AppErasureDeps } from "./workspace-apps/deletion/erase";
 import { eraseInBatches, eraseRuns, keptFromDeletion, keptOrg, RUN_BATCH } from "./workspace-deletion";
 
 const { agents, channels, channelMembers, organizations, organizationMembers, rightHandSeats } = schema;
@@ -82,6 +84,8 @@ export const RESET_KEEPS = [
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // What its computers have yet to let go of, the one trace of an app that is gone.
+  "workspace_app_browser_removals",
   // A personal browser stays paired to its owner. Access and pending actions go with the agents.
   "browser_devices",
   "connector_connections",
@@ -111,6 +115,8 @@ export const RESET_KEEPS = [
   "connector_usage_days",
   "composio_usage",
   "composio_usage_days",
+  // A reset gives no computing of its day back (ADR 0413).
+  "workspace_app_usage_days",
   "audit_log",
   "operator_events",
   "surface_calls",
@@ -119,6 +125,10 @@ export const RESET_KEEPS = [
   // Workspace policy and monthly allowance survive a reset. Attempt history goes with it.
   "captcha_policies",
   "captcha_budget_months",
+  // What is left of the apps' files, which are nobody's by then: the workers' minute takes the bytes and then the row.
+  "workspace_app_stored_files",
+  // The workspace's own at outside services (ADR 0414 §4). One that is an app's goes with the app.
+  "workspace_app_sign_in_clients",
 ] as const;
 
 /**
@@ -137,6 +147,8 @@ export const RESET_KEEPS_JOBS = [
   "machine.down_notice",
   "machine.wake_overdue",
   "storage.migrate",
+  "storage.look_again",
+  "storage.drop_old_copy",
   "feedback.send",
 ] as const;
 
@@ -151,6 +163,14 @@ export const RESET_TOMBSTONES = ["agents", "right_hand_seats"] as const;
  * `MESSAGE_BATCH` at a time and then whatever came meanwhile.
  */
 export const RESET_ERASES = [
+  // First: while an app reads a place, what is erased there is noted for it, row by row.
+  "workspace_app_bound_places",
+  "workspace_app_heard",
+  "workspace_app_taken_back",
+  "workspace_app_test_records",
+  "workspace_app_hearing",
+  "workspace_app_posted_files",
+  "workspace_app_posts",
   "integration_app_channels",
   "agent_actions",
   "agent_addresses",
@@ -306,6 +326,77 @@ export const RESET_ERASES = [
   "wiki_page_reads",
   "wiki_page_versions",
   "wiki_pages",
+  "workspace_app_databases",
+  "workspace_app_downloads",
+  "workspace_app_execution_events",
+  "workspace_app_execution_logs",
+  "workspace_app_execution_steps",
+  "workspace_app_execution_work",
+  "workspace_app_executions",
+  "workspace_app_step_receipts",
+  "workspace_app_account_changes",
+  "workspace_app_account_fields",
+  "workspace_app_account_reach",
+  "workspace_app_account_sign_ins",
+  "workspace_app_accounts",
+  "workspace_app_lending",
+  "workspace_app_listener_endings",
+  "workspace_app_listener_logs",
+  "workspace_app_listener_reach",
+  "workspace_app_listener_sends",
+  "workspace_app_listeners",
+  "workspace_app_notice_more",
+  "workspace_app_notice_outsiders",
+  "workspace_app_notice_people",
+  "workspace_app_notices",
+  "workspace_apps",
+  "workspace_app_page_errors",
+  "workspace_app_go_lives",
+  "workspace_app_rebuilds",
+  "workspace_app_revisions",
+  "workspace_app_schedule_firings",
+  "workspace_app_schedules",
+  "workspace_app_tools",
+  "workspace_app_hosts",
+  "workspace_app_outside_calls",
+  "workspace_app_sockets",
+  "workspace_app_places",
+  "workspace_app_read_days",
+  "workspace_app_sealed_files",
+  "workspace_app_shared_files",
+  "workspace_app_touched",
+  "workspace_app_makes_reach",
+  "workspace_app_made",
+  "workspace_app_made_counts",
+  "workspace_app_view_reach",
+  "workspace_app_view_reads",
+  "workspace_app_views",
+  "workspace_app_requests",
+  "workspace_app_sign_in_states",
+  "workspace_app_agent_shares",
+  "workspace_app_agent_spends",
+  "workspace_app_agents",
+  "workspace_app_assignments",
+  "workspace_app_hand_offs",
+  "workspace_app_bound_people",
+  "workspace_app_visits",
+  "workspace_app_profile_accounts",
+  // What its computers still had to let go of stays with the agents' other files there.
+  "workspace_app_folders",
+  "workspace_app_calls",
+  "workspace_app_looks",
+  "workspace_app_browsers",
+  "workspace_app_audience",
+  "workspace_app_version_files",
+  "workspace_app_versions",
+  "workspace_app_webhook_bodies",
+  "workspace_app_webhook_calls",
+  "workspace_app_webhook_room",
+  "workspace_app_webhooks",
+  "workspace_app_files",
+  "workspace_app_stored_hours",
+  "workspace_app_stored_totals",
+  "workspace_app_voice_uses",
   "workspace_kpis",
 ] as const;
 
@@ -321,6 +412,8 @@ export const RESET_STORED_FILES = [
   "skill_files",
   "machine_file_pulls",
   "file_uploads",
+  "workspace_app_files",
+  "workspace_app_downloads",
 ] as const;
 
 /** Messages deleted per statement before the reset's transaction. */
@@ -329,6 +422,8 @@ export const MESSAGE_BATCH = 5000;
 export type ResetDeps = AgentDeletionDeps & {
   /** Where the erased files' bytes are (absent: they stay, with no row naming them). */
   blobs?: BlobStoreResolver;
+  /** Ends what runs of its apps (absent: this server runs none). */
+  appSandbox?: AppErasureDeps["appSandbox"];
 };
 
 /**
@@ -378,8 +473,8 @@ export async function requestReset(db: Database, actorId: string, orgId: string)
 /**
  * The `org.reset` job: a no-op unless a reset is under way, and while the workspace is kept as a deletion past its
  * date is (`keptFromDeletion`): it waits, and `enqueueWaitingResets` comes back for it. Every agent goes as deleting it does (its work stops, its
- * secrets and sign-ins leave its computer, its row stays as a tombstone), the right hand included. Its messages and
- * its runs go in batches; then one transaction empties `RESET_ERASES` and its jobs for them, marks the right hand's places removed, makes the right hand and #general again
+ * secrets and sign-ins leave its computer, its row stays as a tombstone), the right hand included. Every app goes as
+ * deleting it does, with none of its code run. Its messages and its runs go in batches; then one transaction empties `RESET_ERASES` and its jobs for them, marks the right hand's places removed, makes the right hand and #general again
  * (everyone in it, its maker the same), opens the onboarding and clears the reset. After it commits, the erased files'
  * bytes and browser profiles leave their stores and computers, and every member's apps hear `org.reset`. Safe to run
  * again: each step only takes what is still there. Returns whether it reset.
@@ -404,14 +499,15 @@ export async function resetWorkspace(
     .where(and(eq(agents.orgId, orgId), isNull(agents.deletedAt)));
   for (const agent of live) await eraseAgent(deps, actorId, orgId, agent.id);
 
+  // Ahead of the transaction, each batch its own: a crash leaves the reset asked for, and the next run deletes the rest.
+  const allowed = stillAsked(orgId, org.at);
+  if (!(await removeOrgApps(deps, orgId, allowed))) return false;
   const files = deps.blobs ? await storedFiles(db, orgId) : [];
   const uploads = deps.blobs ? await openUploads(db, orgId) : [];
   const profiles = await db
     .select({ id: schema.browserProfiles.id, machineId: schema.browserProfiles.machineId })
     .from(schema.browserProfiles)
     .where(and(eq(schema.browserProfiles.orgId, orgId), isNull(schema.browserProfiles.deletedAt)));
-  // Ahead of the transaction, each batch its own: a crash leaves the reset asked for, and the next run deletes the rest.
-  const allowed = stillAsked(orgId, org.at);
   if (!(await eraseMessages(db, orgId, messageBatch, allowed))) return false;
   if (!(await eraseRuns(db, orgId, runBatch, allowed))) return false;
 
@@ -424,6 +520,7 @@ export async function resetWorkspace(
       .where(eq(organizations.id, orgId))
       .for("update");
     if (!still?.at || keptFromDeletion(still)) return false;
+    await requireNoApps(tx, orgId);
     // One made while the agents above went: a tombstone like theirs.
     await tx
       .update(agents)

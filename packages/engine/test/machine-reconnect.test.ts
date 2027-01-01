@@ -5,6 +5,7 @@ import {
   authenticateMachine,
   computerTarget,
   confirmDeviceCode,
+  createMachineHub,
   createOrganization,
   deleteMachine,
   getDeviceCode,
@@ -15,7 +16,7 @@ import {
   startDeviceCode,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
-import { pairMachine } from "./machine-fixtures";
+import { fakeRunner, pairMachine } from "./machine-fixtures";
 
 /**
  * Reconnecting a computer (ADR 0036 §5): a refused computer asks for a code
@@ -130,6 +131,20 @@ describe("reconnecting a computer", () => {
     expect(await authenticateMachine(f.db, live.token)).toBeNull();
     const token = await pollDeviceToken(deps(), again.deviceCode);
     expect(token).toMatchObject({ ok: true, machineId: live.machineId });
+  });
+
+  test("one that is there still hears that its old token was revoked, and not that it was let go", async () => {
+    f = await setup();
+    const paired = await pairedWithAgent();
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-a" });
+    const runner = fakeRunner(hub);
+    await runner.hello(paired.token);
+    const s = await start(paired.machineId, paired.token);
+    await confirmDeviceCode(deps(), f.owner.id, f.org.id, s.userCode, {});
+    await Bun.sleep(5);
+    // Told so, its runner would drop what the workspace's apps keep there.
+    expect(runner.sent.at(-1)).toEqual({ type: "refused", reason: "revoked", message: expect.any(String) });
+    await hub.stop();
   });
 
   test("an uncollected reconnect stays (offline) instead of being dropped", async () => {

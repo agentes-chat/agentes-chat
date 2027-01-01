@@ -1,5 +1,22 @@
+import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
+import type { PageLook, PageLookRequest, PageLookState } from "./page-look";
+import type {
+  VisitAnswer,
+  VisitCertificate,
+  VisitCommand,
+  VisitDrive,
+  VisitDriven,
+  VisitFileTo,
+  VisitHanded,
+  VisitHeld,
+  VisitHolder,
+  VisitMasks,
+  VisitOpened,
+  VisitProfile,
+  VisitSeen,
+} from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -8,7 +25,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 129;
+export const MACHINE_PROTOCOL_VERSION = 136;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1200,6 +1217,45 @@ export const VOICE_CODEX_PROTOCOL = 128;
  * as too old for Cursor there.
  */
 export const CURSOR_WINDOWS_PROTOCOL = 129;
+/**
+ * From this protocol on (ADR 0411): Workspace apps' Visits. The computer's `apps` switch (`access.tools.apps`), and
+ * `visit.*`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to the sites it was opened with, on a
+ * profile the app comes back to or on one that goes with it, and in system mode as an OS user of the app's own. The server
+ * binds no app to an older runner's computer and sends it none of these.
+ */
+export const VISITS_PROTOCOL = 130;
+/**
+ * From this protocol on (ADR 0412 §2): `app.folder`, the folder an agent edits a Workspace app's source in. The server
+ * asks no older runner, and tells the agent that its computer needs an update.
+ */
+export const APP_FOLDER_PROTOCOL = 131;
+/**
+ * From this protocol on (ADR 0412 §6, §11): the builder of a Workspace app sees its page. `browser.look`, a page of the
+ * server's own in a browser that nobody is signed in to. The server asks no older runner, and tells the agent that its
+ * computer needs an update.
+ */
+export const APP_LOOK_PROTOCOL = 132;
+/**
+ * `visit.hold`, `visit.look`, `visit.hand` and `visit.drive`: a Visit's browser is handed to a person or an agent, or looked
+ * at (ADR 0411 §10). An older runner opens Visits still, and none of them can be handed over or seen.
+ */
+export const VISIT_HANDS_PROTOCOL = 133;
+/**
+ * `visit.open` with a `certificate`, and `visit.key` before the Visit is open, for that to be sealed to (ADR 0411 §9). Only a
+ * computer in system mode takes one. The server sends an older runner none, and says that its computer needs an update.
+ */
+export const VISIT_CERTIFICATES_PROTOCOL = 134;
+/**
+ * `visit.open` with `masks`: what its browser hides from its first page on (ADR 0411 §8), and `visit.key` for them to be
+ * sealed to before the Visit is open. The server opens on an older runner only what has nothing to hide, and says that its
+ * computer needs an update of the rest.
+ */
+export const VISIT_MASKS_PROTOCOL = 135;
+/**
+ * From this protocol on (ADR 0412 §2): `app.folder` with `let_go`, by which an app that was deleted takes the files laid
+ * in an agent's folder along. An older runner is asked once it is updated.
+ */
+export const APP_FOLDER_LET_GO_PROTOCOL = 136;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4053,6 +4109,8 @@ export interface RunnerTools {
   desktop?: boolean;
   /** Protocol 18: terminals people open as an agent (ADR 0058). Absent = off. */
   terminal?: boolean;
+  /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411 §2). Absent = off. */
+  apps?: boolean;
 }
 
 /** A folder allowed on the machine beyond the agents' own folders, and which agents use it (protocol 10). */
@@ -4366,6 +4424,8 @@ export type MachineRequest = (
       maxResults: number;
       contextLines: number;
     }
+  /** `APP_FOLDER_PROTOCOL`: `folder` is the name of one app's (`APP_FOLDER_NAME`), in the agent's own folder. */
+  | ({ op: "app.folder"; folder: string } & AppFolderRequest)
   | ({ op: "secret" } & SecretRequest)
   /** Protocol 13: sign-ins and accounts of the computer brains (ADR 0041). Not per agent. */
   | ({ op: "account" } & AccountRequest)
@@ -4486,6 +4546,11 @@ export type MachineRequest = (
    * running (`desktop`: as on `browser.warm`, so a Chrome started for it is where the agent's next command wants it).
    */
   | { op: "browser.layout"; request: PageLayoutRequest; desktop?: boolean }
+  /**
+   * Protocol 130 (ADR 0412 §11): opens a page of this server's in a Chrome of its own beside the agent's, with no window
+   * and reaching nothing but the server, and says what it shows.
+   */
+  | { op: "browser.look"; request: PageLookRequest }
   /** Protocol 106 (ADR 0276): the agent's tab as markup, when its page is on the allowed sites (as `browser.capture`). */
   | { op: "browser.snapshot"; allowedDomains?: string[] }
   /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
@@ -4497,6 +4562,51 @@ export type MachineRequest = (
   | ({ op: "browser.captcha.apply" } & BrowserCaptchaApplyRequest)
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
   | { op: "browser.profile.delete" }
+  /**
+   * `VISITS_PROTOCOL`: opens the browser of app `app`'s Visit `visit` (ids the server makes), held to `sites`. Answered
+   * once it is up, or at once where none is free.
+   */
+  | {
+      op: "visit.open";
+      visit: string;
+      app: string;
+      sites: string[];
+      /** Which of the app's profiles it opens, by a digest of the app's key; without one, a new one that goes with it. */
+      key?: string;
+      /** `VISIT_CERTIFICATES_PROTOCOL`: what its Chrome shows to the hosts it names. */
+      certificate?: VisitCertificate;
+      /** `VISIT_MASKS_PROTOCOL`: what it hides from its start, typed there or not. */
+      masks?: VisitMasks;
+    }
+  /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
+  | { op: "visit.do"; visit: string; command: VisitCommand }
+  /**
+   * `VISITS_PROTOCOL`: sends a file that a command of it made (`VisitFile`) to the server, in parts (`visitFilePart`), and
+   * removes it from the computer. Without `to` it only goes.
+   */
+  | { op: "visit.send"; visit: string; file: string; to?: VisitFileTo }
+  /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
+  | { op: "visit.close"; visit: string }
+  /** `VISIT_HANDS_PROTOCOL`: who has its browser from now on. Asked again it says whether that is there still. */
+  | { op: "visit.hold"; visit: string; by: VisitHolder }
+  /** `VISIT_HANDS_PROTOCOL`: what its page shows, once it is another picture than `not`. `words`: its text too. */
+  | { op: "visit.look"; visit: string; not?: string; words?: true }
+  /** `VISIT_HANDS_PROTOCOL`: what a person who has it does, or a step back in its page's history. */
+  | { op: "visit.hand"; visit: string; events: BrowserInputEvent[]; back?: true }
+  /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
+  | { op: "visit.drive"; visit: string; drive: VisitDrive }
+  /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
+  /**
+   * `app` (`VISIT_CERTIFICATES_PROTOCOL`): whose Visit it is, for what goes with its `visit.open`. That is its certificate
+   * or, with `masks` (`VISIT_MASKS_PROTOCOL`), what it hides.
+   */
+  | { op: "visit.key"; visit: string; app?: string; masks?: true }
+  /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
+  | { op: "visit.profiles"; app: string }
+  /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
+  | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { id: string }))
+  /** `VISITS_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
+  | { op: "visit.forget"; app: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
@@ -4635,6 +4745,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "write",
   "list",
   "search",
+  "app.folder",
   "push",
   "pull",
   "secret",
@@ -4662,11 +4773,24 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.capture",
   "browser.warm",
   "browser.layout",
+  "browser.look",
   "browser.snapshot",
   "browser.picture",
   "browser.captcha.detect",
   "browser.captcha.apply",
   "browser.profile.delete",
+  "visit.open",
+  "visit.do",
+  "visit.send",
+  "visit.close",
+  "visit.hold",
+  "visit.look",
+  "visit.hand",
+  "visit.drive",
+  "visit.key",
+  "visit.profiles",
+  "visit.profile.delete",
+  "visit.forget",
   "desktop.session.start",
   "desktop.session.stop",
   "desktop.session.status",
@@ -4734,6 +4858,8 @@ export interface MachineReplies {
   list: { entries: FileEntry[] };
   /** Matching lines and the context around them, in file order; `truncated`: more were left out (the cap, or time). */
   search: { hits: FileMatch[]; truncated: boolean };
+  /** `APP_FOLDER_PROTOCOL`. */
+  "app.folder": AppFolderReply;
   /** What was sent: the uploaded name (`report.pdf`, or `folder.zip`), bytes and SHA-256 (hex). */
   push: { name: string; size: number; sha256: string; contentType: string };
   /** What landed at the path: its bytes and SHA-256 (hex). */
@@ -4845,10 +4971,27 @@ export interface MachineReplies {
   };
   /** Protocol 106: what the page drew (ADR 0276). */
   "browser.layout": { layout: PageLayout };
+  "browser.look": { look: PageLook; state: PageLookState };
   /** Protocol 106: the agent's tab as markup (ADR 0276 §3). */
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
   "browser.picture": { picture: { data: string; width: number; height: number } | null };
+  /** `VISITS_PROTOCOL`. */
+  "visit.open": VisitOpened;
+  "visit.do": VisitAnswer;
+  /** False: the Visit has no such file. */
+  "visit.send": { sent: boolean };
+  /** False: there was none. */
+  "visit.close": { closed: boolean };
+  "visit.hold": VisitHeld;
+  "visit.look": VisitSeen;
+  "visit.hand": VisitHanded;
+  "visit.drive": VisitDriven;
+  "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
+  "visit.profiles": { profiles: VisitProfile[] };
+  /** False: there was none. */
+  "visit.profile.delete": { deleted: boolean };
+  "visit.forget": { forgotten: true };
   /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
   "browser.captcha.detect":
     | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }
@@ -5066,6 +5209,8 @@ export type ServerFrame =
       heartbeatMs: number;
       /** Only the workspace’s managed computer observes its agents’ public route. */
       observeEgress?: boolean;
+      /** `VISITS_PROTOCOL`: this is the workspace's managed computer, which has no switch for apps' browsers. */
+      managed?: boolean;
       /**
        * `EGRESS_SHARE_PROTOCOL`, the workspace's managed computer alone: it offers its network guard a local SOCKS5
        * socket whose connections go out through a computer a person lent (ADR 0237).
@@ -5135,7 +5280,16 @@ export type ServerFrame =
       agentClis?: Record<string, string>;
     }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
-  | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
+  | {
+      type: "refused";
+      reason: "invalid_token" | "revoked" | "outdated" | "replaced";
+      message: string;
+      /**
+       * With `revoked`: the workspace let this computer go, or is gone itself, and what its apps kept there goes too (ADR
+       * 0411 §7). Absent, only the token was revoked: the computer was paired again, or its server is older.
+       */
+      letGo?: true;
+    };
 
 /** Runner → server. */
 export type RunnerFrame =

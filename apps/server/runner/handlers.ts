@@ -34,6 +34,7 @@ import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { allowedForOthers, realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
+import { handleAppFolder } from "./app-folder";
 import type { AppControl } from "./apps";
 import { type BrainManager, brainKey } from "./brain";
 import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./brain-antigravity";
@@ -92,6 +93,7 @@ import type { DataSockets } from "./streams";
 import type { TaskManager } from "./tasks";
 import type { Terminals } from "./terminal";
 import { openExecKeys, parseExecVault, runnerVault, sealMadePassword } from "./vault";
+import { isVisitRequest, type VisitRequest, type VisitsHere } from "./visits";
 import type { PairRequest } from "./wifi-pair";
 
 /**
@@ -206,6 +208,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "write",
   "list",
   "search",
+  "app.folder",
   "push",
   "pull",
   "task.start",
@@ -218,6 +221,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "browser.capture",
   "browser.warm",
   "browser.layout",
+  "browser.look",
   "browser.snapshot",
   "browser.picture",
   "browser.captcha.detect",
@@ -229,6 +233,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "desktop.capture",
   "desktop.apps",
   "apps.run",
+  "visit.open",
   "vault.key",
   "vault.password",
   "phone.claim",
@@ -255,6 +260,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   write: "agent",
   list: "agent",
   search: "agent",
+  "app.folder": "agent",
   push: "agent",
   pull: "agent",
   // Keys and staged boxes stay in the root supervisor until DB-committed activation.
@@ -285,12 +291,26 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "browser.warm": "agent",
   // The agent's own Chrome, which in system mode runs as the agent's user in its worker (ADR 0276).
   "browser.layout": "agent",
+  "browser.look": "agent",
   "browser.snapshot": "agent",
   "browser.picture": "agent",
   "browser.captcha.detect": "agent",
   "browser.captcha.apply": "agent",
   // Root answers it, and refuses it (and every op with `profile`) in system mode until profiles have their own users.
   "browser.profile.delete": "machine",
+  // Of no agent. Root answers them, and refuses them in system mode until an app has a user of its own.
+  "visit.open": "machine",
+  "visit.do": "machine",
+  "visit.hold": "machine",
+  "visit.look": "machine",
+  "visit.hand": "machine",
+  "visit.drive": "machine",
+  "visit.send": "machine",
+  "visit.close": "machine",
+  "visit.key": "machine",
+  "visit.profiles": "machine",
+  "visit.profile.delete": "machine",
+  "visit.forget": "machine",
   // Root's: a stream's data socket needs the machine token, which no worker holds, and a desktop's password file
   // must be one its agent can't rewrite.
   "desktop.session.start": "machine",
@@ -500,6 +520,10 @@ export interface HandlerContext {
   browserViews?: BrowserViews;
   /** Protocol 21: the agents' use of their own desktops (ADR 0062); without it the runner refuses `desktop.look`… */
   desktopUse?: DesktopManager;
+  /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411); without it `visit.*` is refused. */
+  visits?: VisitsHere;
+  /** The workspace's managed computer, whose tools are fixed: it takes apps' browsers with no switch (ADR 0411 §2). */
+  isManaged?: () => boolean;
   /** `PERSON_APPS_PROTOCOL`: the person's apps through `agent-desktop` (ADR 0258); without it `apps.run` is refused. */
   apps?: AppControl;
   /** A person takes control of the agent's desktop: what the agent's pointer and keys are doing stops. */
@@ -568,6 +592,7 @@ const TOOL_LABEL: Record<keyof RunnerTools, string> = {
   browser: "Browser",
   desktop: "The desktop",
   terminal: "The terminal",
+  apps: "Workspace apps",
 };
 
 /** Whether a tool is on: from the machine's access (protocol 10), or `exec` for a runner without it. */
@@ -898,6 +923,10 @@ async function doSearch(
 
 export const PAUSED = "The owner paused this computer. Nothing new starts here until it's resumed.";
 
+/** Taking away what an app that was deleted has in an agent's folder is no work of the agent's. */
+export const startsWork = (req: MachineRequest) =>
+  NEW_WORK_OPS.has(req.op) && !(req.op === "app.folder" && req.action === "let_go");
+
 /** Protocol 18: a stream that is new work (control of a desktop, a terminal); watching one that runs isn't. */
 const workStream = (req: MachineRequest) =>
   req.op === "stream.open" && (req.kind === "terminal" || req.mode === "control");
@@ -949,7 +978,7 @@ async function scrubbed(ctx: HandlerContext, req: MachineRequest, err: unknown):
 
 async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
-  if ((NEW_WORK_OPS.has(req.op) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
+  if ((startsWork(req) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
   if (req.op === "maestri") {
     if (!ctx.maestri || ctx.systemMode?.() || req.profile)
       return { ok: false, reason: "unsupported" } satisfies MachineReplies["maestri"];
@@ -982,6 +1011,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   }
   // Protocol 49: an agent's (or a profile's) live view socket, this process's in every mode (ADR 0040 §7.1).
   if (req.op === "browser.view.open") return openBrowserView(ctx, req);
+  if (isVisitRequest(req)) return doVisit(ctx, req);
   // Protocol 34: a browser profile's session, never an agent's worker or folder (ADR 0110).
   if (req.profile || req.op === "browser.profile.delete") return handleProfileBrowser(ctx, req, scope);
   if (ctx.systemMode?.() && OP_ROUTES[req.op] !== "machine") {
@@ -1136,6 +1166,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
     req.op === "browser.capture" ||
     req.op === "browser.warm" ||
     req.op === "browser.layout" ||
+    req.op === "browser.look" ||
     req.op === "browser.snapshot" ||
     req.op === "browser.picture" ||
     req.op === "browser.captcha.detect" ||
@@ -1241,6 +1272,8 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
       return doList(ctx, req);
     case "search":
       return doSearch(ctx, req, secrets);
+    case "app.folder":
+      return handleAppFolder({ workspaceReal: ctx.workspaceReal, redact: secrets?.redact }, req, scope.signal);
     case "push":
       await refuseSecretFile(ctx, secrets, requireString(req.path, "path"));
       return pushPath({
@@ -1450,7 +1483,7 @@ const onDesktop = (ctx: HandlerContext, req: { desktop?: unknown }) => req.deskt
  * Protocol 12: the agent's browser (ADR 0040); `browser.batch` and
  * `browser.capture` from protocol 17 (ADR 0054), `browser.warm` from 27,
  * `browser.layout` and `browser.snapshot` from 106 (ADR 0276), `browser.picture` from 107 (ADR 0040 §22), and
- * `browser.captcha.detect` / `browser.captcha.apply` from 114. CAPTCHA responses contain no solution text.
+ * `browser.captcha.detect` / `browser.captcha.apply` from 114, `browser.look` from 130 (ADR 0412 §11). CAPTCHA responses contain no solution text.
  * Needs the machine's browser switch on; stopping (the browser, its live view)
  * always goes, so Stop works even after the switch went off.
  */
@@ -1465,6 +1498,7 @@ async function handleBrowser(
         | "browser.capture"
         | "browser.warm"
         | "browser.layout"
+        | "browser.look"
         | "browser.snapshot"
         | "browser.picture"
         | "browser.captcha.detect"
@@ -1513,6 +1547,14 @@ async function handleBrowser(
       requireTool(ctx, "browser");
       // The markup is the server's and the page reaches no network: nothing of the agent's to redact.
       return browser.layout(req.agent, ctx.workspaceReal, req.request, onDesktop(ctx, req), scope.signal);
+    case "browser.look": {
+      requireTool(ctx, "browser");
+      const { look, state } = await browser.look(
+        ...([req.agent, ctx.workspaceReal, req.request, scope.signal] as const),
+      );
+      // Its words, redacted like any answer (ADR 0144): never the picture's bytes, which a value could match.
+      return { look: { ...look, text: await redacted(ctx, req.agent, look.text) }, state };
+    }
     case "browser.snapshot":
       requireTool(ctx, "browser");
       // The tab's markup and address, redacted like any answer (ADR 0144).
@@ -2153,6 +2195,45 @@ function handleTask(
   }
 }
 
+export const VISITS_UNSUPPORTED = "This computer's runner can't open a browser for apps.";
+
+/** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411). A command of an open one goes on while paused. */
+function doVisit(ctx: HandlerContext, req: VisitRequest) {
+  if (!ctx.visits) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
+  // What ends or lets go of something is done with the switch off too.
+  const adds = ["visit.open", "visit.do", "visit.key", "visit.look", "visit.hand", "visit.drive"].includes(req.op);
+  if (adds && !ctx.isManaged?.()) requireTool(ctx, "apps");
+  return askVisits(ctx.visits, req);
+}
+export function askVisits(visits: VisitsHere, req: VisitRequest) {
+  switch (req.op) {
+    case "visit.open":
+      return visits.open(req);
+    case "visit.do":
+      return visits.do(req);
+    case "visit.hold":
+      return visits.hold(req);
+    case "visit.look":
+      return visits.look(req);
+    case "visit.hand":
+      return visits.hand(req);
+    case "visit.drive":
+      return visits.drive(req);
+    case "visit.send":
+      return visits.send(req);
+    case "visit.key":
+      return visits.keyFor(req);
+    case "visit.close":
+      return visits.close(req.visit);
+    case "visit.profiles":
+      return visits.listProfiles(req.app);
+    case "visit.profile.delete":
+      return visits.deleteProfile(req);
+    case "visit.forget":
+      return visits.forget(req.app);
+  }
+}
+
 /** One log line per request: the op and the path or the head of the command, never file contents. */
 export function describeRequest(req: MachineRequest): string {
   const who = req.agent ? `[${String(req.agent.handle ?? "")}] ` : "";
@@ -2177,6 +2258,8 @@ function describeOp(req: MachineRequest): string {
     case "push":
     case "pull":
       return `${req.op} ${String(req.path ?? "") || "."}`;
+    case "app.folder":
+      return `app.folder ${String(req.action ?? "")} ${String(req.folder ?? "")}`.slice(0, 100);
     case "secret":
       // Never the value: the action and the name or request.
       return `secret ${req.action} ${"name" in req ? req.name : req.requestId}`;
@@ -2186,6 +2269,9 @@ function describeOp(req: MachineRequest): string {
       const id = "loginId" in req ? req.loginId : "accountId" in req ? req.accountId : "";
       return `account ${String(req.action ?? "")}${kind}${id ? ` ${String(id).slice(0, 8)}` : ""}`;
     }
+    case "visit.do":
+      // The verb alone: never what it types, nor where.
+      return `visit.do ${String(isRecordLike(req.command) ? req.command.verb : "")}`.slice(0, 40);
     case "task.start":
       return `task.start ${String(req.taskId ?? "")} (${String(req.executor ?? "")})`;
     case "task.status":
@@ -2240,6 +2326,9 @@ function describeOp(req: MachineRequest): string {
       const html: unknown = req.request?.html;
       return `browser.layout ${String(req.request?.width ?? "?")}px, ${typeof html === "string" ? html.length : 0} chars`;
     }
+    case "browser.look":
+      // Never its address, which opens a page.
+      return `browser.look ${String(req.request?.width ?? "?")}px`;
     case "browser.stream.start":
       return `browser.stream.start (${String(req.mode ?? "")})`;
     case "browser.input":
@@ -2961,6 +3050,7 @@ export class RequestRunner {
       req.op === "browser.capture" ||
       req.op === "browser.warm" ||
       req.op === "browser.layout" ||
+      req.op === "browser.look" ||
       req.op === "browser.snapshot" ||
       req.op === "browser.picture" ||
       req.op === "browser.captcha.detect" ||

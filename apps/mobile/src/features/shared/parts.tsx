@@ -257,6 +257,8 @@ export interface PushedHeaderProps {
   subtitle?: string | undefined;
   /** The line's colour (a dropped connection's warning); muted when not given. */
   subtitleColor?: string | undefined;
+  /** The colour of a title drawn with its line, in the navigator's bar (one dimmed under a dialog); the ink otherwise. */
+  titleColor?: string | undefined;
   right?: ReactNode;
   action?: HeaderWordAction;
   /**
@@ -358,6 +360,7 @@ function NativeHeader({
   lead,
   subtitle,
   subtitleColor,
+  titleColor,
 }: PushedHeaderProps) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -410,6 +413,7 @@ function NativeHeader({
                 text={line !== undefined ? text : ""}
                 node={titleNode}
                 line={line}
+                color={titleColor}
                 lineColor={subtitleColor}
                 side={line !== undefined ? titleSide(word, rightCount) : word !== null ? 100 : 75}
               />
@@ -464,6 +468,7 @@ function NativeHeader({
       custom,
       line,
       subtitleColor,
+      titleColor,
       rightCount,
       titleNode,
       hasRight,
@@ -598,12 +603,14 @@ export interface HeaderWordAction {
 function HeaderTitle({
   text,
   node,
+  color,
   line,
   lineColor,
   side,
 }: {
   text: string;
   node: HeaderSlotStore;
+  color?: string | undefined;
   line?: string | undefined;
   lineColor?: string | undefined;
   side: number;
@@ -617,7 +624,7 @@ function HeaderTitle({
           variant={BAR_TITLE.variant}
           numberOfLines={1}
           maxFontSizeMultiplier={BAR_MAX_SCALE}
-          style={BAR_TITLE.style}
+          style={[BAR_TITLE.style, color ? { color } : null]}
         >
           {text}
         </Text>

@@ -151,6 +151,17 @@ export interface ClaimOptions {
 /** A claimed job, and its lane: long work and background work count against the pump's slots for them. */
 export type ClaimedJob = OutboxJob & { long: boolean; background: boolean };
 
+/** One piece of an app's own line of work (`workspace-apps/executions/line.ts`): the row goes as it ends. */
+export const EXECUTION_JOB = "workspace_app.execution";
+/** One call kept for the handler of an app's webhook (`workspace-apps/webhooks/line.ts`): it goes the same way. */
+export const WEBHOOK_CALL_JOB = "workspace_app.webhook_call";
+/** One firing of an app's schedule (`workspace-apps/schedules/line.ts`), too. */
+export const FIRING_JOB = "workspace_app.firing";
+/** One message an app's code is told of (`workspace-apps/messages/line.ts`), too. */
+export const MESSAGE_JOB = "workspace_app.message";
+/** One change of an App account that its code is told of (`workspace-apps/account-changes/line.ts`), too. */
+export const ACCOUNT_CHANGE_JOB = "workspace_app.account_change";
+
 /**
  * Kinds that can hold a slot for minutes, or that sweeps queue by the hundred with nobody waiting on them
  * (ADR 0053 §10). They share the long slots, so a quick job (a message's routing, its notifications, search
@@ -169,6 +180,9 @@ export const LONG_JOB_KINDS = [
   "coding.poll",
   "search.reindex",
   "storage.migrate",
+  // One for each workspace that moved its files, and one for each file that left this server's storage.
+  "storage.look_again",
+  "storage.drop_old_copy",
   "skills.update",
   "vault.sync",
   "org.delete",
@@ -191,6 +205,21 @@ export const LONG_JOB_KINDS = [
   "clis.releases",
   // A file uploaded in parts is read whole, as a stream, for its hash.
   "file.hash",
+  // All of an app's tables, read and zipped.
+  "workspace_app.download",
+  // An app that was deleted, taken away step by step.
+  "workspace_app.delete",
+  // All that an app's live Version is made of, read, and a build where some of it is lost.
+  "workspace_app.files",
+  // An app built again for a newer App kit or protocol number, which waits for the App sandbox to have room.
+  "workspace_app.rebuild",
+  // A pass of an app's Durable function, or one of its Steps, which may run for half an hour.
+  EXECUTION_JOB,
+  // An app's handler, which may take a minute.
+  WEBHOOK_CALL_JOB,
+  FIRING_JOB,
+  MESSAGE_JOB,
+  ACCOUNT_CHANGE_JOB,
   // An agent's inbox at the email provider: a workspace renamed, purged or with its agents' email turned off queues one
   // per agent (`agent-mail/`). And its own domain: looked at there and in DNS, and all its agents moved onto it.
   "agent_mail.provision",
@@ -223,8 +252,10 @@ const payloadId = (key: "runId" | "routineRunId") => {
 const runOfJob = payloadId("runId");
 
 const RUN_JOB = "agent_run.execute";
-/** The kinds `backgroundJobSql` may hold for. */
-const BACKGROUND_JOB_KINDS = [RUN_JOB, "routine.run"];
+/** What a Workspace app does by itself. */
+const APP_BACKGROUND_KINDS = [EXECUTION_JOB, WEBHOOK_CALL_JOB, FIRING_JOB, MESSAGE_JOB, ACCOUNT_CHANGE_JOB];
+/** The kinds `backgroundJobSql` may hold for: a claim looks at that lane only while one of them is due. */
+const BACKGROUND_JOB_KINDS = [RUN_JOB, "routine.run", ...APP_BACKGROUND_KINDS];
 
 /**
  * A run's jobs, by name: every one is named `agent_run.execute:<run id>`, then why it woke the run. Written as
@@ -255,12 +286,14 @@ export async function runJobAtWork(db: Executor, runId: string, exceptJobId?: st
 
 /**
  * Background work (ADR 0053 §10): a routine firing (`routine.run`), or the execution of a routine's
- * background run (`agent_run.execute` of a run with `agent_runs.background`). A person's message never
- * waits behind it: it holds at most half of a worker's long slots. Both kinds are in `LONG_JOB_KINDS`.
+ * background run (`agent_run.execute` of a run with `agent_runs.background`), or what a Workspace app does by itself
+ * (`APP_BACKGROUND_KINDS`, ADR 0405 §5, ADR 0406 and 0408). A person's message never waits behind it: it holds at most
+ * half of a worker's long slots. All of its kinds are in `LONG_JOB_KINDS`.
  * A widget's test before it is made (a draft, ADR 0135 §16) isn't: its creator watches the preview build, so its
  * routine's firing and its run take a person's slots.
  */
-const backgroundJobSql = sql`((${outbox.kind} = 'routine.run' and not exists (
+const backgroundJobSql = sql`(${outbox.kind} in (${sql.raw(APP_BACKGROUND_KINDS.map((kind) => `'${kind}'`).join(", "))})
+  or (${outbox.kind} = 'routine.run' and not exists (
     select 1 from ${schema.routineRuns} rr join ${schema.dashboardWidgets} w on w.routine_id = rr.routine_id and w.draft
     where rr.id = ${payloadId("routineRunId")}))
   or (${outbox.kind} = 'agent_run.execute' and exists (
@@ -1136,7 +1169,8 @@ export const DEDUPE_KEPT_DAYS = 90;
 /**
  * Kinds whose done rows are never pruned: their key is a memory for good. `saidOnce`'s ledger, the greetings and the
  * plan reminders a workspace or a person gets once, and the jobs a boot sweep queues again for every account, entry or
- * workspace, which only their keys make a no-op (contacts, the embedding backfill).
+ * workspace, which only their keys make a no-op (contacts, the embedding backfill), as does the hourly one for every
+ * move of files that ended.
  */
 export const KEPT_JOB_KINDS = [
   "right_hand.said",
@@ -1146,6 +1180,7 @@ export const KEPT_JOB_KINDS = [
   "account.contact",
   "waitlist.contact",
   "search.reindex",
+  "storage.look_again",
 ];
 
 /**

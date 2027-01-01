@@ -10,7 +10,6 @@ import { onlyServesText } from "../team";
 import { REQUEST_PERMISSION_TOOL } from "./permission-name";
 import {
   ALL_TOOLS,
-  BUILTIN_SCOPES,
   CONNECTOR_ALL,
   grantedScopeKeys,
   grantKey,
@@ -18,6 +17,7 @@ import {
   impliedByWrite,
   mailConnectionIds,
   NOT_IN_ALL,
+  offeredScopes,
 } from "./scopes";
 import type { ListedFor, ToolContext, ToolDefinition, ToolSource } from "./types";
 
@@ -80,7 +80,7 @@ export async function missingPermissions(
   const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
   const all = granted.has(grantKey(null, ALL_TOOLS));
   const out: MissingPermission[] = [];
-  for (const [scope, info] of Object.entries(BUILTIN_SCOPES)) {
+  for (const [scope, info] of offeredScopes()) {
     if (granted.has(grantKey(null, scope))) continue;
     const write = impliedByWrite(scope);
     if (write && granted.has(grantKey(null, write))) continue;

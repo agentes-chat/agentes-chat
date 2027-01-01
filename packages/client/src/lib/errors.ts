@@ -89,6 +89,155 @@ const KNOWN = {
   "call.no_recap": "errors.said.gone",
   "call.retry": "errors.said.changed",
   "call.not_in": "errors.call.notIn",
+  // A Workspace app's change that was not built (ADR 0403, 0412).
+  "workspace_app.no_memory": "errors.workspaceApps.noMemory",
+  "workspace_app.not_building": "errors.workspaceApps.notBuilding",
+  "workspace_app.stale_base": "errors.workspaceApps.staleBase",
+  // Opening one (ADR 0410).
+  "workspace_app.off": "errors.workspaceApps.off",
+  "workspace_app.not_found": "errors.said.gone",
+  "workspace_app.not_open": "errors.workspaceApps.notOpen",
+  // What agents may be given of one (ADR 0409).
+  "workspace_app.not_manager": "errors.workspaceApps.notManager",
+  // Who may use one, and what it asks to reach (ADR 0401).
+  "workspace_app.request_closed": "errors.workspaceApps.requestClosed",
+  "workspace_app.no_request": "errors.said.gone",
+  "workspace_app.no_skill": "errors.said.gone",
+  "workspace_app.no_such_piece": "errors.said.changed",
+  "workspace_app.no_version": "errors.workspaceApps.noVersion",
+  "workspace_app.no_such_subject": "errors.workspaceApps.subjectGone",
+  "workspace_app.no_such_computer": "errors.workspaceApps.noComputer",
+  "workspace_app.computer_no_certificates": "workspaceApps.reach.noCertificates",
+  "workspace_app.audience_full": "errors.workspaceApps.audienceFull",
+  "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
+  "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
+  // An app's Versions, and making one live (ADR 0403).
+  "workspace_app.live_changed": "errors.workspaceApps.liveChanged",
+  // The rebuild a person asked to have mended is of a Version that isn't live any more.
+  "workspace_app.no_failed_rebuild": "errors.workspaceApps.liveChanged",
+  "workspace_app.needs_approval": "errors.workspaceApps.needsApproval",
+  "workspace_app.not_rebuilt": "errors.workspaceApps.notRebuilt",
+  "workspace_app.files_lost": "errors.workspaceApps.filesLost",
+  "workspace_app.not_owner": "errors.workspaceApps.notOwner",
+  // An app that arrives as an App package (ADR 0403 §11).
+  "workspace_app.package_not_one": "errors.workspaceApps.packageNotOne",
+  "workspace_app.package_newer": "errors.workspaceApps.packageNewer",
+  "workspace_app.package_damaged": "errors.workspaceApps.packageDamaged",
+  "workspace_app.package_too_large": "errors.workspaceApps.packageTooLarge",
+  "workspace_app.not_of_package": "errors.workspaceApps.notOfPackage",
+  "workspace_app.invalid_handle": "errors.workspaceApps.invalidHandle",
+  "workspace_app.handle_taken": "errors.workspaceApps.handleTaken",
+  "workspace_app.no_file": "errors.said.gone",
+  "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
+  "workspace_app.apps_limit": "errors.workspaceApps.appsLimit",
+  "workspace_app.archived": "errors.workspaceApps.archived",
+  "workspace_app.held": "workspaceApps.standing.held",
+  "workspace_app.no_execution": "errors.said.gone",
+  "workspace_app.no_step": "errors.said.gone",
+  "workspace_app.execution_not_halted": "errors.workspaceApps.executionNotHalted",
+  "workspace_app.no_builder": "errors.workspaceApps.noBuilder",
+  "workspace_app.only_cancel": "errors.workspaceApps.onlyCancel",
+  "workspace_app.version_unfit": "errors.workspaceApps.versionUnfit",
+  // An account of an outside service, connected for one (ADR 0408).
+  "workspace_app.no_account": "errors.said.gone",
+  "workspace_app.account_not_yours": "errors.workspaceApps.accountNotYours",
+  "workspace_app.account_not_served": "errors.workspaceApps.accountNotServed",
+  "workspace_app.account_on_page": "workspaceApps.accounts.onPage",
+  "workspace_app.account_not_approved": "errors.workspaceApps.accountNotApproved",
+  "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
+  "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
+  "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
+  "workspace_app.certificate_password": "errors.workspaceApps.certificatePassword",
+  "workspace_app.certificate_unreadable": "errors.workspaceApps.certificateUnreadable",
+  "workspace_app.certificate_no_key": "errors.workspaceApps.certificateNoKey",
+  "workspace_app.certificate_no_certificate": "errors.workspaceApps.certificateNoCertificate",
+  "workspace_app.certificate_many_keys": "errors.workspaceApps.certificateManyKeys",
+  "workspace_app.certificate_dates": "errors.workspaceApps.certificateDates",
+  "workspace_app.certificate_too_large": "errors.workspaceApps.certificateTooLarge",
+  "workspace_app.certificate_no_program": "errors.workspaceApps.certificateNoProgram",
+  "workspace_app.no_schedule": "errors.said.gone",
+  "workspace_app.schedule_not_live": "errors.workspaceApps.scheduleNotLive",
+  "workspace_app.no_listener": "errors.said.gone",
+  "workspace_app.listener_not_live": "errors.workspaceApps.listenerNotLive",
+  "workspace_app.listener_keys": "errors.workspaceApps.listenerKeys",
+  "workspace_app.listener_keys_workspace": "errors.workspaceApps.listenerKeysWorkspace",
+  // What a person lets one read in their name (ADR 0409).
+  "workspace_app.view_not_asked": "errors.said.changed",
+  "workspace_app.views_full": "errors.workspaceApps.viewsFull",
+  "workspace_app.no_view": "errors.said.gone",
+  // A place of the workspace it reads, and a file shared with it (ADR 0409).
+  "workspace_app.not_in_channel": "errors.workspaceApps.notInChannel",
+  "workspace_app.private_places": "errors.workspaceApps.privatePlaces",
+  "workspace_app.private_channel": "errors.workspaceApps.privateChannel",
+  "workspace_app.places_full": "errors.workspaceApps.placesFull",
+  "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
+  "workspace_app.no_such_agent": "errors.said.changed",
+  "workspace_app.no_such_person": "errors.said.changed",
+  // A page of its browser that waits for a person (ADR 0411 §10).
+  "workspace_app.no_hand_off": "errors.said.gone",
+  "workspace_app.hand_off_over": "errors.said.alreadyDone",
+  "workspace_app.hand_off_taken": "browser.card.busy",
+  "workspace_app.no_visit": "errors.said.gone",
+  "workspace_app.computer_away": "errors.machine.offline",
+  "workspace_app.level": "errors.said.changed",
+  "workspace_app.no_such_share": "errors.said.input",
+  "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",
+  "workspace_app.not_shareable": "errors.workspaceApps.notShareable",
+  // Its page's files (ADR 0415 §5).
+  "workspace_app.file_gone": "errors.said.gone",
+  // Said with the server's limit, below.
+  "workspace_app.file_too_large": "workspaceApps.files.thisTooLarge",
+  // Said with what it is a limit of, below.
+  "workspace_app.files_a_day": "workspaceApps.refusals.limitReached",
+  "workspace_app.file_ref_over": "errors.workspaceApps.fileRefOver",
+  "workspace_app.paused": "workspaceApps.refusals.paused",
+  "workspace_app.no_folder": "errors.said.gone",
+  "workspace_app.full": "workspaceApps.refusals.appFull",
+  "workspace_app.files_away": "errors.said.storageDown",
+  "workspace_app.no_webhook": "errors.said.gone",
+  "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
+  "workspace_app.no_made_secret": "errors.said.changed",
+  "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
+  "workspace_app.accounts_full": "errors.workspaceApps.accountsFull",
+  "workspace_app.account_key_invalid": "errors.workspaceApps.accountKeyInvalid",
+  "workspace_app.account_key_taken": "errors.workspaceApps.accountKeyTaken",
+  // Several of them from a CSV file.
+  "workspace_app.accounts_file_encoding": "errors.workspaceApps.accountsEncoding",
+  "workspace_app.accounts_file_quote": "errors.workspaceApps.accountsQuote",
+  "workspace_app.accounts_file_empty": "errors.workspaceApps.accountsEmpty",
+  "workspace_app.accounts_file_no_key": "errors.workspaceApps.accountsNoColumn",
+  "workspace_app.accounts_file_missing_column": "errors.workspaceApps.accountsNoColumn",
+  "workspace_app.accounts_file_unknown_column": "errors.workspaceApps.accountsUnknownColumn",
+  "workspace_app.accounts_file_same_column": "errors.workspaceApps.accountsSameColumn",
+  "workspace_app.accounts_file_rows": "errors.workspaceApps.accountsRows",
+  "workspace_app.accounts_file_too_large": "errors.workspaceApps.accountsFileTooLarge",
+  "workspace_app.accounts_file_twice": "errors.workspaceApps.accountsFileTwice",
+  "workspace_app.accounts_file_not_chosen": "errors.workspaceApps.accountsNotChosen",
+  "workspace_app.accounts_row_twice": "errors.workspaceApps.accountsRowTwice",
+  "workspace_app.accounts_row_wide": "errors.workspaceApps.accountsRowWide",
+  "workspace_app.accounts_adding": "errors.workspaceApps.accountsAdding",
+  "workspace_app.accounts_busy": "errors.workspaceApps.accountsBusy",
+  "workspace_app.accounts_no_answer": "errors.workspaceApps.accountsNoAnswer",
+  "workspace_app.accounts_broke_off": "errors.workspaceApps.accountsBrokeOff",
+  "workspace_app.no_sign_in_client": "errors.workspaceApps.noSignInClient",
+  "workspace_app.no_sign_in_client_there": "errors.said.gone",
+  "workspace_app.sign_in_unreachable": "errors.workspaceApps.signInUnreachable",
+  // A Version opened as a test (ADR 0412 §9).
+  "workspace_app.not_editor": "errors.workspaceApps.notTester",
+  "workspace_app.is_live": "errors.workspaceApps.isLive",
+  "workspace_app.test_over": "workspaceApps.test.over.line",
+  "workspace_app.test_refused": "errors.workspaceApps.testRefused",
+  // Said otherwise where it is the server that can't, below.
+  "workspace_app.test_not_made": "errors.workspaceApps.testNotMade",
+  "workspace_app.no_test_run": "errors.said.gone",
+  "workspace_app.sign_in_mismatch": "errors.workspaceApps.signInMismatch",
+  "workspace_app.sign_in_wait": "errors.workspaceApps.signInWait",
+  "workspace_app.sign_in_over": "errors.workspaceApps.signInOver",
+  "workspace_app.sign_in_client_id": "errors.workspaceApps.signInClientId",
+  "workspace_app.sign_in_client_secret": "errors.workspaceApps.signInClientSecret",
+  "workspace_app.sign_in_client_in_use": "errors.workspaceApps.signInClientInUse",
+  "workspace_app.sign_in_clients_full": "errors.workspaceApps.signInClientsFull",
+  "vault.app_not_there": "errors.said.gone",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",
@@ -576,6 +725,7 @@ const KNOWN = {
   "skill.zip_too_many_skills": "errors.skill.zipTooManySkills",
   "skill.zip_too_big": "errors.skill.zipTooBig",
   "skill.invalid_name": "errors.skill.invalidName",
+  "skill.name_reserved": "errors.skill.nameReserved",
   "skill.invalid_description": "errors.skill.invalidDescription",
   "skill.too_large": "errors.skill.tooLarge",
   "skill.too_many_files": "errors.skill.tooManyFiles",
@@ -1370,6 +1520,18 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
     const max = typeof maxMb === "number" ? maxMb * 1024 * 1024 : MAX_UPLOAD_BYTES;
     return t("errors.artifact.fileTooLarge", { max: formatBytes(locale, max) });
   }
+  if (error.code === "workspace_app.file_too_large") {
+    const most = error.params?.limitBytes;
+    return t("workspaceApps.files.thisTooLarge", {
+      max: formatBytes(locale, typeof most === "number" ? most : MAX_UPLOAD_BYTES),
+    });
+  }
+  if (error.code === "workspace_app.accounts_file_too_large")
+    return t("errors.workspaceApps.accountsFileTooLarge", { max: Math.floor(Number(error.params?.max) / 1024 ** 2) });
+  if (error.code === "workspace_app.files_a_day")
+    return t("workspaceApps.refusals.limitReached", { what: t("workspaceApps.limits.uploads") });
+  if (error.code === "workspace_app.test_not_made" && error.status >= 500)
+    return t("errors.workspaceApps.testNotMadeNow");
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });

@@ -14,6 +14,7 @@ import type {
 import { builtinToolText } from "./scopes";
 import { labelIsName } from "./tool-labels";
 import { partsOf, toolName } from "./tool-review";
+import { WORKSPACE_APP } from "./workspace-app-tools";
 
 /**
  * One access model for everything an agent can use: per connector (and per
@@ -39,7 +40,10 @@ export interface AccessResource {
   id: string;
   kind: "connector" | "builtin";
   connectionId: string | null;
-  /** Catalog id of a connection ("github"), `custom:{id}` for a server by address; null for built-ins. */
+  /**
+   * Catalog id of a connection ("github"), `custom:{id}` for a server by address, `workspace_app` for one of the
+   * workspace's own apps; null for built-ins.
+   */
   connector: string | null;
   /** Built-in area ("drive", "issues"…); null for connectors. */
   area: string | null;
@@ -57,7 +61,7 @@ export interface AccessResource {
   tools: AccessTool[];
   /** The connection itself is granted (`connector:*`) or inherited ("all tools"). */
   whole: boolean;
-  /** Not covered by "all tools" (running code). */
+  /** Not covered by "all tools" (running code, a Workspace app). */
   notInAll: boolean;
   /** A person's own connection (whoever reads the tree): it works only when they ask, and "all tools" never covers it. */
   personal: boolean;
@@ -77,10 +81,11 @@ export const AREA_ORDER = [
   "sandbox",
   "browser",
   "desktop",
+  "apps",
 ];
 
-/** Areas "all tools" doesn't cover: running code, and the agent's browser and desktop (ADR 0040, ADR 0058). */
-export const NOT_IN_ALL_AREAS = ["sandbox", "browser", "desktop"];
+/** Areas "all tools" doesn't cover: running code, the agent's browser and desktop (ADR 0040, ADR 0058), building apps. */
+export const NOT_IN_ALL_AREAS = ["sandbox", "browser", "desktop", "apps"];
 
 /** "drive:read" → "drive"; "memory:write" → "context"; "" (always-on "ask the person") → null. */
 export function builtinArea(scope: string): string | null {
@@ -110,7 +115,9 @@ function connectorResource(c: AgentAccess["connectors"][number]): AccessResource
   const tools = c.scopes.flatMap((s) => s.tools);
   const readScopes = c.custom
     ? [`custom:${c.connectionId}:read`]
-    : c.scopes.filter((s) => isReadScope(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
+    : c.connector === WORKSPACE_APP
+      ? ["app:read"]
+      : c.scopes.filter((s) => isReadScope(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
   // "Ler" on a connector with no read tool (PostHog's one `exec`) would save nothing and read back as "Sem acesso":
   // it isn't offered. A server not reviewed yet (no tools) keeps every level.
   const readable = tools.length === 0 || tools.some((t) => readScopes.includes(t.scope));
@@ -128,10 +135,14 @@ function connectorResource(c: AgentAccess["connectors"][number]): AccessResource
     scopes: c.scopes.map((s) => s.scope),
     tools,
     whole: on(c.state),
-    notInAll: false,
+    notInAll: c.connector === WORKSPACE_APP,
     personal: Boolean(c.ownerUserId),
   };
 }
+
+/** The workspace's own apps a new agent could be given tools of (`useAppOffers`), as its access will list them. */
+export const offeredResources = (offers: AgentAccess["connectors"]) =>
+  offers.map(connectorResource).flatMap((r) => (r.connectionId ? [{ ...r, connectionId: r.connectionId }] : []));
 
 function builtinResources(builtins: AccessScope[], all: boolean): AccessResource[] {
   const by = new Map<string, AccessScope[]>();
@@ -205,6 +216,8 @@ export function toolsAt(r: Pick<AccessResource, "tools" | "readScopes">, level: 
  */
 export function toolLabel(t: TFunction, r: AccessResource, tool: AccessTool) {
   if (r.kind === "builtin") return builtinToolText(t, tool).label;
+  // A Workspace app's title is shown as the app wrote it (ADR 0416).
+  if (r.connector === WORKSPACE_APP) return tool.label;
   if (r.custom && !labelIsName(tool.label, tool.name)) return tool.label;
   const prefix = r.connector && !r.custom ? `${r.connector.replaceAll("-", "_")}_` : "";
   // A numbered connection's tools (`linear_2_create_issue`) lose the number too.

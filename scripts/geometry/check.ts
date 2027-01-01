@@ -275,12 +275,17 @@ function endOnSignals() {
   }
 }
 
+/** Every Chrome still open ends with the script, one that is only starting too: closing, it would write its profile again. */
+process.on("exit", () => {
+  for (const chrome of launched.values()) chrome.kill(9);
+});
+
 /**
  * Headless Chrome with a mouse, or with a finger (`touch`): a phone's, whose tabs also turn touch emulation on for its
  * touch events and `navigator.maxTouchPoints`. `wholeFrames`: see its switch; only pictures compared pixel by pixel
  * need it.
  */
-export async function launch(bin: string, profile: string, touch = false, wholeFrames = true) {
+export async function launch(bin: string, profile: string, touch = false, wholeFrames = true, more: string[] = []) {
   const chrome = Bun.spawn(
     [
       bin,
@@ -313,6 +318,7 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
       "--num-raster-threads=1",
       "--no-first-run",
       "--no-sandbox",
+      ...more,
       "about:blank",
     ],
     { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] },
@@ -342,6 +348,16 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
         .join("\n");
     }
   })();
+  return {
+    ...(await connect(url)),
+    stderr: () => log.trim(),
+    close: (signal?: number) => chrome.kill(signal),
+    exited: chrome.exited,
+  };
+}
+
+/** A running Chrome's DevTools, at the address it gives its browser. */
+export async function connect(url: string) {
   const ws = new WebSocket(url);
   await new Promise((ok, fail) => {
     ws.onopen = ok;
@@ -368,7 +384,7 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   /** A DevTools event, from any tab, with the tab's session (`shifts.ts` counts each tab's requests in flight). */
   const on = (method: string, fn: (params: Record<string, unknown>, sessionId?: string) => void) =>
     listeners.set(method, [...(listeners.get(method) ?? []), fn]);
-  return { send, on, stderr: () => log.trim(), close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
+  return { send, on };
 }
 
 type Send = Awaited<ReturnType<typeof launch>>["send"];

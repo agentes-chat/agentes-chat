@@ -199,6 +199,17 @@ Supersedes "routines with event or mail triggers or another target" in what the 
 3. **The working folder** (`cwd`) becomes a to-do of a new kind, `computer` ("give the agent access to /work/room on its computer"), linking to the computers. We keep no start folder per agent; reaching another folder stays a grant the person approves on the computer (ADR 0036 §8).
 4. **MCP servers by name only.** `agentes-runner migrate --from openmausbot` also reads `mcpServers` in OpenMausBot's `config.json` (`$OMB_DATA_DIR`, else `~/.openmausbot`) and zips `openmausbot/mcp-servers.json` beside the team file: each enabled server's name, a URL one's origin, and the names of a command one's variables. Never a command or its arguments, a variable's value, a header, an address's path or query, or a sign-in; the raw file is never zipped. On the page a URL server becomes a connection to-do, as a package's do, and a command server a `computer` to-do ("uses the MCP server notes (NOTES_TOKEN) on its computer"). Which agents need a server comes from each bot's tool selection (`mcp:SERVER:…` selectors, `docs/tool-selection.md`); with no selection, every agent. A team file dropped by hand has no list, so the servers its selections name become the same to-dos. `migrate` is downloaded from the server on every run, so this ships with the server, no runner protocol change.
 
+## Addendum (2026-12-21): the export brings each Workspace app as its App package (§6)
+
+Proposed with ADR 0414, and built (`appsToExport`, `packages/engine/src/workspace-apps/app-packages/export.ts`): each is
+`apps/<handle>-v<number>.zip`, of the apps the person who exports may take out. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
+workspace keeps and uses.
+
+- Our own export gains each app as its App package: the live Version's source, with no data, no secrets and no Reach
+  (ADR 0403).
+- Imported into another workspace, each arrives as a Draft with empty Reach, like any App package.
+- An app's data does not travel in the export. The tables download is how a person takes it out (ADR 0404).
+
 ## Addendum (2026-12-25): an agent's department comes with it
 
 1. **The bundle names it** (`BundleAgent.department`, ADR 0083's groups by name). Our export writes each agent's, OpenMausBot's package and team file give their team's name, and the export request asks other apps for the team or department each agent is in.

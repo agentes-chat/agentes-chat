@@ -496,9 +496,10 @@ export function useOpenTask() {
   const navigate = useNavigate();
   return (
     task: Pick<ManagedTask, "agentId" | "channelId" | "threadId"> & {
-      channelKind: ManagedTask["channelKind"] | "task" | "file" | "code";
+      channelKind: ManagedTask["channelKind"] | "task" | "file" | "code" | "app";
       background?: boolean;
       routine?: ManagedTask["routine"];
+      app?: ManagedTask["app"];
       delegation?: ManagedTask["delegation"];
       /** The message to open at (a return's reply, the card a task waits on). */
       messageId?: string | null;
@@ -518,6 +519,9 @@ export function useOpenTask() {
       void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId, channelId: from.channelId }, search: at });
     else if (task.background && task.routine)
       void navigate({ to: "/org/$orgId/routines", params: { orgId }, search: { open: task.routine.id } });
+    // Work a Workspace app gave it runs in a room nobody opens: what it asks of a person is in their conversation with it.
+    else if (task.app)
+      void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId, agentId: task.agentId }, search: own });
     else if (task.threadId)
       void navigate({ to: "/org/$orgId/threads/$threadId", params: { orgId, threadId: task.threadId }, search: own });
     else if (task.channelKind === "dm")

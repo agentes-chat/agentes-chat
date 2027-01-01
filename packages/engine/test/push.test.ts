@@ -217,6 +217,59 @@ describe("push text", () => {
     });
     const question = renderPush("en", { kind: "agent_question", waiting: true, actorName: "Dev", text: "Which?" });
     expect(question).toEqual({ title: "Dev has a question for you", body: "Which?" });
+    // One of an app's webhooks is named beside the app: the app itself still runs.
+    const ofApp = { waiting: true, actorName: null, label: "Orders", webhook: "payments" };
+    expect(renderPush("en", { ...ofApp, kind: "workspace_app_halted", halted: 3 }).title).toBe(
+      "3 halted calls to payments of Orders wait for you",
+    );
+    // What keeps running is no execution: the one that is Halted by its name, or every one of the app's.
+    const keeps = { kind: "workspace_app_halted", waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...keeps, listener: "whatsapp", reason: "endings", halted: 1 }).title).toBe(
+      "The Listener whatsapp of Orders is halted",
+    );
+    expect(renderPush("pt-BR", { ...keeps, reason: "memory", halted: 12 }).title).toBe(
+      "Os Listeners de Orders estão parados",
+    );
+    expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
+      "O webhook payments de Orders foi pausado",
+    );
+    // Somebody stopped the reader's app.
+    const stopped = { kind: "workspace_app_paused", waiting: true, actorName: "Bruno", label: "Orders" };
+    expect(renderPush("en", { ...stopped, reason: "person" }).title).toBe("Bruno paused Orders");
+    expect(renderPush("pt-BR", { ...stopped, reason: "archived" }).title).toBe("Bruno arquivou Orders");
+    const update = { kind: "workspace_app_update", waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...update, status: "ready" }).title).toBe("Orders has an update ready to go live");
+    expect(renderPush("en", { ...update, status: "not_live", version: 9 }).title).toBe(
+      "Version 9 of Orders didn't go live",
+    );
+    // What broke is the app's own source: it is read in the app, never on a locked screen.
+    expect(renderPush("en", { ...update, status: "failed", text: "page.tsx, line 12: no such prop" })).toEqual({
+      title: "Orders needs a fix before it can be updated",
+      body: "Tap to see what you can do.",
+    });
+    // Of an account, what its code never took, and several that dropped at once.
+    const ofAccount = { waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...ofAccount, kind: "workspace_app_halted", account: "phone", halted: 1 }).title).toBe(
+      "Orders couldn't handle 1 change to the account phone",
+    );
+    const dropped = { ...ofAccount, kind: "workspace_app_account", title: "phone" };
+    expect(renderPush("pt-BR", { ...dropped, accounts: 1 }).title).toBe("A conta phone de Orders precisa reconectar");
+    expect(renderPush("pt-BR", { ...dropped, accounts: 4 }).title).toBe("4 contas de Orders precisam reconectar");
+    const ending = { ...dropped, reason: "ending", title: null };
+    expect(renderPush("en", { ...ending, accounts: 1 }).title).toBe("A certificate in Orders ends soon");
+    expect(renderPush("pt-BR", { ...ending, accounts: 12 }).title).toBe("12 certificados em Orders terminam em breve");
+    const answers = { waiting: false, actorName: null, label: "Orders", messages: true };
+    expect(renderPush("en", { ...answers, kind: "workspace_app_halted", halted: 3 }).title).toBe(
+      "Orders skipped 3 messages in a row",
+    );
+    expect(renderPush("pt-BR", { ...answers, kind: "workspace_app_paused", reason: "messages" }).title).toBe(
+      "Orders não ouve mais mensagens",
+    );
+    const lost = { ...answers, messages: false, takenBack: true, kind: "workspace_app_halted", halted: 1 };
+    expect(renderPush("en", lost).title).toBe("Orders may still keep copies of a place taken back from it");
+    // Work that waits for a computer: nothing of it is halted.
+    const away = { ...ofApp, webhook: null, kind: "workspace_app_halted", halted: 12, computer: "Studio" };
+    expect(renderPush("en", away).title).toBe("Orders is waiting for Studio, which is offline");
     const risky = renderPush("pt-BR", {
       kind: "approval",
       waiting: true,
@@ -1077,6 +1130,36 @@ describe("push delivery", () => {
     });
     await drain();
     expect(push.sent.find((m) => m.platform === "ios")).toMatchObject({ quiet: true, thread: "k:routine_failed" });
+
+    // An account of hers in an app says that it is hers: it opens her settings, not the app's page among the workspace's.
+    push.sent.length = 0;
+    const workspaceAppId = crypto.randomUUID();
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "workspace_app_account",
+      waiting: true,
+      groupKey: "app-account:a1",
+      source: { workspaceAppId, label: "Orders", own: true },
+      latest: { title: "mail" },
+    });
+    await drain();
+    expect(push.sent[0]?.data).toMatchObject({ workspaceAppId, own: "true" });
+
+    // Another one the app asks for opens the app, whose card asks.
+    push.sent.length = 0;
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "workspace_app_account",
+      waiting: true,
+      groupKey: "app-account:a1:new_account:mail",
+      source: { workspaceAppId, label: "Orders", appHandle: "orders" },
+      latest: { title: "mail", reason: "new_account" },
+    });
+    await drain();
+    expect(push.sent[0]?.data).toMatchObject({ workspaceAppId, appHandle: "orders" });
+    expect(push.sent[0]?.title).toContain("mail");
   });
 
   test("no phone, no job", async () => {

@@ -1488,11 +1488,11 @@ describe("machines and targets", () => {
     expect(signals).toEqual(
       expect.arrayContaining([
         { type: "machine.accounts", machineId: server },
-        { type: "machine.revoke", machineId: laptop },
-        { type: "machine.revoke", machineId: cyLaptop },
+        { type: "machine.revoke", machineId: laptop, letGo: true },
+        { type: "machine.revoke", machineId: cyLaptop, letGo: true },
       ]),
     );
-    expect(signals).not.toContainEqual({ type: "machine.revoke", machineId: server });
+    expect(signals).not.toContainEqual(expect.objectContaining({ type: "machine.revoke", machineId: server }));
     const [agent] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
     expect(agent?.machineId).toBeNull();
     const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "machine.deleted"));
@@ -1630,7 +1630,9 @@ describe("hub", () => {
     await Promise.all([first, gone, removed, last, back].map((r) => r.done));
     expect(gone.sent).toEqual([]);
     expect(back.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
-    expect(removed.closed()).toMatchObject({ code: 4401 });
+    // Its row is known still: it is told that it was let go, by which its runner drops what apps kept there.
+    expect(removed.sent).toMatchObject([{ type: "refused", reason: "revoked", letGo: true }]);
+    expect(removed.closed()).toMatchObject({ code: 4403 });
     expect(last.sent[0]).toMatchObject({ type: "welcome", machineId: paired[3]?.machineId });
     expect(hub.takeBusyHellos()).toBe(0);
   });
@@ -1786,7 +1788,7 @@ describe("hub", () => {
 
     await deleteMachine(deps(), f.owner.id, f.org.id, paired.machineId);
     await Bun.sleep(5);
-    expect(second.sent.at(-1)).toMatchObject({ type: "refused", reason: "revoked" });
+    expect(second.sent.at(-1)).toMatchObject({ type: "refused", reason: "revoked", letGo: true });
     expect(second.closed()).toMatchObject({ code: 4403 });
   });
 

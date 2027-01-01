@@ -478,6 +478,7 @@ function CopyFiles({ config, place }: { config: StorageConfig; place: string }) 
             ? t("storage.copyFailed", { copied: m.copied, total: m.total })
             : t("storage.copying", { copied: m.copied, total: m.total })}
       </p>
+      {m.waitsFor && <p className="small muted">{t(`storage.waits.${m.waitsFor}`)}</p>}
       {m.status === "failed" && (
         <>
           {m.error && <Alert>{m.error}</Alert>}

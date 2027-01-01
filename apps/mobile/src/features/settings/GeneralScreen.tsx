@@ -6,6 +6,7 @@ import {
   useMe,
   useRequireTwoStep,
   useServerTelemetry,
+  useServerWorkspaceApps,
   useSetServerTelemetry,
   useSettings,
   useTeamMemories,
@@ -16,6 +17,7 @@ import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
+import { serverWorkspaceApps } from "@agenteschat/client/lib/server-workspace-apps";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
@@ -455,6 +457,7 @@ export function GeneralScreen() {
       )}
 
       <TeamMemory />
+      <WorkspaceApps />
       <UsageStatistics />
       <ProblemReport />
     </SettingsPage>
@@ -567,6 +570,23 @@ function UsageStatistics() {
         <GroupedRow label={t("settings.telemetry.see")} chevron onPress={() => router.push("/settings/telemetry")} />
       </GroupedList>
       {envOff ? <GroupedFooter>{envOff}</GroupedFooter> : null}
+    </>
+  );
+}
+
+/** Whether this server runs Workspace apps, for the installation's owner (the API answers null to everyone else). */
+function WorkspaceApps() {
+  const { t } = useTranslation();
+  const apps = useServerWorkspaceApps().data;
+  if (!apps) return null;
+  const { state, part, line } = serverWorkspaceApps(t, apps);
+  return (
+    <>
+      <GroupedHeader>{t("settings.workspaceApps.title")}</GroupedHeader>
+      <GroupedList>
+        <GroupedRow label={part} value={state} />
+      </GroupedList>
+      <GroupedFooter>{line}</GroupedFooter>
     </>
   );
 }

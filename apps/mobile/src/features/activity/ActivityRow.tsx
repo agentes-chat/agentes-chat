@@ -1,4 +1,5 @@
 import type { AppNotification, Approval, useNotificationAction } from "@agenteschat/client";
+import { appGroupOf, appNoticeFrom, appOfNotice, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { computerOutageLine, isComputerOutage } from "@agenteschat/client/lib/computer-outage";
@@ -8,10 +9,11 @@ import { latestText } from "@agenteschat/client/lib/message-body";
 import { isCardAsk, workspaceHeadline } from "@agenteschat/client/lib/notifications";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { planNearLimitLine } from "@agenteschat/client/lib/plan-usage";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, ListRow, ProviderLogo, SwipeRow, useToast } from "@/ui";
+import { AppMark, Button, Chip, ListRow, ProviderLogo, SwipeRow, useToast } from "@/ui";
 import { useRowSize } from "@/ui/RoomyPage";
 import { SPACE } from "@/ui/rhythm";
 import { TalkRequestActions } from "../chat/TalkAsks";
@@ -40,6 +42,7 @@ export const ActivityRow = memo(function ActivityRow({
   href,
   busy,
   act,
+  appDone,
   warm,
   clock = false,
 }: {
@@ -56,6 +59,8 @@ export const ActivityRow = memo(function ActivityRow({
   busy: boolean;
   /** The screen's read and done (`useNotificationAction`). */
   act: NotificationAct;
+  /** Marks done all a Workspace app's row stands for. Unset where each is by itself. */
+  appDone?: ((n: AppNotification, app: string) => void) | undefined;
   /** Asks for what `href` opens as the finger lands (`useWarm`, the screen's one). */
   warm: (href: string | null) => void;
   /** Its section's header says its day ("Ontem"): the time alone, as the web's inbox. */
@@ -69,7 +74,8 @@ export const ActivityRow = memo(function ActivityRow({
   const toast = useToast();
   const refused = useErrorToast();
   // No screen of its own here (the workspace's billing hold): the page its web path opens, so a tap is never a dead end.
-  const web = href ? null : notificationWebPath(n, orgId);
+  // An app's notice with nowhere to go stays: its words are all there is.
+  const web = href || isAppNotice(n) ? null : notificationWebPath(n, orgId);
   const unread = n.readAt === null;
 
   // Who did what, as the island says it too; a restriction or several agents' failures go under it.
@@ -92,24 +98,28 @@ export const ActivityRow = memo(function ActivityRow({
         (kind) => mediaWord(t, kind),
         (l) => latestText(t, l),
       );
+  const app = appOfNotice(n);
   const sub = restriction
     ? restrictionLine(t, restriction.code, restriction.facts)
     : isComputerOutage(n)
       ? [placeOf(n), computerOutageLine(t, n, i18n.language)].filter(Boolean).join(" · ")
-      : n.kind === "usage_limit"
-        ? usageLimitLine(t, n)
-        : n.kind === "plan_near_limit"
-          ? (planNearLimitLine(t, i18n.language, n.latest) ?? "")
-          : // What the right hand found (ADR 0177 §1) is the title itself: nothing under it says it again.
-            n.kind === "team_watch" || n.kind === "budget_paused" || n.kind === "department_budget"
-            ? ""
-            : failed
-              ? failed.sub
-              : // Where first, then the words, as the web inbox ("#canal · snippet"). A widget's or routine's name is
-                // often its line too: said once ("Assinaturas hoje", not twice).
-                [emojisOf(n).join(" "), [...new Set([placeOf(n), line].filter(Boolean))].join(" · ")]
-                  .filter(Boolean)
-                  .join(" ");
+      : isAppNotice(n)
+        ? // The app's words, then which app: inside its own list, that is said already.
+          [n.latest.text, appDone ? appNoticeFrom(t, n) : ""].filter(Boolean).join(" · ")
+        : n.kind === "usage_limit"
+          ? usageLimitLine(t, n)
+          : n.kind === "plan_near_limit"
+            ? (planNearLimitLine(t, i18n.language, n.latest) ?? "")
+            : // What the right hand found (ADR 0177 §1) is the title itself: nothing under it says it again.
+              n.kind === "team_watch" || n.kind === "budget_paused" || n.kind === "department_budget"
+              ? ""
+              : failed
+                ? failed.sub
+                : // Where first, then the words, as the web inbox ("#canal · snippet"). A widget's or routine's name is
+                  // often its line too: said once ("Assinaturas hoje", not twice).
+                  [emojisOf(n).join(" "), [...new Set([placeOf(n), line].filter(Boolean))].join(" · ")]
+                    .filter(Boolean)
+                    .join(" ");
   const time = clock ? when.time(n.updatedAt) : when.short(n.updatedAt);
   // As Conversas' rows: line 1 who (the names alone, one line, the time on their baseline), line 2 what they did and
   // where. A sentence that doesn't open with the names (or has none) is line 1 itself, on one line too.
@@ -120,13 +130,17 @@ export const ActivityRow = memo(function ActivityRow({
   const second = byNames ? [action, sub].filter(Boolean).join(" · ") : sub;
 
   // The swipe taps on its own (SwipeRow); VoiceOver's actions call these too.
+  const group = appGroupOf(n);
+  const read = (yes: boolean) =>
+    act(group && yes ? { type: "appRead", item: n, app: group } : { type: "read", item: n, read: yes });
   const toggleRead = () => {
-    if (!busy) void act({ type: "read", item: n, read: unread }).catch(refused);
+    if (!busy) void read(unread).catch(refused);
   };
   // In "Feitas" the same swipe moves it back to the inbox. Marked done, a toast offers the way back for a moment.
   const isDone = Boolean(n.doneAt);
   const done = () => {
     if (busy) return;
+    if (group && !isDone && appDone) return appDone(n, group);
     void act({ type: "done", item: n, done: !isDone }).catch(refused);
     if (!isDone)
       toast({
@@ -140,30 +154,33 @@ export const ActivityRow = memo(function ActivityRow({
   };
   const doneLabel = isDone ? t("mobile.activity.restore") : t("mobile.activity.done");
   const open = () => {
-    if (unread) void act({ type: "read", item: n, read: true }).catch(() => {});
+    if (unread) void read(true).catch(() => {});
     openActivityLink(href, web);
   };
   const faces = n.actors.slice(0, n.count > 1 ? 2 : 1);
-  const leading =
-    n.kind === "plan_near_limit" ? (
-      <Tile size={size.avatar}>
-        <ProviderLogo id={n.latest.provider ?? "claude_code"} size="row" />
-      </Tile>
-    ) : faces.length === 0 ? (
-      <Tile icon={noticeIcon(n)} size={size.avatar} />
-    ) : faces.length === 1 ? (
-      <Face who={faceOf(faces[0])} size={size.avatar} live={false} />
-    ) : (
-      // Two who did it: the pair as a group's face is drawn, the second over the first.
-      <GroupFace
-        agentIds={faces.filter((a) => a.type === "agent").map((a) => a.id)}
-        personIds={faces.filter((a) => a.type !== "agent").map((a) => a.id)}
-        size={size.avatar}
-      />
-    );
+  const leading = app ? (
+    <AppMark color={workspaceAppColor(app.id)} name={app.name} size={size.avatar} />
+  ) : n.kind === "plan_near_limit" ? (
+    <Tile size={size.avatar}>
+      <ProviderLogo id={n.latest.provider ?? "claude_code"} size="row" />
+    </Tile>
+  ) : faces.length === 0 ? (
+    <Tile icon={noticeIcon(n)} size={size.avatar} />
+  ) : faces.length === 1 ? (
+    <Face who={faceOf(faces[0])} size={size.avatar} live={false} />
+  ) : (
+    // Two who did it: the pair as a group's face is drawn, the second over the first.
+    <GroupFace
+      agentIds={faces.filter((a) => a.type === "agent").map((a) => a.id)}
+      personIds={faces.filter((a) => a.type !== "agent").map((a) => a.id)}
+      size={size.avatar}
+    />
+  );
   // What is decided right under a row starts at the row's words, not under its face.
   const change = [styles.change, { paddingLeft: size.inset, paddingRight: size.side }];
-  const a11y = [wants?.whole ?? title, sub, time, unread ? t("mobile.activity.unread") : null]
+  // An app's notice that waits stands among the rest in some filters: it says so itself.
+  const waits = isAppNotice(n) && n.waiting && !isDone ? t("notifications.brief.check") : null;
+  const a11y = [wants?.whole ?? title, sub, waits, time, unread ? t("mobile.activity.unread") : null]
     .filter(Boolean)
     .join(", ");
   return (
@@ -209,6 +226,7 @@ export const ActivityRow = memo(function ActivityRow({
             // What the workspace itself tells has only its title, whose end says why.
             titleLines={workspaceHeadline(n) || n.kind === "department_budget" ? 0 : 2}
             time={time}
+            {...(waits ? { trailing: <Chip size="sm" label={waits} tone="wait" /> } : {})}
             sub={second || null}
             subLines={restriction ? 0 : undefined}
             divider={divider}

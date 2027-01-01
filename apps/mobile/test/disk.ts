@@ -32,6 +32,13 @@ class File {
   async bytes() {
     return this.read();
   }
+  get name() {
+    return this.uri.slice(this.uri.lastIndexOf("/") + 1);
+  }
+  move(to: File) {
+    disk.set(to.uri, this.read());
+    disk.delete(this.uri);
+  }
   /** As on the phone: only queued, so what closes the app right after finds nothing written. */
   async write(text: string) {
     await null;
@@ -60,6 +67,9 @@ class Directory {
   }
   create() {
     folders.add(this.uri);
+  }
+  list() {
+    return [...disk.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri));
   }
 }
 

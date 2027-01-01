@@ -1,0 +1,3 @@
+ALTER TABLE "workspace_app_account_fields" ADD COLUMN "ending_step" integer;--> statement-breakpoint
+ALTER TABLE "workspace_app_account_fields" ADD COLUMN "ending_told_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "workspace_app_account_fields_ends" ON "workspace_app_account_fields" USING btree (("certificate"->>'to') collate "C") WHERE "workspace_app_account_fields"."certificate" is not null;

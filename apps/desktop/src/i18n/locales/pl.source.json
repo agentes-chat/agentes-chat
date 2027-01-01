@@ -2675,6 +2675,9 @@
   "prefs.activity.said.tools.terminal": {
     "value": "the terminal"
   },
+  "prefs.activity.said.tools.apps": {
+    "value": "browsers for apps"
+  },
   "prefs.activity.said.folderAllowed": {
     "value": "allowed {{path}} for {{agents}}"
   },

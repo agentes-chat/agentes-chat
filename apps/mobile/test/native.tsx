@@ -99,10 +99,14 @@ const noop = () => {};
 export const phone = {
   opened: [] as unknown[],
   links: [] as string[],
+  /** What the browser brings back to the app from a page opened in it; null: it was closed. */
+  broughtBack: null as string | null,
   /** What a provider's sign-in page does with the person: the link it comes back by, or null for one they close. */
   signInPage: (async () => null) as (url: string) => Promise<string | null>,
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
+  /** The scripts run in a web page inside the app. */
+  ran: [] as string[],
   /** What went to the system's share sheet, by address. */
   shared: [] as string[],
   /** The system refuses to copy. */
@@ -129,6 +133,8 @@ export const phone = {
   gaveWay: 0,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
+  /** The size of what each address downloads. */
+  downloads: {} as Record<string, number>,
   /** What the app asked of the picker of files, each time. */
   pickerAsked: [] as unknown[],
   /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
@@ -138,6 +144,10 @@ export const phone = {
   height: 844,
   /** The system's text size, 1 at its default. */
   fontScale: 1,
+  /** The room the system's bar takes at the bottom of the window. */
+  bottom: 0,
+  /** The screen goes when it is swiped from the edge (`gestureEnabled`, which stays as a screen last set it). */
+  swipes: true,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
   /** The clock's color a screen asks for over what is under it (`StatusBar`); null: the app's own. */
@@ -283,8 +293,10 @@ export function resetPhone() {
   Object.assign(phone, {
     opened: [],
     links: [],
+    broughtBack: null,
     signInPage: async () => null,
     copied: [],
+    ran: [],
     shared: [],
     refusesCopy: false,
     said: [],
@@ -297,11 +309,14 @@ export function resetPhone() {
     noMenus: false,
     gaveWay: 0,
     picks: [],
+    downloads: {},
     pickerAsked: [],
     rows: [],
     width: 390,
     height: 844,
     fontScale: 1,
+    bottom: 0,
+    swipes: true,
     params: {},
     clock: null,
   });
@@ -310,6 +325,7 @@ export function resetPhone() {
     log: [],
     asks: 0,
     allowed: false,
+    grants: false,
     broken: false,
     joins: true,
     silent: false,
@@ -989,14 +1005,15 @@ const put = (next: Href[]) => {
 /** What holds a screen with something not saved (`usePreventRemove`), `at` its place in the stack (0, the first). */
 interface Hold {
   at: number;
-  ask: (leaving: { repeat: () => void }) => void;
+  ask: (leaving: { data: { action: { type: string } }; repeat: () => void }) => void;
 }
 const holds = new Set<Hold>();
 /** Takes the screens from this place up down, once each of them that is held lets go: any way out asks them. */
-const leaving = (from: number, go: () => void, freed = new Set<Hold>()) => {
+const leaving = (from: number, go: () => void, by = "REPLACE", freed = new Set<Hold>()) => {
   const held = [...holds].filter((hold) => hold.at >= from && !freed.has(hold));
   if (!held.length) return go();
-  for (const hold of held) hold.ask({ repeat: () => leaving(from, go, freed.add(hold)) });
+  for (const hold of held)
+    hold.ask({ data: { action: { type: by } }, repeat: () => leaving(from, go, by, freed.add(hold)) });
 };
 const open = (to: Href, under: Href[]) => {
   phone.opened.push(to);
@@ -1004,10 +1021,14 @@ const open = (to: Href, under: Href[]) => {
 };
 /** Back, by the bar's button or the edge's swipe. */
 export const back = (screens = 1) =>
-  leaving(over.length - screens + 1, () => {
-    phone.back++;
-    put(over.slice(0, -screens));
-  });
+  leaving(
+    over.length - screens + 1,
+    () => {
+      phone.back++;
+      put(over.slice(0, -screens));
+    },
+    "GO_BACK",
+  );
 const replace = (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1)));
 /**
  * Down to the last screen of this link's route, which gets its parameters. One the stack doesn't hold takes the top
@@ -1220,6 +1241,9 @@ function BarItems({ items }: { items: BarItem[] }) {
 /** A screen's native bar: its title a heading, its items buttons and menus. */
 function Bar({ options: o = {} }: { options?: Props }) {
   const slot = (render: Any) => (typeof render === "function" ? render({}) : null);
+  useEffect(() => {
+    if (o.gestureEnabled !== undefined) phone.swipes = o.gestureEnabled;
+  }, [o.gestureEnabled]);
   return (
     <div data-bar="" data-tint={o.headerTintColor}>
       {slot(o.headerLeft)}
@@ -1855,11 +1879,15 @@ standIn("expo-glass-effect", () => ({ GlassView, isLiquidGlassAvailable: () => t
 // ---------------------------------------------------------------- the window and the keyboard
 
 /** The status bar and the home indicator: none, unless what is drawn takes some of it for itself. */
-const SafeAreaInsetsContext = React.createContext({ top: 0, bottom: 0, left: 0, right: 0 });
+const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
+const SafeAreaInsetsContext = React.createContext(NO_INSETS);
 standIn("react-native-safe-area-context", () => ({
   SafeAreaProvider: View,
   SafeAreaInsetsContext,
-  useSafeAreaInsets: () => React.useContext(SafeAreaInsetsContext),
+  useSafeAreaInsets: () => {
+    const insets = React.useContext(SafeAreaInsetsContext);
+    return insets === NO_INSETS ? { ...insets, bottom: phone.bottom } : insets;
+  },
   useSafeAreaFrame: () => ({ x: 0, y: 0, width: WINDOW.width, height: WINDOW.height }),
 }));
 /** The keyboard as its library follows it: how high it stands (negative while up) and how far along its way. */
@@ -1965,7 +1993,7 @@ standIn("expo-web-browser", () => ({
   openBrowserAsync,
   openAuthSessionAsync: async (url: string) => {
     const closed = await openBrowserAsync(url);
-    const back = await phone.signInPage(url);
+    const back = phone.broughtBack ?? (await phone.signInPage(url));
     return back ? { type: "success", url: back } : closed;
   },
   dismissBrowser: noop,
@@ -2130,14 +2158,22 @@ standIn("expo-screen-orientation", () => ({
   OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
   lockAsync: async () => {},
 }));
-/** A web page inside the app: nothing of it runs here. */
-standIn("react-native-webview", () => ({ WebView: ({ ref: _, ...p }: Props) => <div ref={useNative(null, p)} /> }));
+/** A web page inside the app: nothing of it runs here. What the app runs in it is kept (`phone.ran`). */
+standIn("react-native-webview", () => ({
+  WebView: ({ ref, ...p }: Props) => {
+    const own = useNative(null, p);
+    useImperativeHandle(ref, () => ({ injectJavaScript: (code: string) => void phone.ran.push(code) }));
+    return <div ref={own} data-web-view="" />;
+  },
+}));
+standIn("react-native-screens", () => ({ FullWindowOverlay: View }));
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });
 /**
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
- * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
+ * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may; `grants`: the person says yes
+ * once asked. `broken`: the recorder won't
  * start. `on`: it records now. A take has recorded `ms` as soon as it runs, in a file that can be made one with the
  * rest (`joins`) once both are read (`reads`). `at`: how far into its file the speaker is (s). `silent`: the speaker
  * won't play. `opens`: the microphone's session waits for it.
@@ -2146,6 +2182,7 @@ export const audio = {
   log: [] as unknown[],
   asks: 0,
   allowed: false,
+  grants: false,
   broken: false,
   joins: true,
   silent: false,
@@ -2197,7 +2234,10 @@ class AudioRecorder {
 standIn("expo-audio", () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
   getRecordingPermissionsAsync: micAsked,
-  requestRecordingPermissionsAsync: micAsked,
+  requestRecordingPermissionsAsync: () => {
+    audio.allowed ||= audio.grants;
+    return micAsked();
+  },
   setAudioModeAsync: async (mode: Props) => {
     audio.log.push(mode);
     if (mode.allowsRecording) await audio.opens;
@@ -2243,9 +2283,10 @@ class Directory {
   delete = noop;
 }
 class File {
-  /** What comes down holds the address it came from. */
+  /** What comes down holds the address it came from, or as many bytes as `phone.downloads` says of it. */
   static downloadFileAsync = async (from: string, to: File) => {
-    to.write(from);
+    const size = phone.downloads[from];
+    to.writeSync(size === undefined ? from : "x".repeat(size));
     return to;
   };
   uri: string;

@@ -1,6 +1,7 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { codingToolBaseName } from "@agenteschat/providers/coding";
 import {
+  assignedTo,
   fedByInbound,
   fedByRoutine,
   fedByWebhook,
@@ -10,6 +11,7 @@ import {
   unknownOrigin,
 } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
+import { ANSWER_TOOL, assignedPolicy } from "./assigned-policy";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
@@ -22,7 +24,8 @@ import type { ToolDefinition } from "./types";
  *
  * - `person` and `unattended` (nobody behind it: it works as the agent itself): every tool but
  *   `hand_off`; scopes and the tools' own approvals decide. A tool that needs a person's request
- *   refuses on its own when nobody is behind the run.
+ *   refuses on its own when nobody is behind the run, but the ones that make or change a Workspace app (`app`): this
+ *   table keeps them to `person`, whatever woke the run (ADR 0401 §2).
  * - `unattended` that a routine's report or work woke (`fedByRoutine`): what the routine read (inbound mail, a
  *   webhook) feeds it, so it keeps the routine's bounds (below), plus the reply where it is (`here`), never
  *   `hand_off` nor a mission's tools; every write to a connected app asks a person, except, on the run its report
@@ -32,6 +35,8 @@ import type { ToolDefinition } from "./types";
  * - `unattended` an integration app's message started (`fromApp`, ADR 0252): as one a routine's reading feeds, and
  *   besides the web (`PUBLIC_READS`) and the help pages every read, internal change and word elsewhere asks a person.
  *   It rings nobody (`call_person`), nor does an email's.
+ * - `unattended` that works on what a Workspace app gave it (`assignedTo`, ADR 0409 §12): the routine's rule held closer,
+ *   in a list of its own (`assigned-policy.ts`): it hands in an answer and speaks to nobody.
  * - `routine`: nothing that speaks for someone (reactions, GIFs and stickers, questions, reminders,
  *   routines, events, channels, secrets, permissions). It may come back to its own work (`follow_up`, `ROUTINE_RESUME`):
  *   blocked now, it resumes by itself where it reports, in a run that keeps its bounds. It reports through `hand_off`, whose message may carry a GIF
@@ -101,8 +106,12 @@ export type ToolKind =
   | { kind: "computer" }
   /** A mission's machine tools for its main session (`start_task`, `upload_artifact`): its own work only. */
   | { kind: "mission" }
+  /** Makes or changes a Workspace app (ADR 0401 §2): only for a person who asks. */
+  | { kind: "app" }
   /** `update_widget`: a widget's refresh run reports its data (ADR 0135 §5); no other run's. */
   | { kind: "widget" }
+  /** `hand_in_answer`: ends the work a Workspace app gave (ADR 0409 §12); no other run's. */
+  | { kind: "answer" }
   /** A tool this table doesn't know (no scope it reads): never a routine's. */
   | { kind: "unknown" };
 
@@ -117,7 +126,9 @@ export type InternalArea =
   | "dashboards"
   | "vault"
   | "skills"
-  | "meetings";
+  | "meetings"
+  /** A Workspace app's own data (ADR 0409 §2). */
+  | "apps";
 
 /** How much an agent asks before acting (`agents.approvals_level`, ADR 0173). */
 export const APPROVALS_LEVELS = ["always", "risky", "never"] as const;
@@ -145,7 +156,7 @@ export const asksOf = (level: ApprovalsLevel): { asks?: "always" | "never" } =>
 
 export type PolicyTool = Pick<
   ToolDefinition,
-  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember"
+  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember" | "workspaceApp"
 >;
 
 const ALLOW: PolicyDecision = { action: "allow" };
@@ -245,7 +256,8 @@ export const isOwnMail = (tool: PolicyTool): boolean => !tool.connectionId && OW
 /**
  * Our own tools whose answer holds nothing from inside the workspace, by name: the web and the help pages, the run's own
  * email conversation, and what only moves its own work. What a stranger's run got from any other counts as inside
- * (`holdsInside`), a tool added later too, until it is put here.
+ * (`holdsInside`), as what a run got that works for a Workspace app does (`readHere`), a tool added later too, until it
+ * is put here.
  */
 export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   ...APP_READS,
@@ -259,6 +271,8 @@ export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   // Why it was not asked. What a person answers comes later, in a step that isn't marked.
   "ask_user",
   "pass",
+  // Whether the answer of an app's work fits, in the answer's own words.
+  ANSWER_TOOL,
 ]);
 
 /** Whether what a call of `tool` answered holds nothing from inside, the tool directory's own answers included. */
@@ -347,6 +361,12 @@ const READS = new Set([
   "phone_logs",
   "list_repositories",
   "wait_for_code",
+  // Their scope builds: these read an app's source, the types it is written against, or the Building guide.
+  "read_app",
+  "read_app_activity",
+  "fetch_app",
+  "load_skill",
+  "read_skill_file",
   "read_coding_session",
 ]);
 
@@ -380,6 +400,7 @@ const ASKS_ITSELF = new Set([
   "send_feedback",
   "propose_event",
   "schedule_action",
+  "share_app",
 ]);
 
 /**
@@ -463,6 +484,7 @@ export const opensPullRequestName = (name: string) => /(^|_)(create|open)_(a_)?(
 /** A connected app's tool that opens a pull request, by its name or by the actions this call runs (the gateway's mark). */
 export const opensPullRequest = (tool: PolicyTool) =>
   Boolean(tool.connectionId) &&
+  !tool.workspaceApp &&
   !isReadScope(tool.scope) &&
   (tool.opensPullRequest === true || opensPullRequestName(tool.name));
 
@@ -471,6 +493,11 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (directoryRole(tool as ToolDefinition)) return { kind: "directory" };
   // A way in like a directory's: the gateway runs the action approved ahead it names, judged as that action.
   if (tool.name === "run_approved_action" && !tool.connectionId && tool.scope === "") return { kind: "directory" };
+  // What a Workspace app's tool does was worked out from the app itself: a read stays one when a call of it asks.
+  if (tool.workspaceApp) {
+    const { kind } = tool.workspaceApp;
+    return kind === "internal" ? { kind, area: "apps" } : { kind };
+  }
   // These Git tools carry a connection ID for credentials, but they are our own
   // workspace-changing actions. Their exact scopes distinguish them from MCP tools.
   const git = gitVerbOf(tool);
@@ -489,6 +516,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (isOwnMail(tool)) return { kind: OWN_MAIL_READS.has(tool.name) ? "read" : tool.sensitive ? "external" : "here" };
   if (tool.name === "hand_off") return { kind: "hand_off" };
   if (tool.name === "update_widget" && tool.scope === "") return { kind: "widget" };
+  if (tool.name === ANSWER_TOOL && tool.scope === "") return { kind: "answer" };
   // Making a department, as every agent has it: like its own settings, never what a routine or what it read asks for.
   if (tool.name === "workspace_action" && tool.scope === "") return { kind: "elsewhere" };
   if (tool.name === "pass") return { kind: "pass" };
@@ -519,6 +547,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
   const named = INTERNAL_BY_NAME[tool.name];
   if (named) return { kind: "internal", area: named };
   if (isReadScope(tool.scope)) return { kind: "read" };
+  if (tool.scope === "apps:build") return { kind: "app" };
   const area = INTERNAL_BY_SCOPE[tool.scope];
   if (area) return { kind: "internal", area };
   // Anything else (a new tool without a scope this table knows): a sensitive one asks a person, like a
@@ -546,6 +575,8 @@ export const REFUSALS = {
     "A routine's report or work started this, so you keep within what that routine may do: you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, or use this tool. Say it in your reply here; the people decide.",
   fedMission:
     "A routine's report or work started this, not the mission: say in your reply what you'd do; the people decide.",
+  appsNeedPerson:
+    "Nobody is behind this run, so it can't make or change a Workspace app: only a person who asks can have that done, for an app of theirs. Say in your report or reply what you would change and why, and they can ask you for it.",
   mailHere:
     "Nobody reads this conversation. Answer with mail_own_reply. For words only a person here has, call ask_user, and for their yes or no, request_approval.",
   mailElsewhere:
@@ -572,6 +603,8 @@ export const REFUSALS = {
     "A call to this routine's webhook started this run, and anyone holding that address could have written what it asks, so it can't run code or commands on your computer. Your approvals level is \"Nunca perguntar\", so nothing can wait for a person's yes here and it is refused instead (at the other levels it would ask). Say in your report (your reply, or hand_off in a routine's own run) what you'd run and why: a person on the team runs it, or asks you to. If only the team's own systems call this webhook (an alert, a deploy), say too that the routine's creator can turn on \"Vem de um sistema nosso\" in its webhook's settings: its runs then work like any routine's.",
   answerOnly:
     "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, and change the restricted wiki page they asked about, but not change, send or start anything else. Say what you know; if something still needs doing, say so in your reply.",
+  answerToolOnly:
+    "hand_in_answer ends work a Workspace app gave you, and nobody gave you any here: just reply where you were asked.",
   watchOnly:
     "A page's words started this run (a value their browser watched), so it only answers: here you can read and reply, but not change, send or start anything, nor use their browser. Say what changed and what you would do; their answer starts it.",
   unknownOrigin:
@@ -605,10 +638,11 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
 
 /**
  * Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`), an app's message
- * (`fromApp`) or an email (`mailFed`), a member's included: a colleague forwards what others wrote.
+ * (`fromApp`), a Workspace app's brief (`assignedTo`) or an email (`mailFed`), a member's included: a colleague forwards
+ * what others wrote.
  */
 export const outsideFed = (authority: RunAuthority | null): boolean =>
-  fedByWebhook(authority) || fromApp(authority) || mailFed(authority);
+  fedByWebhook(authority) || fromApp(authority) || mailFed(authority) || assignedTo(authority) !== null;
 
 /**
  * Whether text from outside the team feeds the run, for what it reads and what a server is told (`fed`): `outsideFed`,
@@ -642,11 +676,15 @@ const runsCode = (tool: PolicyTool) =>
  * only a person's yes for this call, or the routine's own action (`routines.own_actions`, never code), lets it run. No
  * "Aprovar sempre" rule or merge list covers it, and an agent that never asks has it refused (`outsideRefusal`; an
  * email's run is not: `mailFed`) instead of run: "Nunca perguntar" lifts asking, and this is no question to lift. A
- * person's own request is untouched (their run isn't fed).
+ * person's own request is untouched (their run isn't fed). In work a Workspace app gave (`assignedTo`) that is whatever asks,
+ * and it asks at every level of the agent's.
  */
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
   outsideFed(authority) &&
-  (toolKind(tool).kind === "external" || runsCode(tool) || (tool.name === "join_meeting" && tool.scope === ""));
+  (assignedTo(authority) !== null ||
+    toolKind(tool).kind === "external" ||
+    runsCode(tool) ||
+    (tool.name === "join_meeting" && tool.scope === ""));
 
 /** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */
 export const OUTSIDE_REFUSAL = "outsideFed";
@@ -661,6 +699,7 @@ function asksAtAlways(what: ToolKind, tool: PolicyTool): boolean {
     case "external":
       return true;
     case "elsewhere":
+    case "app":
       return !ASKS_ITSELF.has(tool.name);
     case "internal":
     case "unknown":
@@ -691,9 +730,16 @@ export function toolPolicy(
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly)
     return answerOnlyPolicy(what, tool, authority.answerOnly.watch);
+  const assigned = assignedTo(authority);
+  if (assigned) return assignedPolicy(assigned, tool, what, asks);
+  if (what.kind === "answer") return refuse(REFUSALS.answerToolOnly);
   if (unknownOrigin(authority))
     return ["directory", "computer", "read", "pass"].includes(what.kind) ? ALLOW : refuse(REFUSALS.unknownOrigin);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
+  if (what.kind === "app") {
+    if (authority.kind !== "person") return refuse(REFUSALS.appsNeedPerson);
+    return asks ? APPROVE : ALLOW;
+  }
   if (mailFed(authority) && what.kind === "self" && !tool.connectionId && !MAIL_SELF.has(tool.name)) {
     return refuse(REFUSALS.mailHere);
   }
@@ -767,9 +813,11 @@ function widgetRunPolicy(what: ToolKind, asks: boolean, tool: PolicyTool, grante
   switch (what.kind) {
     case "directory":
     case "computer":
-    case "read":
     case "widget":
       return ALLOW;
+    case "read":
+      // A Workspace app's read may ask, and nobody is here to answer.
+      return tool.sensitive && tool.workspaceApp && !granted ? refuse(REFUSALS.widgetGrant) : ALLOW;
     // A connected app's tool its server doesn't mark as a read: what the conversation that built the widget was let
     // use without asking (an "Aprovar sempre" rule, or an agent that never asks) its refresh uses too; else nobody is
     // here to ask.
@@ -899,6 +947,14 @@ export function withWhy(schema: JsonSchema, replace = false): JsonSchema {
     properties: { ...properties, why: WHY_PROPERTY },
     required: [...required, "why"],
   };
+}
+
+/** The same for a tool that may ask at a call: the reason can be given, and is asked for when a call turns out to need it. */
+export function withWhyIfAsked(schema: JsonSchema): JsonSchema {
+  if (ownsWhy(schema)) return schema;
+  const properties = (schema.properties ?? {}) as Record<string, unknown>;
+  const why = { ...WHY_PROPERTY, description: `Only when this call may need a person's approval. ${WHY_GUIDANCE}` };
+  return { ...schema, type: "object", properties: { ...properties, why } };
 }
 
 /**

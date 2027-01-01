@@ -60,6 +60,7 @@ A deleted workspace also left rows behind: tables with no foreign key to it (rea
 1. Under the `org-members` lock, it reads the workspace past its date that nothing keeps, and does nothing when it was restored, is kept or is gone.
 2. **AI accounts leave its computers** (ADR 0059 §1): every one becomes a tombstone, and the purge waits up to 60 seconds for its online computers whose runner removes accounts. An offline computer keeps them, and its token dies with the workspace.
 3. **Outside grants are revoked while their sealed copies still exist:** Composio forgets its mailboxes (their triggers, and the connected accounts, which revokes them at Google or Microsoft unless another connection still in use reaches the same mailbox, since they share that grant), and GitHub its OAuth tokens, where the GitHub OAuth app is configured (each connection's token, never the whole grant, which would also cut off the same GitHub account's connections in other workspaces; disconnecting one does the same). A 404 counts as done, and each is marked as it goes, so a retry skips it. A failure fails the job, which retries; its final attempt goes on and logs the ids it couldn't revoke, never a token. GitHub App installations stay installed, as unbinding leaves them, and their cached tokens are forgotten. Other connectors' tokens, keys, IMAP passwords and database credentials go with their rows, since their providers can't be told.
+   Between this step and the next the workspace's apps go, one by one, and its online computers are asked for what those apps kept there (addendum of 2026-12-21, 3).
 4. **One transaction:** the `org-members` lock, the row `for update`, and the check again, so a hold that committed first wins. It deletes the workspace's rows from the tables nothing cascades to (`PURGED_BY_HAND`: `message_reactions`, `routing_decisions`, `thread_reflections`, `usage_records`, `wiki_links` and `context_usage`, by their `org_id`, so a run deleted earlier leaves nothing behind), records `organization.deleted` (`userId`: who asked, null once their account is gone; `requestedAt`, and `via` from the workspace's own `organization.deletion_scheduled` row), queues the files' purge (ADR 0019), and deletes the row, which cascades.
 5. **After the commit:** each of its computers gets `machine.revoke`, and the server logs `workspace deleted` (`orgId`, `requestedBy`, `via`), the only trace on a server without the operator API.
 
@@ -228,3 +229,28 @@ mailbox, then reset the password from there.
 - **A server that sends no email** changes the address at once, as before, and tells nobody, since nothing can be
   sent: Better Auth changes an unconfirmed address, refuses one a sign-in provider confirmed (409 `email.no_mail`), and
   answers 409 `email.taken` when another account has it.
+
+## Addendum (2026-12-21): Workspace apps in a deletion
+
+Proposed with ADR 0414, and built (`removeOrgApps` in `packages/engine/src/workspace-apps/deletion/index.ts`), but for the
+export of an App package. A Workspace app (ADR 0401) keeps its rows in a schema and under a role of its
+own (ADR 0404), which the workspace's cascade does not reach, and it runs code with nobody watching.
+
+1. **The 7 days (§1, §3).** In a workspace being deleted, people's reads on an app's page still answer, as under a
+   pause, and nothing else of an app runs. An App webhook answers 404 and keeps nothing (ADR 0406). What stays open
+   gains the tables download, the download of an app's files as a zip (ADR 0415) and the export of an App package.
+2. **Restore (§4).** Apps come back as from a pause.
+3. **The purge (§6)** drops each app as deleting one app does (ADR 0414 §6), step by step, its schema and its role
+   before the workspace's rows go. A failed step is tried again. Then the computers that are online are asked to delete
+   what the apps kept there, their browser profiles and what was fetched into agents' folders, for 30 s at most
+   (`computersLetGo` in `packages/engine/src/workspace-apps/let-go.ts`), and a computer that fails or says nothing holds
+   nothing up.
+4. **A purge runs no app code.** An app's own log-out, which deleting one app runs first, is left out. Destroying the
+   secrets ends any use of them, and what an outside service still lists is left to expire there.
+5. **A computer that was off (§8)** hears that it was let go as it next connects, not that its token is unknown: the hashes
+   of the workspace's computers' tokens stay for a year, with nothing beside them (`revoked_machine_tokens`,
+   `keepRevokedTokens` in `packages/engine/src/machines.ts`). Its runner then drops the apps' browser profiles by itself
+   (ADR 0411 §7) and stops for good. Any other token is refused as unknown, as ever, and nothing is
+   deleted for that. Nor is it when only the token was revoked, as on a computer that is paired again: being let go is said
+   apart (`letGo` of the `refused` frame).
+6. **Deleting one app** is ADR 0414 §6's: at once and for good, with no 7 days and no restore.

@@ -10,6 +10,7 @@ import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from
 import { getAgent } from "../agents";
 import type { ArtifactDeps } from "../artifacts";
 import {
+  assignedTo,
   fedByInbound,
   fedByWebhook,
   mailFed,
@@ -231,7 +232,8 @@ export function createAgentMailToolSource({
       if (!own?.address.enabled || own.address.state === "failed") return [];
       const authority = run ? await run.authority : await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
       const stranger = strangerMail(authority);
-      // An integration app's message, a widget's refresh, a mission's thread: none of them writes to people.
+      // An integration app's message, a Workspace app's work, a widget's refresh, a mission's thread: none writes to people.
+      if (assignedTo(authority)) return [];
       if (authority?.kind === "unattended" && authority.reason === "app" && !mailFed(authority)) return [];
       if (authority?.kind === "routine" && authority.brief?.widget) return [];
       if (!mailFed(authority) && (await run?.mission?.())) return [];

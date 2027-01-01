@@ -1,9 +1,11 @@
 import type { TrackerSend } from "@agenteschat/analytics";
+import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { CodingMode } from "@agenteschat/providers/coding";
 import type { PlanModel } from "@agenteschat/providers/plans";
 import type { PackageCard, PackageChoices, PackageDetails } from "@agenteschat/tokens/agent-package";
 import type { DriveLinkMinutes } from "@agenteschat/tokens/files";
+import type { BrowserInputEvent } from "../browser/live";
 import type { CallsApi } from "../calls/api";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
@@ -71,6 +73,8 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAppWork,
+  AgentAppWorkChange,
   AgentAudience,
   AgentBrain,
   AgentBrainInput,
@@ -116,9 +120,20 @@ import type {
   AiStatus,
   ApiRule,
   AppAudience,
+  AppBrowserProfiles,
   AppConsent,
   AppConsentDecision,
   AppNotification,
+  AppOnComputer,
+  AppPageAnswer,
+  AppPageAsk,
+  AppPageName,
+  AppPageNews,
+  AppPagePeople,
+  AppPagePlayed,
+  AppPageThing,
+  AppPictureWidth,
+  AppRefInput,
   Approval,
   ApprovalCoverInput,
   ApprovalCovers,
@@ -150,6 +165,7 @@ import type {
   BrowserPairing,
   BrowserPairingInput,
   BrowserProfile,
+  BuildingGuide,
   CalendarEvent,
   CalendarEventInput,
   CalendarEventPatch,
@@ -163,6 +179,7 @@ import type {
   ChannelInput,
   ChannelMember,
   ChannelOverride,
+  ChannelWorkspaceApp,
   Choices,
   ClientVitalsReport,
   CliFetch,
@@ -221,6 +238,7 @@ import type {
   FeedbackOffer,
   FileConversationRef,
   FileWave,
+  FileWorkspaceApp,
   FirstAgentAdoptInput,
   FirstAgentPicked,
   FirstAgentRest,
@@ -295,6 +313,7 @@ import type {
   MailFolder,
   MailImapInput,
   MailProviders,
+  ManagedWorkspaceApp,
   Me,
   MeetingGoogle,
   Member,
@@ -406,6 +425,7 @@ import type {
   SeriesScope,
   ServerId,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SetupStep,
   SharedLocationInput,
   SidebarItem,
@@ -509,6 +529,82 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppAccess,
+  WorkspaceAppAccessChange,
+  WorkspaceAppAccount,
+  WorkspaceAppAccountConnect,
+  WorkspaceAppAccountConnected,
+  WorkspaceAppAccountItem,
+  WorkspaceAppAccountKeys,
+  WorkspaceAppAccountLends,
+  WorkspaceAppAccountOfKeyForm,
+  WorkspaceAppActivity,
+  WorkspaceAppAddedFile,
+  WorkspaceAppBrowserSeen,
+  WorkspaceAppCallsDecision,
+  WorkspaceAppComputer,
+  WorkspaceAppConnector,
+  WorkspaceAppConversation,
+  WorkspaceAppCount,
+  WorkspaceAppData,
+  WorkspaceAppDeletedFiles,
+  WorkspaceAppDownload,
+  WorkspaceAppExecution,
+  WorkspaceAppExecutions,
+  WorkspaceAppExecutionsAsked,
+  WorkspaceAppExecutionsDecision,
+  WorkspaceAppFileAbout,
+  WorkspaceAppFirings,
+  WorkspaceAppFixAsk,
+  WorkspaceAppFolders,
+  WorkspaceAppHandOffPage,
+  WorkspaceAppLent,
+  WorkspaceAppList,
+  WorkspaceAppListener,
+  WorkspaceAppListenerAct,
+  WorkspaceAppListenerEndings,
+  WorkspaceAppListenerLog,
+  WorkspaceAppPackageKept,
+  WorkspaceAppPackageLook,
+  WorkspaceAppPackageRefused,
+  WorkspaceAppPage,
+  WorkspaceAppPageNow,
+  WorkspaceAppPlace,
+  WorkspaceAppReachApproval,
+  WorkspaceAppReachRequest,
+  WorkspaceAppRestore,
+  WorkspaceAppRestoredFiles,
+  WorkspaceAppSchedule,
+  WorkspaceAppScheduleAct,
+  WorkspaceAppSeveralLine,
+  WorkspaceAppSignInClientGiven,
+  WorkspaceAppSignInClients,
+  WorkspaceAppSignInOutcome,
+  WorkspaceAppSockets,
+  WorkspaceAppSocketsOf,
+  WorkspaceAppStanding,
+  WorkspaceAppStateAct,
+  WorkspaceAppStep,
+  WorkspaceAppSteps,
+  WorkspaceAppsUsage,
+  WorkspaceAppTables,
+  WorkspaceAppTestPairing,
+  WorkspaceAppTestRun,
+  WorkspaceAppTestRuns,
+  WorkspaceAppToolDecision,
+  WorkspaceAppTools,
+  WorkspaceAppUsage,
+  WorkspaceAppVersion,
+  WorkspaceAppVersionFile,
+  WorkspaceAppVersions,
+  WorkspaceAppView,
+  WorkspaceAppViewLends,
+  WorkspaceAppViewReadKind,
+  WorkspaceAppViewReads,
+  WorkspaceAppWebhook,
+  WorkspaceAppWebhookCalls,
+  WorkspaceAppWentLive,
+  WorkspaceAppZip,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceEmail,
@@ -518,6 +614,7 @@ import type {
   WorkThreadResult,
   XcodeFixView,
 } from "./types";
+import type { PartUploadOptions } from "./upload";
 
 /**
  * Everything the web app asks the backend. `createApiClient` (./index.ts)
@@ -539,6 +636,8 @@ export interface ApiClient {
     /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
     telemetry(): Promise<ServerTelemetry | null>;
     setTelemetry(enabled: boolean): Promise<ServerTelemetry>;
+    /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
+    workspaceApps(): Promise<ServerWorkspaceApps | null>;
     /** `null` unless I am the installation's owner on a self-hosted server whose calls can go through agentes.chat. */
     serverId(): Promise<ServerId | null>;
     /** I copied it: from here the server asks agentes.chat whether it has calls. */
@@ -610,6 +709,8 @@ export interface ApiClient {
         attachments?: string[];
         /** What it is about in the file beside the chat (ADR 0199): the message's `meta.liveRef`, as for text. */
         liveRef?: { artifactId: string; selection?: unknown };
+        /** Where on the app beside the chat, as for text. */
+        appRef?: AppRefInput;
         /** Sent from the thread panel ("Responder"): the server marks the thread opened by the reply, as for text. */
         openThread?: boolean;
         /** The passages quoted in `text`, as `chat.post` takes them; an older server ignores them. */
@@ -1342,6 +1443,12 @@ export interface ApiClient {
     exportZip(orgId: string): Promise<{ url: string; name: string }>;
     /** Same-origin URL that downloads this workspace as a bundle (`.json`), with no wiki and no files. */
     exportUrl(orgId: string): string;
+    /** The Workspace apps whose data I may take out (ADR 0404). */
+    apps(orgId: string): Promise<WorkspaceAppData[]>;
+    /** Asks for a zip of an app's tables, or of its files: a job writes it. */
+    prepareApp(orgId: string, appId: string, zip: WorkspaceAppZip): Promise<WorkspaceAppDownload>;
+    /** Same-origin URL of that zip, once ready. */
+    appUrl(orgId: string, appId: string, what: WorkspaceAppZip["what"]): string;
   };
   /**
    * The first agents my own AI proposed (ADR 0264): sent through `propose_first_agents` or pasted, one picked into an
@@ -1472,6 +1579,8 @@ export interface ApiClient {
          * another file or another conversation.
          */
         liveRef?: LiveRefInput;
+        /** In an app's own conversation (ADR 0412 §12): where on the app, stored as `meta.appRef`. */
+        appRef?: AppRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: PostedQuote[];
         /**
@@ -1910,10 +2019,338 @@ export interface ApiClient {
      */
     keepSignedInAccount(orgId: string, machineId: string, accountId: string, email: string): Promise<MachineAccount>;
   };
+  /** Workspace apps for the people who use them (ADR 0410). `app`: its handle, or its id. */
+  workspaceApps: {
+    /** The apps with a page that I can use, in my order. */
+    list(orgId: string): Promise<WorkspaceAppList>;
+    /** Puts them where I want them, in this order. An app I don't name keeps its place. */
+    arrange(orgId: string, apps: { id: string; place: WorkspaceAppPlace }[]): Promise<WorkspaceAppList>;
+    /** No push, no banner and no quiet count from it on any device of mine (ADR 0409 §11). What it has for me now. */
+    mute(orgId: string, app: string, muted: boolean): Promise<WorkspaceAppCount>;
+    /** I look at this page of it: what it only informed of there is read. How many were. */
+    opened(orgId: string, app: string, route: string): Promise<{ read: number }>;
+    page(orgId: string, app: string): Promise<WorkspaceAppPage>;
+    /** Runs one of the app's tools once. A refusal is an answer. */
+    call(orgId: string, app: string, ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews>;
+    /** The live Version and the standing, for a page that is open. Throws as `page` where it isn't open to me any more. */
+    now(orgId: string, app: string, played?: AppPagePlayed): Promise<WorkspaceAppPageNow>;
+    /** Opens a Version's page as a test, on data of its own. `anew`: what the test kept so far goes first. */
+    openTest(orgId: string, app: string, version: number, options?: { anew?: boolean }): Promise<WorkspaceAppPage>;
+    /** Has what a test's accounts are paired through run again for its time, or ends it. `test`: the test's own id. */
+    testPairing(orgId: string, test: string, act: "start" | "stop"): Promise<WorkspaceAppTestPairing>;
+    /** Its Test runs, the newest first: every Version's for whoever looks after it, or one's for its testers too. */
+    testRuns(orgId: string, app: string, asked: { version?: number; before?: string }): Promise<WorkspaceAppTestRuns>;
+    testRun(orgId: string, app: string, run: string): Promise<WorkspaceAppTestRun>;
+    /** The app's own conversation, for whoever may have it changed. `workspace_app.not_editor` 403 for anybody else. */
+    conversation(orgId: string, app: string): Promise<WorkspaceAppConversation>;
+    /** The same, made the first time. */
+    openConversation(orgId: string, app: string): Promise<WorkspaceAppConversation>;
+    /** Asks the agent that builds the app, there, to fix what failed. The message it posted as me. */
+    askToFix(orgId: string, app: string, ask: WorkspaceAppFixAsk & { clientId?: string }): Promise<Message>;
+    /** Keeps what went wrong in the page for whoever builds the app. */
+    reportError(
+      orgId: string,
+      app: string,
+      error: { version: number; kind: PageErrorKind; message: string; stack?: string; route: string },
+    ): Promise<void>;
+    /** What a file that its page showed me is, by what stands for it there, to open it (ADR 0415 §5). */
+    aboutFile(orgId: string, app: string, ref: string): Promise<WorkspaceAppFileAbout>;
+    /** Where it is downloaded from. */
+    fileUrl(orgId: string, app: string, ref: string): string;
+    fileBlob(orgId: string, app: string, ref: string): Promise<Blob>;
+    /** A small WebP of it in base64, or null where it is no picture that can be made small. */
+    picture(orgId: string, app: string, ref: string, width: AppPictureWidth): Promise<string | null>;
+    /** The names of these, in their order: null for each that the app may not read, and for a person it isn't open to. */
+    names(orgId: string, app: string, things: AppPageThing[]): Promise<(AppPageName | null)[]>;
+    /** The people the app is open to, by any part of their name. */
+    people(orgId: string, app: string, typed: string): Promise<AppPagePeople>;
+    /** How long a sound plays, in milliseconds, or null where its bytes don't say. */
+    soundLength(orgId: string, app: string, ref: string): Promise<number | null>;
+    /** Adds a file of mine to a folder of the app's, by what stands for that folder on its page. */
+    addFile(
+      orgId: string,
+      app: string,
+      to: string,
+      file: File,
+      options?: PartUploadOptions,
+    ): Promise<WorkspaceAppAddedFile>;
+    /** The apps I look after, whatever their state: my own, and every one for whoever manages the workspace's apps. */
+    managed(orgId: string): Promise<ManagedWorkspaceApp[]>;
+    /** The Connectors made here (apps with tools and no page) that are open to me and somebody else looks after. */
+    connectors(orgId: string): Promise<WorkspaceAppConnector[]>;
+    /** What a new agent could be given of the apps made here, as its access will list them. Empty for who gives none. */
+    offers(orgId: string): Promise<AgentAccess["connectors"]>;
+    /** Pauses, resumes, archives or restores one. The answer is how it stands now: another reason may still pause it. */
+    changeState(orgId: string, app: string, act: WorkspaceAppStateAct): Promise<WorkspaceAppStanding>;
+    /** Deletes one at once and for good. `notLoggedOut`: the services it should have logged out of and could not. */
+    remove(orgId: string, app: string): Promise<{ notLoggedOut: string[] }>;
+    /** Builds an App package and says what it declares, with nothing kept (ADR 0403 §11). It may take minutes. */
+    lookAtPackage(
+      orgId: string,
+      file: File,
+      signal?: AbortSignal,
+    ): Promise<WorkspaceAppPackageLook | WorkspaceAppPackageRefused>;
+    /** Brings the app in, as one of its own or `into` one of mine as its next Version. It is built once more. */
+    importPackage(
+      orgId: string,
+      file: File,
+      to: { into?: string; handle?: string },
+      signal?: AbortSignal,
+    ): Promise<WorkspaceAppPackageKept | WorkspaceAppPackageRefused>;
+    /** A Version as an App package: whether I may have it, with its name and where it is downloaded from. */
+    exportPackage(orgId: string, app: string, version: number): Promise<{ url: string; name: string }>;
+    tools(orgId: string, app: string): Promise<WorkspaceAppTools>;
+    /** Offers one to agents or stops. `workspace_app.tool_changed` when a new Version made it something else. */
+    decideTool(
+      orgId: string,
+      app: string,
+      tool: string,
+      decision: WorkspaceAppToolDecision,
+    ): Promise<WorkspaceAppTools>;
+    /** Who may use an app and what it asks to reach: for its owner and whoever manages the workspace's apps. */
+    access(orgId: string, app: string): Promise<WorkspaceAppAccess>;
+    /** What it keeps: each table's name, rows and bytes. For its owner and whoever manages the workspace's apps. */
+    tables(orgId: string, app: string): Promise<WorkspaceAppTables>;
+    /** The folders of its files, a level at a time (ADR 0415 §11). */
+    folders(orgId: string, app: string, at: { in?: string; after?: string }): Promise<WorkspaceAppFolders>;
+    /** The files it deleted in the last days, the last one first (ADR 0415 §10). */
+    deletedFiles(
+      orgId: string,
+      app: string,
+      asked: { find?: string; after?: string },
+    ): Promise<WorkspaceAppDeletedFiles>;
+    restoreFiles(orgId: string, app: string, which: WorkspaceAppRestore): Promise<WorkspaceAppRestoredFiles>;
+    /** What it used, day by day. For the same. */
+    usage(orgId: string, app: string): Promise<WorkspaceAppUsage>;
+    /** What all of the workspace's used, and its limits. For whoever manages them. */
+    usageOfAll(orgId: string): Promise<WorkspaceAppsUsage>;
+    /** What narrows is done at once, what widens is asked in the app's request. */
+    changeAccess(orgId: string, app: string, change: WorkspaceAppAccessChange): Promise<WorkspaceAppAccess>;
+    /** The accounts of outside services it uses, never with a value: for whoever it is open to or looks after it. */
+    accounts(orgId: string, app: string): Promise<WorkspaceAppAccount[]>;
+    /** Runs the app's own check first. `workspace_app.account_changed`: someone else connected it since `over`. */
+    connectAccount(
+      orgId: string,
+      app: string,
+      account: string,
+      given: WorkspaceAppAccountConnect,
+    ): Promise<WorkspaceAppAccountConnected>;
+    /** What was filled in is deleted. The app may still have it connected again. `key`: which of many of a kind. */
+    disconnectAccount(orgId: string, app: string, account: string, key?: string): Promise<WorkspaceAppAccount[]>;
+    /**
+     * Many accounts of a kind, those that need reconnecting first. `search`: part of a key or of whom one is connected as.
+     * `own`: of one that each person has their own of, mine.
+     */
+    accountKeys(
+      orgId: string,
+      app: string,
+      account: string,
+      asked: { search?: string; after?: string; own?: boolean },
+    ): Promise<WorkspaceAppAccountKeys>;
+    /** One of them, with what fills it in anew. */
+    accountKey(
+      orgId: string,
+      app: string,
+      account: string,
+      asked: { key: string; own?: boolean },
+    ): Promise<WorkspaceAppAccountOfKeyForm>;
+    /** Adds several of them from a CSV file and the certificates it names. Over once it has said `over`. */
+    addAccounts(
+      orgId: string,
+      app: string,
+      account: string,
+      files: { csv: File; certificates: File[] },
+      onLine: (line: WorkspaceAppSeveralLine) => void,
+      signal?: AbortSignal,
+    ): Promise<void>;
+    /** Has the app told again what became of an account and its code never took, or lets go of it. Answers how many. */
+    decideAccountChanges(orgId: string, app: string, account: string, act: "retry" | "discard"): Promise<number>;
+    /** The address at the service to send me to, for an account that is connected by signing in there. */
+    startSignIn(
+      orgId: string,
+      app: string,
+      account: string,
+      input: { key?: string; over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
+    ): Promise<{ url: string }>;
+    /** Lends it an account of mine otherwise, over the connection I saw. */
+    lendAccount(
+      orgId: string,
+      app: string,
+      account: string,
+      lends: WorkspaceAppAccountLends & { over: string | null },
+    ): Promise<WorkspaceAppAccount[]>;
+    /** `key`: one of many, without the rest. */
+    takeBackAccount(orgId: string, app: string, account: string, key?: string): Promise<WorkspaceAppAccount[]>;
+    /** I answered what it asks of me before its page, whatever I lent. `view`: it asked to read in my name too. */
+    answerLending(orgId: string, app: string, asked: { accounts: string[]; view: boolean }): Promise<void>;
+    /** What I let it read in my name. */
+    view(orgId: string, app: string): Promise<WorkspaceAppView>;
+    lendView(orgId: string, app: string, lends: WorkspaceAppViewLends): Promise<WorkspaceAppView>;
+    takeBackView(orgId: string, app: string): Promise<WorkspaceAppView>;
+    /** What it read in my name in the last 90 days, the newest first. `search`: part of a channel's name, or of what started it. */
+    viewReads(
+      orgId: string,
+      app: string,
+      asked: { kind?: WorkspaceAppViewReadKind; search?: string; after?: string },
+    ): Promise<WorkspaceAppViewReads>;
+    /** A page of an app's browser that waits for me, or that I took (ADR 0411 §10). */
+    handOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    takeHandOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    /** I go, and it waits for somebody again. */
+    leaveHandOff(orgId: string, id: string): Promise<WorkspaceAppHandOffPage>;
+    endHandOff(orgId: string, id: string, how: "done" | "given_up"): Promise<WorkspaceAppHandOffPage>;
+    /** What it shows while I have control, once it is another picture than `not`. */
+    lookAtHandOff(orgId: string, id: string, not?: string): Promise<WorkspaceAppBrowserSeen>;
+    /** My presses and keys there. `kept`: some would have changed what the app typed, and did nothing. */
+    pressOnHandOff(
+      orgId: string,
+      id: string,
+      does: { events: BrowserInputEvent[]; back?: true },
+    ): Promise<{ kept: boolean }>;
+    /** What an app's browser shows, for whoever may watch it. */
+    lookAtVisit(orgId: string, app: string, visit: string, not?: string): Promise<WorkspaceAppBrowserSeen>;
+    /** The computers an app's browser may run on, for whoever manages the workspace's apps. */
+    computers(orgId: string): Promise<WorkspaceAppComputer[]>;
+    /** The apps whose browsers run on a computer. */
+    onComputer(orgId: string, machineId: string): Promise<AppOnComputer[]>;
+    /** The browser profiles that apps keep on a computer. */
+    browserProfiles(orgId: string, machineId: string): Promise<AppBrowserProfiles[]>;
+    /** Deletes one of an app's, or all of them. `later`: the computer is away, and they go once it is back. */
+    deleteBrowserProfiles(
+      orgId: string,
+      machineId: string,
+      which: { app: string; profile?: string },
+    ): Promise<{ later: boolean }>;
+    /** The apps that may give an agent work, and what its manager lets each do. */
+    agentWork(orgId: string, agentId: string): Promise<AgentAppWork>;
+    changeAgentWork(orgId: string, agentId: string, appId: string, change: AgentAppWorkChange): Promise<AgentAppWork>;
+    /** What each app that is open to me holds of mine. */
+    lent(orgId: string): Promise<WorkspaceAppLent[]>;
+    /** Finishes one that came back to the phone's or the desktop app. */
+    completeSignIn(orgId: string, back: { state: string; code: string }): Promise<WorkspaceAppSignInOutcome>;
+    signInOutcome(orgId: string, id: string): Promise<WorkspaceAppSignInOutcome>;
+    /** The workspace's Sign-in clients, for whoever manages its apps. */
+    signInClients(orgId: string): Promise<WorkspaceAppSignInClients>;
+    saveSignInClient(
+      orgId: string,
+      id: string,
+      given: WorkspaceAppSignInClientGiven,
+    ): Promise<WorkspaceAppSignInClients>;
+    /** `accounts`: how many I was told stop with it. */
+    removeSignInClient(orgId: string, id: string, accounts: number): Promise<WorkspaceAppSignInClients>;
+    /** The Vault items I may have an account use. */
+    accountItems(orgId: string): Promise<WorkspaceAppAccountItem[]>;
+    /** What it does: what waits for a person, its executions and its webhooks, for whoever looks after it. */
+    activity(orgId: string, app: string): Promise<WorkspaceAppActivity>;
+    /** Its own entries of the audit log, newest first, for whoever looks after it. `before`: `next`. */
+    audit(orgId: string, app: string, page?: { before?: string; limit?: number }): Promise<AuditPage>;
+    /** Lets me, who manage the workspace's apps, use it and read all it does. */
+    joinAudience(orgId: string, app: string): Promise<void>;
+    /** The newest first. `before`: the last answer's `next`. */
+    executions(orgId: string, asked: WorkspaceAppExecutionsAsked, before?: string): Promise<WorkspaceAppExecutions>;
+    execution(orgId: string, app: string, id: string): Promise<WorkspaceAppExecution>;
+    /** Its Steps in the order it came to them. `notDone`: only those that aren't plainly done. */
+    executionSteps(
+      orgId: string,
+      app: string,
+      id: string,
+      asked: { notDone?: boolean; after?: string },
+    ): Promise<WorkspaceAppSteps>;
+    executionStep(orgId: string, app: string, id: string, step: string): Promise<WorkspaceAppStep>;
+    /** Tries Halted ones again, or cancels them. How many. */
+    decideExecutions(orgId: string, app: string, decision: WorkspaceAppExecutionsDecision): Promise<{ count: number }>;
+    /** One of its schedules, for its owner and whoever manages the workspace's apps. */
+    schedule(orgId: string, app: string, schedule: string): Promise<WorkspaceAppSchedule>;
+    /** The record of its firings, the newest first. `before`: the last answer's `next`. */
+    firings(orgId: string, app: string, schedule: string, before?: string): Promise<WorkspaceAppFirings>;
+    /** Switches it off or on, or lets one go on that its failing firings paused. */
+    changeSchedule(orgId: string, app: string, schedule: string, act: WorkspaceAppScheduleAct): Promise<void>;
+    /** Has its code told of messages again, and of the places it lost, which it failed on until agentes.chat stopped. */
+    resumeMessages(orgId: string, app: string): Promise<void>;
+    /** One of its Listeners by its id, for its owner and whoever manages the workspace's apps. */
+    listener(orgId: string, app: string, listener: string): Promise<WorkspaceAppListener>;
+    /** How it ended, the newest first. `before`: the last answer's `next`. */
+    listenerEndings(
+      orgId: string,
+      app: string,
+      listener: string,
+      before?: string,
+    ): Promise<WorkspaceAppListenerEndings>;
+    /** What it logged, the newest last. `before`: the last answer's `next`, for what is older. */
+    listenerLog(orgId: string, app: string, listener: string, before?: string): Promise<WorkspaceAppListenerLog>;
+    /** Stops it, starts it, or has it start anew. */
+    changeListener(orgId: string, app: string, listener: string, act: WorkspaceAppListenerAct): Promise<void>;
+    /** The connections it holds open and the ones that closed. `before`: the last answer's `next`. */
+    sockets(orgId: string, app: string, of: WorkspaceAppSocketsOf & { before?: string }): Promise<WorkspaceAppSockets>;
+    /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
+    webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
+    /** The record of its calls, the newest first. `before`: the last answer's `next`. */
+    webhookCalls(orgId: string, app: string, webhook: string, before?: string): Promise<WorkspaceAppWebhookCalls>;
+    /** Its address, once a person asks to see it. */
+    webhookAddress(orgId: string, app: string, webhook: string): Promise<{ address: string }>;
+    /** Another one. The one before answers nobody from then on. */
+    newWebhookAddress(orgId: string, app: string, webhook: string): Promise<{ address: string }>;
+    /** Makes the secret its calls are signed with, in place of the one before. It is answered this once. */
+    makeWebhookSecret(orgId: string, app: string, webhook: string): Promise<{ secret: string }>;
+    /** Has its Halted calls handled again, or drops them. How many. */
+    decideCalls(
+      orgId: string,
+      app: string,
+      webhook: string,
+      decision: WorkspaceAppCallsDecision,
+    ): Promise<{ count: number }>;
+    /** Handles what was kept while it was paused, the oldest first. */
+    resumeWebhook(orgId: string, app: string, webhook: string): Promise<void>;
+    request(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    /** An App skill that comes with a request's tools, as Markdown. */
+    requestSkill(orgId: string, requestId: string, name: string): Promise<{ text: string }>;
+    /** To the inbox of whoever decides. */
+    sendRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    withdrawRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    /** The apps that read a channel I am in. None where the server runs no apps. */
+    inChannel(orgId: string, channelId: string): Promise<ChannelWorkspaceApp[]>;
+    /** The apps a file is shared with, and those I could share it with. */
+    ofFile(orgId: string, artifactId: string): Promise<FileWorkspaceApp[]>;
+    /** Shares a file with these apps, to view, and with no other. For whoever may share it. */
+    shareFile(orgId: string, artifactId: string, apps: string[]): Promise<FileWorkspaceApp[]>;
+    /** Each piece named is approved, every other declined. `workspace_app.request_closed`: someone was first. */
+    decideRequest(
+      orgId: string,
+      requestId: string,
+      approve: WorkspaceAppReachApproval[],
+    ): Promise<WorkspaceAppReachRequest>;
+    /** An app's Versions, the newest first: for its owner, whoever may have it changed and whoever manages apps. */
+    versions(orgId: string, app: string, before?: number): Promise<WorkspaceAppVersions>;
+    /** `against`: the number of the Version it is compared with, else the live one. */
+    version(orgId: string, app: string, version: number, against?: number): Promise<WorkspaceAppVersion>;
+    versionFile(
+      orgId: string,
+      app: string,
+      version: number,
+      file: { path: string; against?: number },
+    ): Promise<WorkspaceAppVersionFile>;
+    /** Makes one live over `live`, the one I saw live. `workspace_app.live_changed`: another went live since. */
+    makeLive(
+      orgId: string,
+      app: string,
+      version: number,
+      live: number | null,
+      /** By Durable function, whether its executions in flight move to it. Left out: as the Version declares. */
+      moving?: Record<string, boolean>,
+    ): Promise<WorkspaceAppWentLive>;
+    /** I was shown why it didn't go live, so my inbox needn't tell me. */
+    goLiveFailureRead(orgId: string, app: string, version: number): Promise<void>;
+    /** Whether new ones go live by themselves. */
+    setAlone(orgId: string, app: string, alone: boolean): Promise<WorkspaceAppVersions>;
+    /** One of the App kit's files, by the address the page's answer gave. */
+    kitFile(path: string): Promise<string>;
+  };
   skills: {
     /** The org library. */
     list(orgId: string): Promise<Skill[]>;
     get(orgId: string, id: string): Promise<SkillDetail>;
+    /** The Building guide, or null where the server runs no Workspace apps. */
+    guide?(orgId: string): Promise<BuildingGuide | null>;
     /** "Escrever". */
     create(orgId: string, input: SkillInput): Promise<SkillDetail>;
     /**
@@ -2575,7 +3012,8 @@ export interface ApiClient {
     /** Visible ones (not done, not snoozed), waiting first, then the newest; counts for every filter. */
     list(
       orgId: string,
-      query?: { filter?: NotificationFilter; cursor?: string; limit?: number },
+      /** `app`: one Workspace app's, by its id, each by itself. The inbox has them as one row (`group`). */
+      query?: { filter?: NotificationFilter; app?: string; cursor?: string; limit?: number },
     ): Promise<NotificationPage>;
     /** The sidebar badge. */
     count(orgId: string): Promise<NotificationCount>;
@@ -2587,10 +3025,13 @@ export interface ApiClient {
     /** "Lembrar depois": hidden until `until` (ISO). */
     /** `until: null` ends a snooze early (undo). */
     snooze(orgId: string, id: string, until: string | null): Promise<AppNotification>;
-    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). */
-    readAll(orgId: string, filter?: NotificationFilter): Promise<{ ids: string[] }>;
-    /** "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). */
-    doneAll(orgId: string, filter?: NotificationFilter): Promise<{ ids: string[] }>;
+    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). `app`: one Workspace app's alone. */
+    readAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
+    /**
+     * "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). `app`:
+     * every one of a Workspace app's, what waits on me too.
+     */
+    doneAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
     /** What reaches my devices as a notification in this workspace (ADR 0071 §8). */
     prefs(orgId: string): Promise<NoticePrefs>;
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
@@ -3157,6 +3598,8 @@ export interface ApiClient {
     create(orgId: string, input: VaultItemInput): Promise<VaultItem>;
     update(orgId: string, itemId: string, patch: VaultItemPatch): Promise<VaultItem>;
     remove(orgId: string, itemId: string): Promise<void>;
+    /** A Workspace app's accounts stop using it, at once: each that did needs reconnecting. */
+    takeAppOff(orgId: string, itemId: string, appId: string): Promise<void>;
     /** Many items at once: what this person may not change is left and counted in `kept`. */
     setAccessMany(orgId: string, ids: string[], access: VaultAccess): Promise<{ changed: number; kept: number }>;
     /** A password manager's items still in it are left too. */

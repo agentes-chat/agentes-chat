@@ -3,7 +3,6 @@ import {
   abandonComposioOAuth,
   agentScopesFor,
   appOAuthRedirect,
-  BUILTIN_SCOPES,
   type ConnectorDeps,
   catalogFor,
   completeOAuth,
@@ -34,6 +33,7 @@ import {
   MEETING_GOOGLE_STATE,
   moveConnectionToTeam,
   NotFoundError,
+  offeredScopes,
   openOnComputer,
   peekOAuthState,
   personalAgents,
@@ -311,7 +311,7 @@ export function connectorRoutes(deps: AppDeps) {
               c.get("user").id,
             ),
           ),
-          builtinScopes: Object.entries(BUILTIN_SCOPES).map(([id, s]) => ({
+          builtinScopes: offeredScopes().map(([id, s]) => ({
             id,
             label: s.label,
             description: s.description,

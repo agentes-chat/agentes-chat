@@ -35,6 +35,8 @@ import { didNotBlockSql } from "./person-blocks";
 import { enqueuePush, planResetAhead, pushWorthy } from "./push";
 import { routinePlanWaits } from "./routine-plan-waits";
 import type { ApprovalOrigin } from "./tools/run-policy";
+import { APP_NOTICE_KIND, isMuted, noticeAppSql, noticeShownSql } from "./workspace-apps/notices/push";
+import { areAppsOn } from "./workspace-apps/on";
 
 const { channels, messages, notifications, organizationMembers, routines, threads } = schema;
 
@@ -263,6 +265,78 @@ export const NOTIFICATION_KINDS = [
    */
   "dashboard_proposal",
   /**
+   * What a Workspace app asks to reach waits for whoever manages the workspace's apps (ADR 0401 §4): `source.requestId`
+   * the request, `label` the app. Waiting, done once it is decided or something else is asked.
+   */
+  "workspace_app_request",
+  /** How that ended (`latest.reason`: `approved` or `declined`), for who asked and the app's owner. */
+  "workspace_app_decided",
+  /**
+   * The platform paused a Workspace app (ADR 0401 §7), for whoever looks after it: `latest.reason` says why (`killed`,
+   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Or somebody else than its
+   * owner paused or archived it (`person`, `archived`): that owner, with who did in `names`. Waiting where a person ends
+   * it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
+   * manages them, with no app in `source`. Inbox only.
+   */
+  "workspace_app_paused",
+  /**
+   * What a Workspace app tells a person itself (ADR 0409 §11): one row for each key the app gave, `source.workspaceAppId`
+   * which app, its name in `label`, `appHandle` and `appRoute` the page it links to, for whoever may open the app. The
+   * app's own words in `latest.title` and `latest.text`. `waiting` where the app says it waits on them. Past the day's
+   * count the rest are one row, `latest.more`, with `count` how many and `latest.day` the day. Written by
+   * `workspace-apps/notices`, never by `notify`.
+   */
+  "workspace_app_notice",
+  /**
+   * To a Workspace app's owner, once a day for each of the two counts: it sent somebody (`source.userId`, their name in
+   * `latest.names`) more than a day's (`latest.limit`) and the rest became one. Inbox only.
+   */
+  "workspace_app_noisy",
+  /**
+   * To whoever looks after a Workspace app, once a day for each limit it met (ADR 0413 §6): `source.workspaceAppId`, its
+   * name in `label`, `latest.reason` the refusal's code and, after a dot, which limit. Inbox only.
+   */
+  "workspace_app_limit",
+  /**
+   * The workspace's apps used `latest.percent` of the day's computing (ADR 0413 §4), for whoever manages them, with the
+   * ones that used most in `names`. Once a day, and done once it isn't so any more. Inbox only: the pause itself is not.
+   */
+  "workspace_app_computing",
+  /**
+   * The platform built a Workspace app again for a newer App kit or protocol number (ADR 0403 §10), for whoever looks after
+   * it: `latest.statusTo` `ready`, and `version` which one to make live, or `failed`, and `text` the first of what broke.
+   * `until`: when the live Version stops working. Waiting, and told again 3 months and 1 month before. Inbox only.
+   * `not_live`: `version` is one that somebody made live, or their agent, and that failed with nobody there to read it
+   * (ADR 0403 §6). Waiting, until that one or a later one is live.
+   */
+  "workspace_app_update",
+  /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
+  "workspace_app_passed",
+  /**
+   * Durable executions of a Workspace app are Halted until a person decides (ADR 0405 §6), for whoever looks after the
+   * app: one row for all that Halted on the same thing, `latest.halted` how many are left, `function` theirs, `reason`
+   * why (`step_failed`, `another_path`, `body_failed`, `too_many_steps`, `too_old`, `restored`, `files_lost`) and `step` the
+   * Step's name where it is about one. `reminder` once they waited for a day. Waiting, done with the last of them.
+   */
+  "workspace_app_halted",
+  /** So many (`latest.halted`) nobody decided on for 30 days, so the platform cancelled them. Inbox only. */
+  "workspace_app_halted_over",
+  /**
+   * An account of a Workspace app needs reconnecting (ADR 0408 §7), for whoever connected it, else the app's owner, else
+   * whoever manages the workspace's apps: `source.workspaceAppId` the app, its name in `label`, `latest.title` the
+   * account's and `latest.reason` why, a word of `ACCOUNT_BREAKS`. Waiting, done once it is connected again or taken away.
+   * Of a person's own (`source.own`) also `new_host`, an address they haven't agreed to, and `new_field`, more of it
+   * for the app's code to read; and, for whoever lends the app one
+   * while they are away, `new_account` with `source.appHandle`: it asks for another one, on the card before its page.
+   */
+  "workspace_app_account",
+  /**
+   * A page of a Workspace app's browser waits for a person (ADR 0411 §10), for the members of the channel its card is in
+   * (`source.channelId`, `messageId`), or for the one person it asks: `source.workspaceAppId`, the app's name in `label`,
+   * `source.handoffId` which, and `latest.text` what they are to do, in the app's words. Waiting, done once somebody has it.
+   */
+  "workspace_app_hand_off",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
@@ -452,7 +526,7 @@ export interface NotificationSource {
   routineId?: string;
   /** A computer connected to the organization (ADR 0036). */
   machineId?: string;
-  /** An agent's browser handoff (ADR 0040). */
+  /** An agent's browser handoff (ADR 0040), or a page of a Workspace app's that waits for a person (ADR 0411). */
   handoffId?: string;
   /** Which of the agent's screens it is on, when not its browser (ADR 0058). */
   screen?: ScreenKind;
@@ -476,7 +550,8 @@ export interface NotificationSource {
   accountId?: string;
   /**
    * `device.join_request`: the computer asking to join (`POST …/devices/requests/{id}/approve`);
-   * `device.access_request`: the agent's request to use a device (`POST …/devices/access-requests/{id}/decide`).
+   * `device.access_request`: the agent's request to use a device (`POST …/devices/access-requests/{id}/decide`);
+   * `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).
    */
   requestId?: string;
   /** A phone reached through a connected computer (bring your own devices). */
@@ -493,6 +568,16 @@ export interface NotificationSource {
   codeSessionId?: string;
   /** A call (ADR 0298): `call_incoming`, `call_missed`. */
   callId?: string;
+  /** The Workspace app (ADR 0401) it is about, or from. What of it waits is what the app counts in red in the sidebar. */
+  workspaceAppId?: string;
+  /** `workspace_app_account`: the reader's own account, which only they lend and take back (ADR 0408 §7). */
+  own?: true;
+  /**
+   * For whoever may open the app: its address, and the path inside it to open. `workspace_app_notice`: what it links to;
+   * `workspace_app_account`: where a person signs in to an account that the app holds itself.
+   */
+  appHandle?: string;
+  appRoute?: string;
   /** `mail_unanswered` of one conversation: which, in the email of `agentId`. */
   mailThreadId?: string;
   /** `admin_ask` to connect a service: its id in the connectors catalog, or a server's address. */
@@ -608,6 +693,39 @@ export interface NotificationLatest {
   agents?: number;
   /** `usage_limit`: the share of the requests made with the agent in `title`. */
   share?: number;
+  /** `workspace_app_notice`: it stands for all that came past the day's count, on `day` (UTC, `2026-12-24`). */
+  more?: boolean;
+  day?: string;
+  /** `workspace_app_noisy`: the day's count it went past. */
+  limit?: number;
+  /** `workspace_app_account`: some certificates end in this many days or fewer, the first of them at `until` (ISO). */
+  days?: number;
+  /** `workspace_app_update`: the Version to make live, or that didn't go live, and until when the one that is works (ISO). */
+  version?: number;
+  until?: string;
+  /** `workspace_app_halted`: how many executions of which function, and the Step they Halted on. */
+  halted?: number;
+  /** The one execution it is, whose page it opens. */
+  execution?: string;
+  function?: string;
+  step?: string;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */
+  webhook?: string;
+  /** Which of its schedules is paused, or failed `halted` times in a row. */
+  schedule?: string;
+  /** It is about the messages its code is told of: `halted` in a row were skipped. */
+  messages?: boolean;
+  /** Beside `halted`: of what became of this account of the app, which its code couldn't take. */
+  account?: string;
+  /** `workspace_app_account`: how many of a collection need it, and which where it is one. */
+  accounts?: number;
+  accountKey?: string;
+  /** Places were taken back from the app, and its code failed as it was told. */
+  takenBack?: boolean;
+  /** They wait for this computer of its browsers, which is off (ADR 0411 §12). */
+  computer?: string;
+  /** Of which of its Listeners `halted` keys are. Left out: of them all, whose process kept being ended for `reason`. */
+  listener?: string;
   /** `mail_unanswered`: when the newest email it ever counted came in (UTC, microseconds): one no newer isn't news. */
   upTo?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
@@ -637,6 +755,24 @@ export interface NotificationView {
   snoozedUntil: string | null;
   createdAt: string;
   updatedAt: string;
+  /** `workspace_app_notice` in a list: the row stands for all that is open from its app. */
+  group?: NotificationGroup;
+}
+
+export interface NotificationGroup {
+  /** How many rows it stands for, itself included, and how many of them are unread and wait. */
+  open: number;
+  unread: number;
+  waiting: number;
+}
+
+/** What one Workspace app has for a person (ADR 0401 §8). */
+export interface AppNoticeCount {
+  /** What waits on them, of the app's own and about it. */
+  waiting: number;
+  /** What only informs and is unread. None while they mute the app. */
+  unread: number;
+  muted: boolean;
 }
 
 export interface NotificationCounts {
@@ -683,6 +819,8 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_applied",
   // One per person, read or not, until nothing waits on them.
   "proposal_waiting",
+  // Told again as more Halt after the last was put away or gone (`workspace-apps/executions/halted.ts`).
+  "workspace_app_halted",
   // One per plan sign-in, read or not, counting the routines that wait on it.
   "routine_waiting_plan",
   // One for each agent, read or not, as long as emails wait (`tellUnanswered`).
@@ -1689,7 +1827,8 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     .update(notifications)
     // A reminder's count of what else waited (`still`) was that day's: the wake's push is this item's own.
     .set({ snoozedUntil: null, updatedAt: now, alertedAt: now, latest: sql`${notifications.latest} - 'still'` })
-    .where(and(lte(notifications.snoozedUntil, now), isNull(notifications.doneAt)))
+    // Of an app the operator holds they sleep on, and come back once it is let go.
+    .where(and(lte(notifications.snoozedUntil, now), isNull(notifications.doneAt), noticeShownSql()))
     .returning();
   const users = new Map<string, string>();
   for (const woke of rows) {
@@ -1706,7 +1845,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     }
     const r = woke.readAt ? await unreadAgain(deps.db, woke) : woke;
     const prefs = await readNoticePrefs(deps.db, r.orgId, r.userId);
-    const alert = pushWorthy(r, now, prefs);
+    const alert = pushWorthy(r, now, prefs) && !(await isMuted(deps.db, r));
     if (!alert) await deps.db.update(notifications).set({ alertedAt: null }).where(eq(notifications.id, r.id));
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
@@ -1751,6 +1890,7 @@ function visible(orgId: string, userId: string, now: Date): SQL {
     isNull(notifications.doneAt),
     or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     stillDecides(orgId, userId),
+    noticeShownSql(),
   ) as SQL;
 }
 
@@ -1780,6 +1920,7 @@ function doneByMe(orgId: string, userId: string, now: Date): SQL {
     eq(notifications.orgId, orgId),
     eq(notifications.userId, userId),
     eq(notifications.doneByUser, true),
+    noticeShownSql(),
     gte(notifications.doneAt, new Date(now.getTime() - DONE_KEPT_MS)),
   ) as SQL;
 }
@@ -1805,13 +1946,65 @@ function decodeCursor(cursor: string): [number, Date, string] {
   }
 }
 
+/** What the inbox shows as one row: a Workspace app's notifications together (ADR 0409 §11), any other by itself. */
+const shownAsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE_KIND}'`)} then ${noticeAppSql} else ${notifications.id}::text end`;
+const ofApp = (appId: string) => and(eq(notifications.kind, APP_NOTICE_KIND), eq(noticeAppSql, appId)) as SQL;
+/** A merged row stands for as many as it says. */
+const thingsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE_KIND}'`)} then ${notifications.count} else 1 end`;
+
+/** Of what `which` lists, each app's newest, waiting first: the row that stands for the app. */
+const standsForItsApp = (db: Database, which: SQL | undefined): SQL =>
+  or(
+    ne(notifications.kind, APP_NOTICE_KIND),
+    inArray(
+      notifications.id,
+      db
+        .selectDistinctOn([noticeAppSql], { id: notifications.id })
+        .from(notifications)
+        .where(and(which, eq(notifications.kind, APP_NOTICE_KIND)))
+        .orderBy(noticeAppSql, desc(notifications.waiting), desc(notifications.updatedAt), desc(notifications.id)),
+    ),
+  ) as SQL;
+
+/** What each app has for a person, by its id. Null: this server runs no Workspace apps. */
+export async function appNoticeCounts(
+  deps: Pick<NotificationDeps, "db" | "now">,
+  orgId: string,
+  userId: string,
+): Promise<Record<string, AppNoticeCount> | null> {
+  if (!areAppsOn()) return null;
+  const { db } = deps;
+  const people = schema.workspaceAppNoticePeople;
+  const [rows, mutes] = await Promise.all([
+    db
+      .select({
+        appId: noticeAppSql,
+        waiting: sql<number>`(coalesce(sum(${thingsSql}) filter (where ${notifications.waiting}), 0))::int`,
+        unread: sql<number>`(coalesce(sum(${thingsSql}) filter (where not ${notifications.waiting}
+          and ${notifications.readAt} is null and ${eq(notifications.kind, APP_NOTICE_KIND)}), 0))::int`,
+      })
+      .from(notifications)
+      .where(and(visible(orgId, userId, nowOf(deps)), sql`${noticeAppSql} is not null`))
+      .groupBy(noticeAppSql),
+    db
+      .select({ appId: people.appId })
+      .from(people)
+      .where(and(eq(people.orgId, orgId), eq(people.userId, userId), isNotNull(people.mutedAt))),
+  ]);
+  const counts: Record<string, AppNoticeCount> = {};
+  for (const { appId, waiting, unread } of rows)
+    if (appId) counts[appId] = { waiting: Number(waiting), unread: Number(unread), muted: false };
+  for (const { appId } of mutes) counts[appId] = { waiting: counts[appId]?.waiting ?? 0, unread: 0, muted: true };
+  return counts;
+}
+
 async function countsOf(db: Database, orgId: string, userId: string, now: Date): Promise<NotificationCounts> {
   const [row] = await db
     .select({
-      all: sql<number>`count(*)::int`,
+      all: sql<number>`count(distinct ${shownAsSql})::int`,
       mentions: sql<number>`(count(*) filter (where ${inArray(notifications.kind, MENTION_KINDS)}))::int`,
-      waiting: sql<number>`(count(*) filter (where ${notifications.waiting}))::int`,
-      unread: sql<number>`(count(*) filter (where ${notifications.readAt} is null))::int`,
+      waiting: sql<number>`(count(distinct ${shownAsSql}) filter (where ${notifications.waiting}))::int`,
+      unread: sql<number>`(count(distinct ${shownAsSql}) filter (where ${notifications.readAt} is null))::int`,
       reactions: sql<number>`(count(*) filter (where ${notifications.kind} = 'reaction'))::int`,
     })
     .from(notifications)
@@ -1825,12 +2018,43 @@ async function countsOf(db: Database, orgId: string, userId: string, now: Date):
   };
 }
 
-/** The inbox: waiting first, then newest; with the counts of every filter (the same visible set). */
+/** How much is open from each app that a row of the page stands for. */
+async function withGroups(db: Database, page: Row[], open: SQL): Promise<NotificationView[]> {
+  const apps = page.flatMap(({ kind, source }) => (kind === APP_NOTICE_KIND ? [String(source.workspaceAppId)] : []));
+  const rows =
+    apps.length > 0
+      ? await db
+          .select({
+            appId: noticeAppSql,
+            open: sql<number>`count(*)::int`,
+            unread: sql<number>`(count(*) filter (where ${notifications.readAt} is null))::int`,
+            waiting: sql<number>`(count(*) filter (where ${notifications.waiting}))::int`,
+          })
+          .from(notifications)
+          .where(and(open, eq(notifications.kind, APP_NOTICE_KIND), inArray(noticeAppSql, apps)))
+          .groupBy(noticeAppSql)
+      : [];
+  const groups = new Map(
+    rows.map(({ appId, open, unread, waiting }) => [
+      appId,
+      { open: Number(open), unread: Number(unread), waiting: Number(waiting) },
+    ]),
+  );
+  return page.map((row) => {
+    const group = row.kind === APP_NOTICE_KIND ? groups.get(String(row.source.workspaceAppId)) : undefined;
+    return { ...notificationView(row), ...(group ? { group } : {}) };
+  });
+}
+
+/**
+ * The inbox: waiting first, then newest; with the counts of every filter (the same visible set). What a Workspace app
+ * has open is one row, and `app` lists what that row stands for.
+ */
 export async function listNotifications(
   deps: NotificationDeps,
   userId: string,
   orgId: string,
-  options: { filter?: NotificationFilter; cursor?: string | null; limit?: number } = {},
+  options: { filter?: NotificationFilter; app?: string; cursor?: string | null; limit?: number } = {},
 ): Promise<{ items: NotificationView[]; counts: NotificationCounts; nextCursor: string | null }> {
   const { db } = deps;
   await requirePermission(db, userId, orgId, "read");
@@ -1840,6 +2064,8 @@ export async function listNotifications(
   const limit = Math.max(1, Math.min(options.limit ?? 50, MAX_PAGE));
   const after = options.cursor ? decodeCursor(options.cursor) : null;
   const done = filter === "done";
+  const open = visible(orgId, userId, now);
+  const which = and(open, filterSql(filter));
   const [rows, counts] = await Promise.all([
     done
       ? db
@@ -1848,6 +2074,7 @@ export async function listNotifications(
           .where(
             and(
               doneByMe(orgId, userId, now),
+              options.app ? ofApp(options.app) : undefined,
               after
                 ? sql`(${notifications.doneAt}, ${notifications.id}) < (${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
                 : undefined,
@@ -1861,8 +2088,8 @@ export async function listNotifications(
           .where(
             planOnce(
               and(
-                visible(orgId, userId, now),
-                filterSql(filter),
+                which,
+                options.app ? ofApp(options.app) : standsForItsApp(db, which),
                 after
                   ? sql`(${notifications.waiting}::int, ${notifications.updatedAt}, ${notifications.id}) < (${after[0]}::int, ${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
                   : undefined,
@@ -1876,7 +2103,7 @@ export async function listNotifications(
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    items: page.map(notificationView),
+    items: done || options.app ? page.map(notificationView) : await withGroups(db, page, open),
     counts,
     nextCursor: rows.length > limit && last ? encodeCursor(last, done) : null,
   };
@@ -1907,16 +2134,20 @@ export async function notificationCountsByOrg(
   );
 }
 
-async function publishCounts(deps: NotificationDeps, orgId: string, userId: string) {
+export async function publishCounts(deps: NotificationDeps, orgId: string, userId: string) {
   // What waits on them moved (a request made, answered, dismissed, snoozed): their phone's Live Activity too (ADR 0210).
   await queueLiveActivity(deps.db, userId).catch(() => {});
   if (!deps.pubsub) return;
-  const c = await countsOf(deps.db, orgId, userId, nowOf(deps)).catch(() => null);
+  const [c, apps] = await Promise.all([
+    countsOf(deps.db, orgId, userId, nowOf(deps)).catch(() => null),
+    appNoticeCounts(deps, orgId, userId).catch(() => null),
+  ]);
   if (c)
     await publishUserEvent(deps.pubsub, orgId, userId, {
       type: "notification.counts",
       unread: c.unread,
       waiting: c.waiting,
+      ...(apps ? { apps } : {}),
     });
 }
 
@@ -1962,7 +2193,7 @@ export async function markNotificationRead(
 ): Promise<NotificationView> {
   const row = await mine(deps, userId, orgId, id);
   const updated = await change(deps, row, { readAt: read ? (row.readAt ?? nowOf(deps)) : null });
-  const view = notificationView(updated);
+  const [view = notificationView(updated)] = await withGroups(deps.db, [updated], visible(orgId, userId, nowOf(deps)));
   // The person's own change (an undo too) is not news: no island, sound or banner.
   if (!updated.doneAt) {
     await publishUserEvent(deps.pubsub, orgId, userId, {
@@ -1984,6 +2215,8 @@ export async function markNotificationDone(
   done: boolean,
 ): Promise<NotificationView> {
   const row = await mine(deps, userId, orgId, id);
+  // What an app cleared has ended for everyone (ADR 0409 §11): it isn't the person's to bring back.
+  if (!done && row.kind === APP_NOTICE_KIND && row.doneAt && !row.doneByUser) return notificationView(row);
   let updated = await change(
     deps,
     row,
@@ -2046,12 +2279,13 @@ export async function snoozeNotification(
   return notificationView(updated);
 }
 
-/** "Marcar tudo como lido" (in a filter): the ids changed, for the undo. */
+/** "Marcar tudo como lido" (in a filter, or of one app): the ids changed, for the undo. */
 export async function markAllNotificationsRead(
   deps: NotificationDeps,
   userId: string,
   orgId: string,
   filter: NotificationFilter = "all",
+  app?: string,
 ): Promise<{ ids: string[] }> {
   await requirePermission(deps.db, userId, orgId, "read");
   if (!NOTIFICATION_FILTERS.includes(filter)) throw new ValidationError("Unknown filter");
@@ -2061,7 +2295,9 @@ export async function markAllNotificationsRead(
   const rows = await deps.db
     .update(notifications)
     .set({ readAt: now })
-    .where(and(visible(orgId, userId, now), filterSql(filter), isNull(notifications.readAt)))
+    .where(
+      and(visible(orgId, userId, now), filterSql(filter), app ? ofApp(app) : undefined, isNull(notifications.readAt)),
+    )
     .returning({ id: notifications.id });
   if (rows.length > 0) await publishCounts(deps, orgId, userId);
   return { ids: rows.map((r) => r.id) };
@@ -2069,22 +2305,24 @@ export async function markAllNotificationsRead(
 
 /**
  * "Concluir todas" (in a filter): each row goes to "Concluídas" as with "Concluir". What waits on the person (an
- * approval, a question) stays until it is answered. The ids changed, for the undo (`markNotificationDone(…, false)`).
+ * approval, a question) stays until it is answered, but where the person put away one app's row: that is all the row
+ * stands for, as "Concluir" on each would be. The ids changed, for the undo (`markNotificationDone(…, false)`).
  */
 export async function markAllNotificationsDone(
   deps: NotificationDeps,
   userId: string,
   orgId: string,
   filter: NotificationFilter = "all",
+  app?: string,
 ): Promise<{ ids: string[] }> {
   await requirePermission(deps.db, userId, orgId, "read");
   if (!NOTIFICATION_FILTERS.includes(filter)) throw new ValidationError("Unknown filter");
-  if (filter === "done" || filter === "waiting") return { ids: [] };
+  if (filter === "done" || (filter === "waiting" && !app)) return { ids: [] };
   const now = nowOf(deps);
   const rows = await deps.db
     .update(notifications)
     .set({ doneAt: now, doneByUser: true })
-    .where(and(visible(orgId, userId, now), filterSql(filter), eq(notifications.waiting, false)))
+    .where(and(visible(orgId, userId, now), filterSql(filter), app ? ofApp(app) : eq(notifications.waiting, false)))
     .returning({ id: notifications.id });
   for (const r of rows) await publishUserEvent(deps.pubsub, orgId, userId, { type: "notification.removed", id: r.id });
   if (rows.length > 0) await publishCounts(deps, orgId, userId);

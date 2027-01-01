@@ -1,4 +1,4 @@
-import { type DiffKind, type DiffLine, diffBlocks } from "@agenteschat/ui/diff";
+import { type DiffFold, type DiffKind, type DiffLine, diffBlocks } from "@agenteschat/ui/diff";
 import { Fragment, type ReactNode } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { withAlpha } from "./palette";
@@ -14,8 +14,8 @@ const APART = "\u2009";
  * (the tint alone says which). `prose`: words, not code, so no mono (a proposed change to a text). With `render` and `folded`,
  * words in Markdown: each run of lines drawn as one block by `render` (told which kind, so a removed one reads muted),
  * long unchanged runs folded to the line beside each change, `folded` saying how many; without `folded`, the text whole
- * as the page reads it, only what changed on its band. `words`: a text read in one flow (`diffWords`), its changes marked
- * in place, and what a screen reader hears before each.
+ * as the page reads it, only what changed on its band. Code folds its own before it comes here (`foldDiff`). `words`: a
+ * text read in one flow (`diffWords`), its changes marked in place, and what a screen reader hears before each.
  */
 export function DiffView({
   lines,
@@ -24,7 +24,7 @@ export function DiffView({
   folded,
   words: flow,
 }: {
-  lines: DiffLine[];
+  lines: readonly (DiffLine | DiffFold)[];
   prose?: boolean;
   render?: (text: string, kind: DiffKind) => ReactNode;
   folded?: (count: number) => string;
@@ -33,6 +33,7 @@ export function DiffView({
   const { colors } = useTheme();
   // Words (a proposed change to a text) are the footnote on the scale, grown with the person's text size; code keeps mono.
   const words = useSystemText("footnote");
+  const said = lines.filter((line): line is DiffLine => line.kind !== "fold");
   const band = (kind: DiffKind) =>
     kind === "add"
       ? { backgroundColor: withAlpha(colors.ok, 0.12) }
@@ -42,11 +43,11 @@ export function DiffView({
   if (flow) {
     return (
       <Text
-        accessibilityLabel={lines
+        accessibilityLabel={said
           .map((l) => (l.kind === "same" ? l.text : `${l.kind === "add" ? flow.added : flow.removed}${l.text}`))
           .join(" ")}
       >
-        {lines.map((l, i) => (
+        {said.map((l, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
           <Fragment key={i}>
             {l.kind === "add" && lines[i - 1]?.kind === "del" ? APART : null}
@@ -61,7 +62,7 @@ export function DiffView({
   if (render && folded) {
     return (
       <View style={[styles.diff, { borderColor: colors.line }]}>
-        {diffBlocks(lines).map((b, i) =>
+        {diffBlocks(said).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
             <RNText key={i} style={[words, styles.fold, { color: colors.muted, backgroundColor: colors.sunken }]}>
@@ -80,7 +81,7 @@ export function DiffView({
   if (render) {
     return (
       <View style={styles.marked}>
-        {diffBlocks(lines, 1, Number.POSITIVE_INFINITY).map((b, i) =>
+        {diffBlocks(said, 1, Number.POSITIVE_INFINITY).map((b, i) =>
           b.kind === "fold" || !b.text.trim() ? null : (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
             <View key={i} style={b.kind === "same" ? null : [styles.mark, band(b.kind)]}>
@@ -94,6 +95,13 @@ export function DiffView({
   return (
     <View style={[styles.diff, styles.lines, { borderColor: colors.line }]}>
       {lines.map((l, i) => {
+        if (l.kind === "fold")
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+            <RNText key={i} style={[words, styles.fold, { color: colors.muted, backgroundColor: colors.sunken }]}>
+              {folded?.(l.count)}
+            </RNText>
+          );
         const look = [prose ? words : styles.line, { color: l.kind === "del" ? colors.muted : colors.ink2 }];
         return (
           // The sign in a column of its own: a line that wraps goes on under its words, not under the sign. A screen

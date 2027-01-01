@@ -49,6 +49,7 @@ import { InboxImprovements } from "./InboxImprovements";
 import { type ActivityFilter, activityFilter, activitySections, type DayGroup, firstOf } from "./logic";
 import { NextRoutine } from "./NextRoutine";
 import { NothingWaits } from "./NothingWaits";
+import { useAppDone } from "./useAppDone";
 import { useNoticeDoors } from "./useNoticeDoors";
 import { useWaitingCards } from "./useWaitingCards";
 import { StripBones, WaitingColumn, WaitingStrip } from "./WaitingStrip";
@@ -288,6 +289,7 @@ function Days({
   warm: (href: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const appDone = useAppDone();
   // What comes in among them shows once they made room for it.
   const motion = useReducedMotion() ? null : AMONG_OTHERS;
   return days.map(([day, group]) => (
@@ -302,6 +304,7 @@ function Days({
             href={notificationHref(n, ai)}
             busy={busy}
             act={act}
+            appDone={appDone}
             warm={warm}
             clock={day === "yesterday"}
           />

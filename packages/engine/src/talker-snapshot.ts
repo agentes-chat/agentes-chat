@@ -1,11 +1,13 @@
 import { and, type Database, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import type { Agent } from "./agents";
 import { runBrainOf } from "./brains/select";
+import { appLineAuthor } from "./integrations/author";
 import type { SteerHandling } from "./judge";
 import type { Message } from "./messages";
 import { latestPlan, missionOfThread, planMark } from "./missions";
 import { readThreadOf } from "./outsider";
 import type { AgentRun } from "./runs";
+import { neutralizeUntrusted } from "./untrusted";
 import type { WaitMessageOutcome } from "./waits";
 
 const { agentRunSteps, agentConsultations, browserHandoffs, messages, users, agents } = schema;
@@ -149,6 +151,7 @@ async function namedMessages(db: Database, run: AgentRun, where: ReturnType<type
       id: messages.id,
       body: messages.body,
       meta: messages.meta,
+      authorType: messages.authorType,
       authorAgentId: messages.authorAgentId,
       name: sql<string | null>`coalesce(${users.name}, ${agents.name})`,
       createdAt: messages.createdAt,
@@ -159,7 +162,11 @@ async function namedMessages(db: Database, run: AgentRun, where: ReturnType<type
     .where(and(eq(messages.orgId, run.orgId), isNull(messages.deletedAt), where))
     .orderBy(desc(messages.createdAt))
     .limit(limit);
-  return rows.reverse();
+  return rows.reverse().map((m) => ({
+    ...m,
+    name: m.name ?? appLineAuthor(m),
+    body: m.authorType === "app" ? neutralizeUntrusted(m.body) : m.body,
+  }));
 }
 
 export async function loadTalkerSnapshot(

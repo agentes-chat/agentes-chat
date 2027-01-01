@@ -77,6 +77,7 @@ export function useConversationActions({
   title,
   subtitle,
   personDm,
+  closed,
   leavePlace,
   quoteText,
   openNewMission,
@@ -106,6 +107,8 @@ export function useConversationActions({
   title: string;
   subtitle: string | undefined;
   personDm: string | null;
+  /** Nothing more is written here (an archived app's own conversation). */
+  closed: boolean;
   leavePlace: () => void;
   /** A passage into the field as a quote of the message it comes from (`useChatSend`'s `quoteText`). */
   quoteText: (passage: string, message: Message) => void;
@@ -162,6 +165,7 @@ export function useConversationActions({
   const canMission = !MISSIONS_RETIRED && !mission && (Boolean(dm) || Boolean(channel));
   const canReply =
     member &&
+    !closed &&
     !org?.deletion &&
     (!isThread || thread.data?.state !== "archived") &&
     channel?.can?.post !== false &&

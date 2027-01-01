@@ -12,14 +12,17 @@ import type {
   NotificationCounts,
   NotificationFilter,
   NotificationKind,
+  NotificationLatest,
   NotificationPage,
 } from "../api/types";
+import { appGroupOf, isAppNotice } from "./app-notices";
 import { billingHoldOf } from "./billing";
 import { isServerUrl } from "./custom-tools";
 import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
 import type { UsageWay } from "./usage-ways";
+import { appPath, appRoute } from "./workspace-app-address";
 
 /**
  * Your account's `?account=` that opens the recent sign-ins (mirrored in packages/engine access-records.ts). Here and not
@@ -46,10 +49,21 @@ export const inboxFilterKey = (filter: InboxFilter) =>
 /** Kinds counted under "Menções": someone talks to me. */
 const MENTION_KINDS: NotificationKind[] = ["mention", "dm", "agent_question"];
 
-/** What waits on me first: an agent stuck on a screen or without a secret (minutes), its question, an approval. */
-const WAITING_FIRST: readonly NotificationKind[] = ["browser_handoff", "secret_request", "agent_question", "approval"];
-/** And last: someone asking to join (nobody's work waits on it), then what the right hand found to fix. */
-const WAITING_LAST: readonly NotificationKind[] = ["join_request", "team_watch", "budget_paused"];
+/** What waits on me first: an agent or an app stuck on a screen, or without a secret (minutes), its question, an approval. */
+const WAITING_FIRST: readonly NotificationKind[] = [
+  "browser_handoff",
+  "workspace_app_hand_off",
+  "secret_request",
+  "agent_question",
+  "approval",
+];
+/** And last: someone asking to join (nobody's work waits on it), what the right hand found to fix, what an app put there. */
+const WAITING_LAST: readonly NotificationKind[] = [
+  "join_request",
+  "team_watch",
+  "budget_paused",
+  "workspace_app_notice",
+];
 /** Whatever else someone asks for (more use, a device, an app to connect) stands between them. */
 const waitingRank = (kind: NotificationKind) => {
   const first = WAITING_FIRST.indexOf(kind);
@@ -245,7 +259,9 @@ const SKILL_CHANGE_NOTICES = ["change", "live", "approved", "refused", "returned
  * What the workspace itself tells, with nobody behind it (its computer is ready, its standing changed, one of its
  * agents was held): its headline's key, what `headlineName` gives as `name`; null for what someone did.
  */
-export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
+export function workspaceHeadline(
+  n: Pick<AppNotification, "kind" | "latest"> & Partial<Pick<AppNotification, "source">>,
+) {
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
   if (n.kind === "composio_limit") return "connectors.composio.limitNotice" as const;
   if (n.kind === "platform_ai_refused") return "billing.platformAiRefused" as const;
@@ -280,6 +296,18 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
           ? ("skills.notice.edited" as const)
           : ("skills.notice.updated" as const);
   }
+  // What an app asks to reach (ADR 0401): the app's name as `name`.
+  if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
+  if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
+  if (n.kind === "workspace_app_passed") return "workspaceApps.passedNotice" as const;
+  if (n.kind === "workspace_app_hand_off") return "workspaceApps.handOff.title" as const;
+  if (n.kind === "workspace_app_account")
+    return (
+      APP_LENDING[n.latest.reason ?? ""] ??
+      (n.source?.own ? ("workspaceApps.lending.notice" as const) : ("workspaceApps.accounts.notice" as const))
+    );
+  if (n.kind === "workspace_app_paused")
+    return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;
   const to = n.latest.statusTo;
   const billing = billingHoldOf({ state: "hold", reason: n.latest.billingHold ?? null });
@@ -459,6 +487,56 @@ export function quickReply(n: AppNotification, deleting: boolean) {
   };
 }
 
+/** What a Workspace app asks to reach (ADR 0401), or how that was answered: `source.requestId` is the request. */
+export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
+  kind === "workspace_app_request" || kind === "workspace_app_decided";
+
+/** What an app asks anew of a person who lent it something, or may, as its notice says it. */
+const APP_LENDING: Partial<
+  Record<string, `workspaceApps.lending.${"noticeHost" | "noticeField" | "noticeNew" | "view.notice"}`>
+> = {
+  new_host: "workspaceApps.lending.noticeHost",
+  new_field: "workspaceApps.lending.noticeField",
+  new_account: "workspaceApps.lending.noticeNew",
+  new_view: "workspaceApps.lending.view.notice",
+};
+/** Why agentes.chat paused an app, as its notice says it. */
+const APP_PAUSED: Partial<
+  Record<
+    string,
+    "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook" | "schedule" | "messages"
+  >
+> = {
+  killed: "killed",
+  outdated: "outdated",
+  database: "database",
+  files: "files",
+  owner_left: "ownerLeft",
+  computing: "computing",
+  // One webhook or schedule of it, or what it hears, not the app.
+  webhook: "webhook",
+  schedule: "schedule",
+  messages: "messages",
+};
+/**
+ * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
+ * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), executions of it or calls
+ * to it are Halted (ADR 0405 §6, ADR 0406 §5), a limit is met or near (ADR 0413 §6),
+ * or it was built again for a newer App kit (ADR 0403 §10).
+ */
+export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
+  [
+    "workspace_app_paused",
+    "workspace_app_passed",
+    "workspace_app_account",
+    "workspace_app_noisy",
+    "workspace_app_halted",
+    "workspace_app_halted_over",
+    "workspace_app_limit",
+    "workspace_app_computing",
+    "workspace_app_update",
+  ].includes(kind);
+
 /** A team, an app to connect, a skill to install: a `change_request` answered on its card, in the conversation. */
 const CARD_ASKS: readonly string[] = ["team_proposal", "connect_app", "install_skill"];
 export const isCardAsk = (n: Pick<AppNotification, "kind" | "source">) =>
@@ -479,7 +557,7 @@ export type OpenTarget =
   | { to: "/org/$orgId/drive/$fileId"; params: { fileId: string }; search?: { m: string } }
   | { to: "/org/$orgId/code/$sessionId"; params: { sessionId: string } }
   | { to: "/org/$orgId/approvals"; search?: { open: string } }
-  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } }
+  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } | { item: string; app?: string } }
   | { to: "/org/$orgId/routines"; search?: { open: string } }
   | { to: "/org/$orgId/threads" }
   | { to: "/org/$orgId/settings/computers/$machineId"; params: { machineId: string } }
@@ -499,6 +577,15 @@ export type OpenTarget =
           | "email";
       };
     }
+  /** What a Workspace app holds of the reader's (ADR 0409 §8). */
+  | { to: "/org/$orgId/settings/lent/$app"; params: { app: string } }
+  /** A page of a Workspace app, at the route as it was written: a router would write its query in another way. */
+  | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
+  /** An app's Versions, where one is made live. */
+  | { to: "/org/$orgId/app-versions/$app"; params: { app: string } }
+  | { to: "/org/$orgId/app-versions/$app/$version"; params: { app: string; version: number } }
+  /** The app with its own conversation beside it, at a message (ADR 0412 §12). */
+  | { to: "/org/$orgId/app-conversation/$app"; params: { app: string }; search?: { m: string } }
   | {
       to: "/org/$orgId/settings/$section";
       params: { section: "account" };
@@ -519,7 +606,18 @@ export type OpenTarget =
       to: "/org/$orgId/settings/$section";
       params: { section: "connectors" };
       search: { apps: "store"; app?: string; address?: string };
-    };
+    }
+  /** A page of an app's browser that waits for a person (ADR 0411 §10). */
+  | { to: "/org/$orgId/app-hand-offs/$handOff"; params: { handOff: string } }
+  | { to: "/org/$orgId/app-manage/$app"; params: { app: string }; search?: { tab: "activity" | "usage" } }
+  | { to: "/org/$orgId/app-manage/$app/executions/$execution"; params: { app: string; execution: string } }
+  | {
+      to: "/org/$orgId/app-manage/$app/executions";
+      params: { app: string };
+      search: { function: string; why: string; step?: string };
+    }
+  | { to: "/org/$orgId/app-manage/$app/webhooks/$webhook"; params: { app: string; webhook: string } }
+  | { to: "/org/$orgId/app-manage/$app/schedules/$schedule"; params: { app: string; schedule: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -558,6 +656,24 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // A change someone sent to whoever decides (ADR 0137) is decided on its card in the row: the DM it came from is theirs.
   // A team, an app or a skill opens its card where it was posted.
   if (n.kind === "change_request" && !isCardAsk(n)) return null;
+  // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
+  if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
+  if (n.kind === "workspace_app_hand_off") return s.handoffId ? handOffTarget(s.handoffId) : null;
+  // An account of the reader's own: they alone lend it, in their settings. One the app asks for is on the card before its page.
+  if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle, s.appRoute);
+  // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
+  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest, n.kind);
+  // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
+  // and so does one of an app that isn't open to me: its words are all there is.
+  if (isAppNotice(n))
+    return s.appHandle && !appGroupOf(n)
+      ? appPageTarget(s.appHandle, s.appRoute)
+      : // `app`: another of its notifications may stand for them all by then.
+        {
+          to: "/org/$orgId/notifications",
+          search: { item: n.id, ...(s.workspaceAppId ? { app: s.workspaceAppId } : {}) },
+        };
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
@@ -724,6 +840,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/issues/$number", params: { number: String(s.issueNumber) }, ...at };
   // One in a live file's conversation (ADR 0199) opens the file with its conversation at that message.
   if (s.artifactId) return { to: "/org/$orgId/drive/$fileId", params: { fileId: s.artifactId }, ...at };
+  // One in an app's own conversation (ADR 0412 §12) opens the app with it, at that message.
+  if (s.workspaceAppId && s.appHandle && s.messageId) return appTalkTarget(s.appHandle, s.messageId);
   // One in a code session's conversation (ADR 0215) opens the session on the Code page.
   if (s.codeSessionId) return { to: "/org/$orgId/code/$sessionId", params: { sessionId: s.codeSessionId } };
   // A routine that failed, paused or waits for its computer: the routine in Rotinas (its state and fix).
@@ -794,6 +912,7 @@ export function widgetNoticeOf(n: Pick<AppNotification, "kind" | "source" | "lat
  * phone, for a page it has no screen of its own for).
  */
 export function targetPath(orgId: string, target: OpenTarget): string {
+  if (target.to === "/org/$orgId/apps/$app/$") return appPath(orgId, target.params.app, target.route);
   const params: Record<string, string> = { orgId, ...("params" in target ? target.params : {}) };
   const path = target.to.replace(/\$(\w+)/g, (_, key: string) => encodeURIComponent(params[key] ?? ""));
   const search = "search" in target && target.search ? Object.entries(target.search) : [];
@@ -871,6 +990,24 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   // A board's notice (ADR 0135) has nobody to answer: it opens the widget or the board, where it is decided.
   if (WIDGET_NOTICES.has(n.kind))
     return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "open" };
+  // What a Workspace app asks to reach (ADR 0401): decided on its card. The headline names the app.
+  if (n.kind === "workspace_app_request")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
+  // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
+  // So do its Halted executions and Listeners, until a person decides on them.
+  if (n.kind === "workspace_app_paused" || n.kind === "workspace_app_halted")
+    return { kind: "question", title: "", expiresAt: null, action: "open" };
+  // A page of an app's browser that waits for a person: what they are to do there. The headline names the app.
+  if (n.kind === "workspace_app_hand_off")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
+  // An account of an app's to connect again, on the app's page: which one it is.
+  if (n.kind === "workspace_app_account")
+    return { kind: "question", title: l.title ?? "", expiresAt: null, action: "open" };
+  // An app built again, or what broke in it: decided on its Versions.
+  if (n.kind === "workspace_app_update")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
+  // An app's own (ADR 0409 §11): its page is where it is dealt with. The headline says the app's words.
+  if (isAppNotice(n)) return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.
   if (n.kind === "usage_limit") return { kind: "limit", title: "", expiresAt: null, action: "review" };
   // What the right hand found has nobody to answer: it opens where it is fixed.
@@ -878,6 +1015,74 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "answer" };
 }
+
+/**
+ * That app's manage page, or what of it a notice is about: the page of a webhook, of a schedule, of the one execution
+ * that Halted, or of all that Halted together. All of them at once: their list, in Settings › Apps.
+ */
+export function appStateTarget(
+  app: string | undefined,
+  about: Pick<
+    NotificationLatest,
+    | "webhook"
+    | "schedule"
+    | "messages"
+    | "takenBack"
+    | "account"
+    | "execution"
+    | "function"
+    | "reason"
+    | "step"
+    | "statusTo"
+    | "version"
+  > = {},
+  kind?: string,
+): OpenTarget {
+  if (!app) return { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+  const { webhook, schedule, execution, function: name, reason, step } = about;
+  if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
+  if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
+  // Where its code is told again, and what it failed on is said.
+  if (about.messages || about.takenBack || about.account)
+    return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+  if (kind === "workspace_app_update" && about.statusTo === "not_live" && about.version)
+    return { to: "/org/$orgId/app-versions/$app/$version", params: { app, version: about.version } };
+  if (kind === "workspace_app_update") return { to: "/org/$orgId/app-versions/$app", params: { app } };
+  if (kind === "workspace_app_limit")
+    return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };
+  if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")
+    return { to: "/org/$orgId/app-manage/$app", params: { app } };
+  if (execution) return { to: "/org/$orgId/app-manage/$app/executions/$execution", params: { app, execution } };
+  if (kind === "workspace_app_halted" && name && reason)
+    return {
+      to: "/org/$orgId/app-manage/$app/executions",
+      params: { app },
+      search: { function: name, why: reason, ...(step ? { step } : {}) },
+    };
+  return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+}
+
+/** A page of a Workspace app: its first one, where none is named. */
+export const appPageTarget = (app: string, route?: string): OpenTarget => ({
+  to: "/org/$orgId/apps/$app/$",
+  params: { app },
+  route: appRoute(route) ?? "/",
+});
+
+/** A page of an app's browser that waits for a person. */
+export const handOffTarget = (handOff: string): OpenTarget => ({
+  to: "/org/$orgId/app-hand-offs/$handOff",
+  params: { handOff },
+});
+/** A Workspace app with its own conversation open beside it, at a message where one is named. */
+export const appTalkTarget = (app: string, messageId?: string): OpenTarget => ({
+  to: "/org/$orgId/app-conversation/$app",
+  params: { app },
+  ...(messageId ? { search: { m: messageId } } : {}),
+});
+
+/** What that app holds of the reader's, in their own settings. */
+export const lentTarget = (app: string): OpenTarget => ({ to: "/org/$orgId/settings/lent/$app", params: { app } });
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

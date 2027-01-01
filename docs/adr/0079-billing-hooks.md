@@ -266,6 +266,42 @@ stopped mid-work, and `browser_do` checks handed the agent the provider's words.
   the provider's reason, and the way out: raise the platform AI in Plan and billing, or allow the model on the key. On
   the phone only the key's way out is said (App Store 3.1.1). The cap alone, with nothing refused, is still not told.
 
+## Addendum (2026-12-21): two limits for Workspace apps, and what the storage limits count of an app
+
+Decided with ADR 0413. The two limits, their meters, the notices and the screens are built (points 1, 2, 4 and 5). What
+the storage limits count of an app is ADR 0413's and 0415's to say, and the read per app (6) is not built. A Workspace
+app is code an agent wrote that the workspace keeps and its people use (ADR 0401). Its code runs on the server's side in the App sandbox, so a workspace's apps take computing and
+storage that nothing above counts.
+
+1. **Two more limits** on `PUT /orgs/{orgId}/limits`, each a number or null (none), beside the five of §4. ADR 0413
+   calls every limit set this way a Workspace limit.
+   - **Apps.** The number of Workspace apps the workspace may have. Drafts and Paused apps count, Archived ones do
+     not. At it a new app is refused, whether asked of an agent or imported as an App package, and existing ones are
+     untouched.
+   - **Computing a day.** The App sandbox CPU seconds the workspace's apps may use in a UTC calendar day, the day the
+     daily counts use. At it the workspace's apps are Paused by the platform until the day turns or the
+     limit is raised, still answering people's reads (ADR 0401). At 80% whoever holds
+     `manage_apps` is told, with the apps that used most named.
+2. **Their meters.** `GET /orgs/{orgId}` answers the two limits with the others, and two meters: the apps counted and
+   the CPU seconds used today.
+3. **What the limits of §4 count of an app.** `storageBytes` also counts an app's data, source and built output: its
+   App database with its Test databases, its Versions' source, built output and fetched npm packages, and its App
+   files (ADR 0415). The database counts even on a workspace whose files are in its own bucket, because it is on this
+   server. `uploadBytesPerDay` also counts the bytes written to App files. An app's model spend needs no
+   limit here: an app never calls a model provider, and the work it gives an agent spends that agent's budget (ADR
+   0409).
+4. **No plan, price or currency**, as before. The server knows two more numbers and nothing of what they are sold
+   as. A self-hosted server sets neither, so neither is enforced there. What bounds an app on every server is fixed
+   in code (ADR 0413 calls each such limit a Guard), and usage shows as plain counts with no bars.
+5. **What people see.** Whoever holds `manage_apps` reads the two on the "Workspace apps" page of the workspace's
+   settings, on every server. The way to the plan shows there where a billing service exists, to whoever manages
+   billing. An app's owner is told about their own app (ADR 0413 §6).
+6. **A read per app** in the operator API gives counts, bytes, CPU time, memory, starts, and endings and refusals by
+   listed reason, facts only. ADR 0414 holds it.
+
+The two fields are `apps` and `appSecondsPerDay`, whose meters are `apps` and `appSecondsToday`. A billing link opened
+there carries the `from` that exists, `settings`.
+
 ## Amendment (2026-12-25): the plan picked before signing up (§3, §6)
 
 Someone who picks a plan and a period on the billing service's price page, or on a site that sends them through it,

@@ -11,8 +11,8 @@ import { type AppDeps, type AppEnv, requireSession } from "./context";
  * go on as they were.
  *
  * Two places refuse with `requireAiSharing` (403 `ai.sharing`), and a live file's socket only reads (`realtime/live.ts`):
- * - the engine, for what is said in a conversation (a message, a recording, an edit, a call): it knows whether an agent
- *   is there, since one between people alone never asks;
+ * - the engine, for what is said in a conversation (a message, a recording, an edit, a call) and what is sent on a
+ *   Workspace app's page: it knows whether an agent is there, since one between people alone never asks;
  * - `HELD` below, for what goes to agents wherever it is written: a task, a routine, a skill, a page of the wiki.
  *
  * A route that takes a person's words is in `HELD`, or in the list of `ai-sharing-gate.test.ts` with why it isn't.
@@ -48,6 +48,8 @@ export const HELD: Record<string, Held> = {
   "POST /agent-packages/{messageId}": true,
   "POST /team/channel-move": says("reason"),
   "POST /imports": true,
+  "POST /workspace-app-packages": true,
+  "POST /workspace-apps/{app}/conversation/fix": true,
   "POST /imports/files": true,
   "POST /first-agents": true,
   "POST /first-agents/start": true,

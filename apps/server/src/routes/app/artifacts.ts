@@ -37,7 +37,6 @@ import {
   requireAiSharing,
   requireLiveFile,
   restoreArtifact,
-  type StoredDownload,
   setBlockState,
   setFileAccess,
   setFileSharing,
@@ -52,13 +51,12 @@ import {
 } from "@agenteschat/engine";
 import { DRIVE_ZIP_IDS } from "@agenteschat/tokens/files";
 import { createRoute, z } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { etagMatches, rangedResponse, storedResponse } from "../../http/byte-range";
+import { rangedResponse } from "../../http/byte-range";
 import { apiError, errorResponse } from "../../http/errors";
+import { attachmentHeaders, storedFile } from "../../http/stored-file";
 import {
   type AppDeps,
-  attachmentHeaders,
   body,
   createAppRouter,
   errors,
@@ -87,7 +85,11 @@ const Kind = z.enum([
   "slides",
   "canvas",
 ]);
-const Author = z.object({ type: z.enum(["agent", "person"]), id: z.string() });
+const Author = z.object({
+  type: z.enum(["agent", "person", "app"]).openapi({ description: "`app`: a Workspace app" }),
+  id: z.string(),
+  name: z.string().optional().openapi({ description: "An app's" }),
+});
 
 /** A comma-separated list in a query string, each item read by `item` (at most 50). */
 const csv = <T>(description: string, item: z.ZodType<T, string>, max = 50) =>
@@ -395,43 +397,6 @@ const LIVE_DOWNLOAD: Partial<Record<string, "xlsx" | "pptx">> = { spreadsheet: "
 const LIVE_EXPORTS = ["xlsx", "csv", "pptx", "pdf"] as const;
 /** Zips a person may ask for: each is read and packed by the server as it goes. */
 const ZIPS_PER_HOUR = { limit: 20, windowMs: 3600_000 };
-/** How long the bucket's link a download is sent to lives. */
-const FILE_LINK_TTL_SECONDS = 3600;
-
-/**
- * A version's stored bytes. A download (a navigation) goes to the bucket's signed link. Everything else gets the
- * bytes from us, read in parts as they go: a script's fetch (the previews: the bucket may allow no CORS), apps that
- * send no fetch metadata, and a video or a sound in the page. Those never go to the bucket's own address, which some
- * networks refuse (its TLS reset by name) while ours stays reachable: an element sent there sat black or failed,
- * while the same file played from us in the viewer. An asked version never changes, so it is cached for good; the
- * newest is checked again each time.
- */
-async function storedFile(c: Context, file: StoredDownload, versioned: boolean) {
-  if (c.req.header("sec-fetch-mode") === "navigate") {
-    const url = await file.store.signedUrl(file.key, {
-      expiresInSeconds: FILE_LINK_TTL_SECONDS,
-      filename: file.filename,
-      contentType: file.contentType,
-    });
-    if (url) {
-      return new Response(null, { status: 302, headers: { location: url, "cache-control": "private, no-store" } });
-    }
-  }
-  const etag = `"${file.sha256}"`;
-  const headers = {
-    ...attachmentHeaders(file),
-    // no-transform: no proxy rewrites the bytes (Cloudflare's email obfuscation edits text/html).
-    "cache-control": versioned
-      ? "private, max-age=31536000, immutable, no-transform"
-      : "private, no-cache, no-transform",
-    etag,
-  };
-  if (etagMatches(c.req.header("if-none-match"), etag)) return new Response(null, { status: 304, headers });
-  // A part of another version than the one the client holds (`If-Range`) would mix two files: the whole one instead.
-  const ifRange = c.req.header("if-range");
-  return storedResponse(file, ifRange && ifRange !== etag ? undefined : c.req.header("range"), headers);
-}
-
 /**
  * The Drive: files people and agents make (documents, tables, diffs, HTML
  * pages, diagrams, uploaded files), visible like the channel they came
@@ -1200,7 +1165,7 @@ export function artifactRoutes(deps: AppDeps) {
                 title: z.string(),
                 kind: z.string(),
                 channelId: z.uuid().nullable(),
-                createdBy: z.object({ type: z.enum(["person", "agent"]), id: z.string() }),
+                createdBy: Author,
                 deletedAt: z.string(),
                 purgeAt: z.string().openapi({ description: "When its contents go for good." }),
               }),

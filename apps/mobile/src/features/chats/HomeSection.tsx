@@ -181,6 +181,50 @@ export interface SectionHold {
   actions: SectionAction[];
 }
 
+/** A long press where the system has no menu of its own, felt as it takes (the touch is the menu's from then on), and what a
+ * screen reader has in its place. */
+const holds = ({ label, onPress }: { label: string; onPress: () => void }) => ({
+  onLongPress: () => {
+    haptics.medium();
+    heldTouch.set(true);
+    onPress();
+  },
+  delayLongPress: 380,
+  accessibilityActions: [{ name: "menu", label }],
+  onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
+    if (e.nativeEvent.actionName === "menu") onPress();
+  },
+});
+
+/**
+ * A part of Conversas that is held for its actions: the system's menu over it on iOS, as a message's (`SystemMenu`), the
+ * app's sheet elsewhere. `children` draws it, given what makes it answer to the hold.
+ */
+export function HoldMenu({
+  hold,
+  title,
+  children,
+}: {
+  hold: SectionHold | null | undefined;
+  title: string;
+  children: (held: Partial<ReturnType<typeof holds>>) => ReactNode;
+}) {
+  if (!hold) return children({});
+  if (!HAS_SYSTEM_MENU)
+    return children(holds({ label: hold.label, onPress: () => void showActionSheet(title, hold.actions) }));
+  return (
+    <SystemMenu
+      actions={
+        <SystemMenuActions
+          groups={[hold.actions.map((a) => ({ key: a.key, label: a.label, icon: a.symbol, onPress: a.onPress }))]}
+        />
+      }
+    >
+      {children({})}
+    </SystemMenu>
+  );
+}
+
 /**
  * A section of a list: a small title on its rows' margins, as every other heading of a list (`SectionHeader`), and
  * right after it a chevron that turns when collapsed. Tapping the header collapses or opens it. No count of its rows
@@ -237,10 +281,6 @@ export function CollapsibleSection({
 }) {
   const { colors: c, paper } = useTheme();
   const { side } = useRowSize(roomy);
-  const system = hold && !menu && HAS_SYSTEM_MENU ? hold : null;
-  const sheet =
-    hold && !system ? { label: hold.label, onPress: () => void showActionSheet(title, hold.actions) } : undefined;
-  const held = menu ?? sheet;
   const reduced = useReducedMotion();
   const chevron = useAnimatedStyle(() => ({
     transform: [{ rotate: withTiming(collapsed ? "-90deg" : "0deg", { duration: reduced ? 0 : 200 }) }],
@@ -251,25 +291,11 @@ export function CollapsibleSection({
     </Animated.View>
   );
   // A full-width row: it lights a beat after the finger lands, as the list's rows do (not when a scroll starts).
-  const head = (
+  const head = (held: Partial<ReturnType<typeof holds>>) => (
     <Pressable
       unstable_pressDelay={ROW_PRESS_DELAY}
       onPress={onToggle}
-      {...(held
-        ? {
-            // Felt as the hold takes, as a row's menu is, and the touch is the menu's from then on.
-            onLongPress: () => {
-              haptics.medium();
-              heldTouch.set(true);
-              held.onPress();
-            },
-            delayLongPress: 380,
-            accessibilityActions: [{ name: "menu", label: held.label }],
-            onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
-              if (e.nativeEvent.actionName === "menu") held.onPress();
-            },
-          }
-        : {})}
+      {...held}
       accessibilityRole="button"
       accessibilityLabel={count === undefined ? title : `${title}, ${count}`}
       accessibilityState={{ expanded: !collapsed }}
@@ -306,19 +332,13 @@ export function CollapsibleSection({
       ) : null}
     </Pressable>
   );
-  const header = system ? (
-    // The system lifts the header and shows the part's actions; a tap still collapses it.
-    <SystemMenu
-      actions={
-        <SystemMenuActions
-          groups={[system.actions.map((a) => ({ key: a.key, label: a.label, icon: a.symbol, onPress: a.onPress }))]}
-        />
-      }
-    >
-      {head}
-    </SystemMenu>
+  const header = menu ? (
+    head(holds(menu))
   ) : (
-    head
+    // The system lifts the header and shows the part's actions; a tap still collapses it.
+    <HoldMenu hold={hold} title={title}>
+      {head}
+    </HoldMenu>
   );
   return (
     // The section travels when one above it closes or opens, instead of jumping there.

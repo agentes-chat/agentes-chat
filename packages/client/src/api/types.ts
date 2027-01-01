@@ -77,7 +77,8 @@ export type WorkspaceBootPart =
   | "notificationCount"
   | "unreadThreads"
   | "machineOutages"
-  | "sidebarView";
+  | "sidebarView"
+  | "workspaceApps";
 
 /** Each part exactly as its own route answered it: its status and its JSON body (an error's, when it failed). */
 export interface WorkspaceBoot {
@@ -101,6 +102,2085 @@ export interface ServerId {
   waiting: boolean;
   /** agentes.chat turned calls on for this server, which has to be updated to use them. */
   outdated: boolean;
+}
+
+/** Whether this server runs Workspace apps, for the installation's owner (`GET /api/app/workspace-apps`, ADR 0402). */
+export interface ServerWorkspaceApps {
+  /**
+   * `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. `database`: it would run them,
+   * and the server's database can't keep their data.
+   */
+  state: "off" | "on" | "unsupported" | "unreachable" | "database";
+  /** Why it can't. */
+  database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
+  /** They run, and nothing limits the disk that one statement of theirs may fill. */
+  unbounded: boolean;
+  /** The Linux it runs on, while it answers. */
+  kernel: string | null;
+}
+
+/**
+ * Where I put an app in my sidebar (ADR 0260, addendum of 2026-12-21): in sight, in "More apps", or only on the page
+ * that lists every app.
+ */
+export type WorkspaceAppPlace = "shown" | "more" | "hidden";
+/** `use`: opens the app and uses it. `edit`: may have it changed too. */
+export type WorkspaceAppLevel = "use" | "edit";
+/** A Workspace app with a page that I can use. */
+export interface WorkspaceAppEntry {
+  id: string;
+  handle: string;
+  name: string;
+  draft: boolean;
+  level: WorkspaceAppLevel;
+  /** An Archived app is on no such list. */
+  state: Exclude<WorkspaceAppStanding["state"], "archived">;
+  /** Nothing of it is live yet: its page says what for. Absent from a server of before it listed one. */
+  waits?: boolean;
+  place: WorkspaceAppPlace;
+  /** How many things in it wait for me. Absent from a server of before it counted. */
+  waiting?: number;
+  /** How many in it I haven't read and nobody waits for me on: none while I mute it. Absent the same way. */
+  unread?: number;
+  /** I muted it: no push, no banner and no quiet count (ADR 0409 §11). */
+  muted?: boolean;
+}
+/** What one app has for me (`notification.counts`, `PUT …/workspace-apps/{app}/mute`). */
+export type WorkspaceAppCount = Required<Pick<WorkspaceAppEntry, "waiting" | "unread" | "muted">>;
+/** My Workspace apps in my order (`GET …/workspace-apps`). */
+export interface WorkspaceAppList {
+  /** Whether this server runs Workspace apps. */
+  on: boolean;
+  /** The agents I may ask for an app, by name. Null: I may not own one. */
+  ask: { agentIds: string[] } | null;
+  apps: WorkspaceAppEntry[];
+}
+
+/**
+ * What pauses an app, each ending with its own cause (ADR 0414 §1). `app_hold`: whoever runs the server stopped it, and
+ * nothing of it is shown to anyone (§10). `deleting`: the workspace's own line says it.
+ */
+export type WorkspaceAppPause =
+  | "app_hold"
+  | "deleting"
+  | "workspace_hold"
+  | "database"
+  | "files"
+  | "outdated"
+  | "killed"
+  | "computing"
+  | "owner_left"
+  | "owner_away"
+  | "person";
+/** Whether an app acts (ADR 0401 §7). Paused, people read it and nothing else happens. Archived, nobody sees it. */
+export interface WorkspaceAppStanding {
+  state: "live" | "paused" | "archived";
+  /** Why it is Paused: the one of `reasons` its page says. */
+  reason?: WorkspaceAppPause;
+  reasons: WorkspaceAppPause[];
+  /** Whether a person's resume ends one of them. */
+  resumable: boolean;
+  /** Who paused or archived it, and when. `name` is null once their account is gone. */
+  by: { name: string | null; at: string } | null;
+  /** With `app_hold`: whether the app's owner was told. Absent on a server from before that. */
+  ownerTold?: boolean;
+}
+export type WorkspaceAppStateAct = "pause" | "resume" | "archive" | "restore";
+
+/** What stands around an app's page, and may change while it is open. */
+interface AroundAppPage {
+  /** Its owner's alone while it is a Draft. */
+  app: { id: string; handle: string; name: string; draft: boolean };
+  viewer: { id: string; name: string; level: WorkspaceAppLevel };
+  /** Whether I share it and take that back: its owner, and whoever manages the workspace's apps. */
+  manages: boolean;
+  /** Whether it asks to reach something now, where I manage it. */
+  asks: boolean;
+  /** A newer Version that could go live, for whoever may read it. Absent on a server from before that. */
+  ready?: number | null;
+  standing: WorkspaceAppStanding;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
+  /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
+  seen: string;
+  /** What it asks of mine and wasn't given. Null, or absent on a server from before it could: nothing. */
+  lending?: WorkspaceAppLending | null;
+  /** Whether it asks people for something of theirs, or holds something of mine. */
+  holds?: boolean;
+  /** Of a page opened as a test (`POST …/versions/{version}/test`): `app.id` is then the test's own. */
+  test?: WorkspaceAppPageTest | null;
+}
+/** What the host of a test's page says and plays of it (ADR 0412 §9). The page is told none of it. */
+export interface WorkspaceAppPageTest {
+  /** The app's own id. */
+  of: string;
+  version: number;
+  /** The Test run this page was opened as. */
+  run: string | null;
+  /** Null: the app signs in to no account by itself. */
+  pairing: WorkspaceAppTestPairing | null;
+  /** Something it asks each person to lend it. `account` null: what they see of the workspace. */
+  lends: { account: string | null } | null;
+}
+export interface WorkspaceAppTestPairing {
+  /** The routes of its page where a person pairs one. */
+  at: string[];
+  /** It runs until then. Null: nothing of it runs. */
+  until: string | null;
+  /** It ran and ended, and can be started for as long again. */
+  startable: boolean;
+}
+/** What the host of a test's page plays, told with each call. */
+export interface AppPagePlayed {
+  run?: string;
+  /** Who is looking, as the app's code is told it. */
+  level?: WorkspaceAppLevel;
+}
+/** `card`: before the page, for I was never asked for some of it. `strip`: over the page. `why` is about `account`. */
+export interface WorkspaceAppLending {
+  shows: "card" | "strip";
+  why: "needs_reconnect" | "new_field" | "new_host" | "not_lent";
+  /** Null: what I can see of the workspace, for it to read in my name. */
+  account: string | null;
+}
+
+/** What an open page's host asks once that may have changed (`GET …/workspace-apps/{app}/page/now`). */
+export interface WorkspaceAppPageNow extends AroundAppPage {
+  /** The live Version's number. */
+  version: number | null;
+}
+
+/** A Workspace app's page for the person who opens it (`GET …/workspace-apps/{app}/page`, ADR 0410). */
+export interface WorkspaceAppPage extends AroundAppPage {
+  /** Null: there is none to open, for `without`'s reason. */
+  page: {
+    version: number;
+    /** The app's one language. */
+    language: string;
+    /** Its tools that only read. */
+    reads: string[];
+    script: string;
+    /** The App kit's files on this server, in the order they are written into the page's document. */
+    kit: { major: number; marks?: boolean; scripts: string[]; styles: string[] };
+  } | null;
+  /**
+   * `held`: agentes.chat paused the app, and nothing of it is shown. `needs_update`: it was built for an App kit this
+   * server no longer has. `files_lost`: the storage lost its page.
+   */
+  without: "held" | "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
+}
+
+/** What a message of an app's conversation is about (`meta.appRef`, ADR 0412 §12). */
+export interface AppMessageRef {
+  appId: string;
+  /** What the app was called then. */
+  name: string;
+  /** The page's own route. */
+  route: string | null;
+  version: number | null;
+  /** They had that Version open as a test. */
+  test: boolean;
+  /** The element they marked: its place in the page and its words, both the page's own. `number`: its pin's. */
+  mark: { path: string; words?: string; number: number } | null;
+}
+/** Where on an app somebody is, as it is sent. */
+export interface AppPlaceSeen {
+  route?: string;
+  version?: number;
+  test?: boolean;
+}
+export interface AppRefInput extends AppPlaceSeen {
+  mark?: { path: string; words?: string };
+}
+/** An app's own conversation (`GET …/workspace-apps/{app}/conversation`), for whoever may have the app changed. */
+export interface WorkspaceAppConversation {
+  app: { id: string; handle: string; name: string };
+  /** Its messages are the replies of `rootId`. Null: nobody has opened it yet. */
+  conversation: { channelId: string; rootId: string } | null;
+  count: number;
+  /** What I haven't read of it. */
+  unread: number;
+  mentions: number;
+  /** An agent is at work in it now. */
+  working: boolean;
+  readerIds: string[];
+  /** The agent that what names nobody goes to. Null: none builds this app now. */
+  builder: { id: string; name: string; handle: string } | null;
+  /** Its app is archived: there to read, and nothing more is written. */
+  isArchived: boolean;
+}
+/** What "Ask the builder to fix it" is about: the page as it failed, or a Halted execution. */
+export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string } | { rebuild: true };
+
+/** A page's asking, as its host puts it to the server (`POST …/page/call`). */
+export interface AppPageAsk {
+  tool: string;
+  input: unknown;
+  /** The page keeps the answer fresh. */
+  watch: boolean;
+  /** With a Watch: somebody waits for this answer. */
+  first?: true;
+  /** With a call: the page's Watches as they were last answered. */
+  watches?: { id: number; seen: string }[];
+  /** What the page was told. */
+  language?: string;
+  /** Of a page opened as a test. */
+  played?: AppPagePlayed;
+}
+/** What the server tells the page's host alone with an answer. */
+export interface AppPageNews {
+  /** With a Watch's: what it was read from, sealed, to hold on the realtime socket (`app-pages.ts`). */
+  seen?: string;
+  /** With a call's that ran: which of `watches` to run again. Left out: all of them. */
+  stale?: number[];
+  /** With a Watch's that shows files: in how many seconds to run it again, before what stands for them ends. */
+  again?: number;
+}
+
+/** How wide a small picture of a file on an app's page can be. */
+export type AppPictureWidth = 96 | 480 | 960;
+export interface WorkspaceAppFileAbout {
+  name: string;
+  type: string;
+  size: number;
+}
+/** A file a person added on an app's page, as the page hears of it. */
+export interface WorkspaceAppAddedFile extends WorkspaceAppFileAbout {
+  path: string;
+  width?: number;
+  height?: number;
+}
+
+/** A thing of the workspace, or a person, that an app's page shows by its id (ADR 0410 §6). */
+export interface AppPageThing {
+  kind: "person" | "channel" | "file" | "wiki" | "task";
+  id: string;
+}
+export interface AppPageName {
+  name: string;
+  /** Of a person: their photo made small, a WebP in base64. */
+  picture?: string;
+}
+export interface AppPagePeople {
+  people: (AppPageName & { id: string; handle?: string })[];
+  /** There are others, which a search finds. */
+  more: boolean;
+}
+
+/** What an app answered its page, or the code it was refused with (ADR 0410 §4). */
+export type AppPageAnswer =
+  | { ok: true; value?: unknown }
+  | {
+      ok: false;
+      error: {
+        code: string;
+        what?: string;
+        reason?: string;
+        /** With `app_error`: the app's own code and words. */
+        appCode?: string;
+        message?: string;
+        /** With `rate_limited`: how long to wait. */
+        seconds?: number;
+        retryable: boolean;
+      };
+    };
+
+/** An app made here, as the list of them says it to anyone who has it there. */
+export interface MadeWorkspaceApp {
+  id: string;
+  handle: string;
+  name: string;
+  /** What it is for, in its live Version's own words, never translated. Null: none is live yet. */
+  description: string | null;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
+  tools: number;
+  /** How many of them agents may be given, and how many agents have any. */
+  offered: number;
+  agents: number;
+}
+/** A Connector made here that is open to me and somebody else looks after (`GET …/workspace-app-connectors`). */
+export interface WorkspaceAppConnector extends MadeWorkspaceApp {
+  paused: boolean;
+}
+/** An app I look after: my own, and every one for whoever manages the apps (`GET …/managed-workspace-apps`). */
+export interface ManagedWorkspaceApp extends MadeWorkspaceApp {
+  /** Nobody but its owner may use it. */
+  draft: boolean;
+  standing: WorkspaceAppStanding;
+  /** Its live Version's number. Null: none is live yet. */
+  version: number | null;
+  hasPage: boolean;
+  /** What I may do on its page. Null: it isn't open to me, who only manage it. */
+  level: WorkspaceAppLevel | null;
+  /** Whom it is open to beside its owner. */
+  audience: { everyone: boolean; roles: number; people: number };
+  /** It asks to reach something now. */
+  asks: boolean;
+  /** The services where a sign-in it holds may stay listed once it is deleted. */
+  signIns: string[];
+}
+export interface WorkspaceAppTool {
+  /** As the app's code names it: `orders.list`. */
+  tool: string;
+  /** In the app's own words, never translated. */
+  title: string;
+  description: string;
+  /** It only reads, changes the app's own data, or acts outside the workspace. */
+  kind: "read" | "internal" | "external";
+  /** Whether an agent's call asks a person first. `app`: its own code says at each call, where it `decides`. */
+  choice: "ask" | "app" | "never";
+  decides: boolean;
+  offered: boolean;
+  /** The agents that have it: how many, and those among them I may see. */
+  agents: { count: number; ids: string[] };
+}
+/** An app's tools and what agents may be given of them (`GET …/workspace-apps/{app}/tools`). */
+export interface WorkspaceAppTools {
+  app: { id: string; handle: string; name: string };
+  /** Whether I decide any of it. The app's owner only reads. */
+  manages: boolean;
+  tools: WorkspaceAppTool[];
+  /** The ones the app keeps for its own page. */
+  pageOnly: { tool: string; title: string }[];
+  /** Why no agent is told of its App skills. Null: an agent has the app, or it has none. */
+  skillsUnread: "no_tools" | "not_offered" | "not_given" | null;
+}
+/** `kind`: what the tool did when I looked. `approval` left out: as it stands. */
+export interface WorkspaceAppToolDecision {
+  kind: WorkspaceAppTool["kind"];
+  offered: boolean;
+  approval?: WorkspaceAppTool["choice"];
+}
+
+/** Whom an app is open to beside its owner (ADR 0401 §3): everyone, whoever holds a role, or a person. */
+export type WorkspaceAppSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
+
+/** One thing an app asks to reach, approved by itself. */
+export type WorkspaceAppReachPiece = {
+  id: string;
+  /** It lets the app reach any address: a person ticks it by itself, and no button ticks it with others. */
+  anywhere?: true;
+} & (
+  | {
+      kind: "audience";
+      who: WorkspaceAppSubject;
+      level: WorkspaceAppLevel;
+      /** What they may do already. */
+      from?: WorkspaceAppLevel;
+      /**
+       * The private channels the app reads, null for one whose name I may not know: `more` people may come to see them.
+       * `member`: I am in each of them, as whoever approves it must be.
+       */
+      privately?: { places: (string | null)[]; more: number; member: boolean };
+    }
+  /** Someone it isn't open to, whom it may notify: they read its words and get no way in. */
+  | { kind: "notify"; person: string }
+  | {
+      kind: "tool";
+      tool: string;
+      /** In the app's own words, never translated. */
+      title: string;
+      description: string;
+      does: WorkspaceAppTool["kind"];
+      choice: WorkspaceAppTool["choice"];
+      decides: boolean;
+    }
+  /** `postReads`: a tool that only reads may `POST` to it too. */
+  | { kind: "host"; host: string; postReads?: boolean }
+  /** Any public site. */
+  | { kind: "web" }
+  /** To make files of the Drive, wiki pages or tasks. `label`: what the app says it makes them for. */
+  | { kind: "makes"; what: WorkspaceAppMakes; label: string }
+  /** To ask each person who uses it to let it read what they can see. `label`: what the app says it is for. */
+  | { kind: "view"; label: string }
+  /** An account of an outside service (ADR 0408). `readable`: its fields whose value the app's code reads itself. */
+  | {
+      kind: "account";
+      account: string;
+      hosts: string[];
+      readable: string[];
+      /** Of one approved before: what is new of it. `signIn`: where a person signs in, or what more is asked there. */
+      adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] }; held?: true };
+      /** Someone connects it by signing in there. */
+      signsIn?: WorkspaceAppSignIn;
+      /** The app's own code signs in, on a page of the app, and keeps and reads the sign-in (ADR 0408 §8). */
+      held?: true;
+      /** Each person connects their own and lends it, or doesn't. Absent: the workspace shares one. */
+      own?: true;
+      fields: { name: string; label: string | null; kind: "secret" | "plain" | "certificate"; readable: boolean }[];
+    }
+  /** An address outside services may call it at (ADR 0406). `unsigned`: nobody checks who calls. */
+  | {
+      kind: "webhook";
+      webhook: string;
+      methods: string[];
+      unsigned?: true;
+      /** Of one approved before: what is new of it. */
+      adds?: { methods: string[]; unsigned: boolean };
+      check: WorkspaceAppWebhookCheck;
+      /** The methods its own code answers. */
+      respond: string[];
+    }
+  /** Code of its own that it keeps running (ADR 0407). `hosts`: where it may hold a connection open, `*` any public site. */
+  | { kind: "listener"; listener: string; hosts: string[] }
+  /** A place of the workspace it reads (ADR 0409 §6), which whoever approves it picks: a channel, or a folder. */
+  | {
+      kind: "place";
+      need: string;
+      is: WorkspaceAppPlaceKind;
+      /** What the app says it is for, in its own words. */
+      label: string;
+      /** Of a channel: it asks for what was said before too. */
+      history?: true;
+      /** Of a channel: it posts there, and reads the answers to its posts. `reads: false`: and nothing else of it. */
+      posts?: true;
+      reads?: false;
+      /** It has the place already, `now` where I may know of it, and asks for these too since. */
+      adds?: ("read" | "history" | "post")[];
+      now?: string;
+    }
+  /**
+   * The email addresses of the people in a list it reads, which a person ticks by itself and never without that list.
+   * `hosts`: where it may send them, `*` any public site.
+   */
+  | { kind: "emails"; need: string; label: string; hosts: string[] }
+  /** It may give work to an agent (ADR 0409 §12), which whoever approves it picks. `label`: what the app says it is for. */
+  | { kind: "agent"; need: string; label: string }
+  /**
+   * It may drive a browser on a connected computer (ADR 0411), held to these sites. Whoever approves it picks the
+   * computer: `now` is the id of the one the app has already. `adds`: of one approved before, the sites that are new, and
+   * empty where only a certificate is. `certificates`: the accounts whose certificate it shows there (§9).
+   */
+  | {
+      kind: "browser";
+      need: string;
+      label: string;
+      sites: string[];
+      adds?: string[];
+      certificates?: string[];
+      now?: string;
+    }
+  /** It may ask a person to come to a page of its browser (ADR 0411 §10), whom whoever approves it picks. */
+  | { kind: "person"; need: string; label: string }
+);
+/** A computer an app's browser may run on. `why`: it opens none for apps, and why not. */
+export interface WorkspaceAppComputer {
+  id: string;
+  name: string;
+  online: boolean;
+  /**
+   * `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. `no_certificates`: the browser shows a
+   * certificate, whose key goes to no computer where apps share an OS user with anything else.
+   */
+  why: "old_runner" | "switched_off" | "no_certificates" | null;
+  /** The same for a browser that shows a certificate. Of the ones to pick from; absent from a server of before it could. */
+  whyNoCertificate?: WorkspaceAppComputer["why"];
+}
+/** An app whose browser runs on a computer, and when it last opened one. */
+export interface AppOnComputer {
+  app: { id: string; handle: string; name: string };
+  openedAt: string | null;
+}
+/** The browser profiles an app keeps on a computer, the one used last first. Null: the computer is away, and only it knows. */
+export interface AppBrowserProfiles {
+  app: AppOnComputer["app"];
+  profiles: { id: string; usedAt: string; bytes: number }[] | null;
+}
+/** How far an agent may go in an app's work: it looks and tells, or it may act too. */
+export type AppAgentLevel = "look" | "act";
+/** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone.
+ * `directory`: the list of the workspace's people. */
+export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki" | "directory";
+
+/** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
+export interface WorkspaceAppReachRequest {
+  id: string;
+  /** `superseded`: something else is asked now, by `next`. `withdrawn`: nothing is asked any more. */
+  status: "pending" | "approved" | "declined" | "superseded" | "withdrawn";
+  app: { id: string; handle: string; name: string };
+  /** The number of the Version it is for. */
+  version: number;
+  /** The app's newest Version, where that is a later one: this is still about the one it names. */
+  newer?: number | null;
+  /** The live Version, where that is a later one: approving opens it, and `pieces` and `skills` tell of it. */
+  opens?: number | null;
+  /** That Version goes live once all it needs of `pieces` is approved, and with less it doesn't. */
+  goesLive?: boolean;
+  why: string | null;
+  askedBy: { userId: string | null; agentId: string | null };
+  createdAt: string;
+  /** Whether it is in the inbox of whoever manages the workspace's apps. */
+  sent: boolean;
+  pieces: WorkspaceAppReachPiece[];
+  /** The App skills that come with the tools it asks for. */
+  skills: { name: string; description: string }[];
+  /** Whether I may decide it. */
+  decides: boolean;
+  /** Who decides, where only one person may. */
+  decider: { id: string; name: string } | null;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  /** The ids of the pieces that were approved. */
+  approved: string[];
+  next: { id: string; version: number } | null;
+}
+/**
+ * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
+ * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
+ * channel, that I know it is private. `agent`: which one it gives work to, and how far that may go. `computer`: where its
+ * browser runs. `person`: whom it may ask to come to it.
+ */
+export interface WorkspaceAppReachApproval {
+  id: string;
+  approval?: WorkspaceAppTool["choice"];
+  place?: { channel?: string; folder?: string; history?: boolean };
+  knowsPrivate?: true;
+  agent?: { id: string; level: AppAgentLevel };
+  computer?: string;
+  person?: string;
+}
+
+/** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
+export interface WorkspaceAppAccess {
+  app: { id: string; handle: string; name: string; draft: boolean };
+  owner: { id: string; name: string } | null;
+  decides: boolean;
+  decider: { id: string; name: string } | null;
+  audience: { who: WorkspaceAppSubject; level: WorkspaceAppLevel; approvedAt: string }[];
+  /** The outside hosts it may call; `*` is any public site. `used`: its live Version calls it. */
+  hosts: { host: string; postReads: boolean; approvedAt: string; used: boolean }[];
+  /** What its live Version calls and nobody approves any more: refused. `asked`: its open request asks for it. */
+  hostsMissing: { host: string; postReads: boolean; asked: boolean }[];
+  /** The accounts it may use, connected or not (`WorkspaceAppAccount`). `used`: its live Version uses it. */
+  accounts: { account: string; hosts: string[]; approvedAt: string; used: boolean }[];
+  /** What its live Version uses and nobody approves any more. */
+  accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
+  /**
+   * What outside services may call it at. `approvedAt` null: taken back, and listed while calls of it are Halted.
+   * Absent from a server of before it could.
+   */
+  webhooks?: {
+    webhook: string;
+    methods: string[];
+    unsigned: boolean;
+    approvedAt: string | null;
+    used: boolean;
+    pausedAt: string | null;
+    halted: number;
+  }[];
+  /** What its live Version has and nobody approves any more. */
+  webhooksMissing?: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
+  /** When its code runs by itself, which nobody approves. Absent from a server of before it could. */
+  schedules?: WorkspaceAppScheduleLine[];
+  /** What it may keep running all the time, and how many of each its code started. Absent from a server of before it could. */
+  listeners?: { listener: string; approvedAt: string; used: boolean; keys: number }[];
+  /** What its live Version has and nobody approves any more. */
+  listenersMissing?: { listener: string; asked: boolean }[];
+  /** The people it isn't open to that it may notify. Absent from a server of before it could. */
+  notifies?: { id: string; name: string; approvedAt: string }[];
+  /** The places of the workspace it was given to read. Absent from a server of before it could. */
+  places?: WorkspaceAppReadPlace[];
+  /** How often it searched them all at once, each of the last fourteen days, today last. */
+  otherReads?: number[];
+  /** What its live Version reads and nobody gave it, or not all of. */
+  placesMissing?: { need: string; is: WorkspaceAppPlaceKind; label: string; asked: boolean }[];
+  /** The lists of people it reads without the email addresses that its live Version asks for. */
+  emailsMissing?: { need: string; label: string; asked: boolean }[];
+  /**
+   * It may ask people to let it read in their name. `lent`: how many do, whom nobody is told. `hears`: its code is told of
+   * each message in the channels of whoever does. Absent from a server of before it could.
+   */
+  view?: { label: string | null; approvedAt: string; used: boolean; hears: boolean; lent: number } | null;
+  /** Its live Version asks people for that and nobody approves it any more. */
+  viewMissing?: { label: string; asked: boolean } | null;
+  /** The agents it may give work to. Absent from a server of before it could. */
+  agents?: WorkspaceAppGivenAgent[];
+  /** What its live Version gives work to and nobody chose an agent for. */
+  agentsMissing?: { need: string; label: string; asked: boolean }[];
+  /** The browsers it may drive on a connected computer. Absent from a server of before it could. */
+  browsers?: {
+    need: string;
+    /** What the app says it is for. Null: its live Version doesn't have it. */
+    label: string | null;
+    sites: string[];
+    /** The accounts whose certificate it shows. */
+    certificates?: string[];
+    computer: WorkspaceAppComputer;
+    approvedAt: string;
+    openedAt: string | null;
+    used: boolean;
+  }[];
+  /** What its live Version drives and nobody approves any more, or not all of its sites. */
+  browsersMissing?: { need: string; label: string; sites: string[]; asked: boolean }[];
+  /** The people it may ask to come to a page of its browser, and what its live Version asks and nobody approves any more. */
+  people?: {
+    need: string;
+    label: string | null;
+    person: { id: string; name: string };
+    approvedAt: string;
+    used: boolean;
+  }[];
+  peopleMissing?: { need: string; label: string; asked: boolean }[];
+  /** What it may make in the workspace, and what its live Version makes and nobody approves any more. */
+  makes?: { what: WorkspaceAppMakes; label: string | null; approvedAt: string; used: boolean }[];
+  makesMissing?: { what: WorkspaceAppMakes; label: string; asked: boolean }[];
+  /** How many of its tools agents could be given, and how many are offered to them. */
+  tools: { count: number; offered: number };
+  /** What it asks now. */
+  request: WorkspaceAppReachRequest | null;
+}
+/** What an agent's manager says of an app that may give it work (ADR 0409 §12). */
+export interface AppWorkShare {
+  /** Null: its manager said nothing yet, and it takes no work until they do. */
+  isOn: boolean | null;
+  /** The most of the agent's month it may spend, of a hundred. */
+  share: number;
+  level: AppAgentLevel;
+  /** How far it was approved to go. `level` is never further. */
+  approved: AppAgentLevel;
+}
+export interface WorkspaceAppGivenAgent extends AppWorkShare {
+  /** Its name in the app. */
+  need: string;
+  /** What the app says it is for. Null: its live Version doesn't have it. */
+  label: string | null;
+  /** `name` null: a private one I may not know of. `manages`: I decide whether it takes the app's work. */
+  agent: { id: string; name: string | null; manages: boolean };
+  approvedAt: string;
+  used: boolean;
+}
+/** The apps that may give an agent work, as whoever sees how it works reads them (`GET …/agents/{agent}/workspace-apps`). */
+export interface AgentAppWork {
+  /** Whether I decide. */
+  manages: boolean;
+  /** It thinks on a plan, whose own limits hold: an app spends none of the budget. */
+  onPlan: boolean;
+  apps: (AppWorkShare & {
+    app: { id: string; handle: string; name: string };
+    /** How much of what it may spend it did this month, of a hundred. */
+    used: number;
+    /** The same as money, for whoever sees what the workspace spends. */
+    cost: { spentNanoUsd: number; limitNanoUsd: number } | null;
+    /** What the agent works on for it now, and what stands in line behind that. */
+    working: number;
+    waiting: number;
+  })[];
+}
+/** What isn't named stays. Switched off, what the agent works on for the app is stopped. */
+export type AgentAppWorkChange = Partial<{ isOn: boolean; share: number; level: AppAgentLevel }>;
+
+/** What an app may make in the workspace, each kind approved by itself (ADR 0409 §9). `pages`: of the wiki. */
+export type WorkspaceAppMakes = "files" | "pages" | "tasks";
+/** A place of the workspace an app reads, or a channel it posts in. */
+export interface WorkspaceAppReadPlace {
+  /** Its name in the app. */
+  need: string;
+  is: WorkspaceAppPlaceKind;
+  /** What the app says it is for. Null: its live Version doesn't have it. */
+  label: string | null;
+  /** The channel or the folder. Null: gone, or a private channel I may not know of. */
+  place: { id: string; name: string } | null;
+  /** Of the Drive: the files shared with everyone, wherever they are. */
+  everywhere: boolean;
+  /** Of a channel: it reads what is said there, and does not only post. Absent from a server of before it could. */
+  messages?: boolean;
+  /** Of a channel: what was said before it was approved too. */
+  history: boolean;
+  /** Of a channel: it posts there, and reads the answers to that. */
+  posts?: boolean;
+  /** Of the list of people: their email addresses too. */
+  emails?: boolean;
+  /** Of a channel: its code is told of each message. Absent from a server of before it could be. */
+  hears?: boolean;
+  private: boolean;
+  member: boolean;
+  /** Why it reads nothing there: the channel turned private since, or the place is gone. */
+  stopped: "private" | "gone" | null;
+  approvedAt: string;
+  used: boolean;
+  /** I may let it read there again. */
+  again: boolean;
+  /** How often it read there, each of the last fourteen days, today last. */
+  reads: number[];
+}
+/** An app that reads a channel or posts in it (`GET …/channels/{channel}/workspace-apps`). */
+export interface ChannelWorkspaceApp {
+  id: string;
+  handle: string;
+  name: string;
+  /** Who answers for it. */
+  owner: string | null;
+  /** Whether I may use it. */
+  opens: boolean;
+  /** It reads what is said there, and does not only post. Absent from a server of before it could. */
+  messages?: boolean;
+  /** It reads what was said before it was approved too. */
+  history: boolean;
+  /** It posts there, and reads the answers to that. */
+  posts?: boolean;
+  /** Whoever has it read there in their name, also while they are away. Absent from a server of before it could. */
+  lentBy?: string[];
+  paused: boolean;
+}
+/** An app a file is shared with, or one I could share it with (`GET …/artifacts/{file}/workspace-apps`). */
+export interface FileWorkspaceApp {
+  id: string;
+  handle: string;
+  name: string;
+  owner: string | null;
+  shared: boolean;
+}
+/**
+ * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
+ * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
+ * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
+ * private, to read again. `emailsOut` and `emailsAgain`: the email addresses of a list of people, which it keeps without them. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here.
+ * `agentsOut` and `agentsAgain`: the agents it gives work to. `browsersOut` and `browsersAgain`: the browsers it drives. `peopleOut` and `peopleAgain`: whom it asks to come to them. `notify`: people it isn't open to that it may notify, or no more.
+ */
+export interface WorkspaceAppAccessChange {
+  changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
+  tools?: boolean;
+  hostsOut?: string[];
+  hostsAgain?: string[];
+  accountsOut?: string[];
+  accountsAgain?: string[];
+  webhooksOut?: string[];
+  webhooksAgain?: string[];
+  listenersOut?: string[];
+  listenersAgain?: string[];
+  placesOut?: string[];
+  placesAgain?: string[];
+  placesOn?: string[];
+  emailsOut?: string[];
+  emailsAgain?: string[];
+  viewOut?: boolean;
+  viewAgain?: boolean;
+  agentsOut?: string[];
+  agentsAgain?: string[];
+  browsersOut?: string[];
+  browsersAgain?: string[];
+  peopleOut?: string[];
+  peopleAgain?: string[];
+  makesOut?: WorkspaceAppMakes[];
+  makesAgain?: WorkspaceAppMakes[];
+  notify?: { person: string; on: boolean }[];
+  why?: string;
+}
+
+/**
+ * How the platform checks who calls a webhook. `none`: it doesn't, and anyone with the address may. `account` and `field`:
+ * whose secret signs. `made`: the platform makes the secret, and did at `at`.
+ */
+export interface WorkspaceAppWebhookCheck {
+  kind: "hmac" | "standard-webhooks" | "none";
+  header: string | null;
+  account: string | null;
+  field: string | null;
+  made: { at: string | null } | null;
+}
+/** One of an app's webhooks (`GET …/workspace-apps/{app}/webhooks/{webhook}`, ADR 0406 §10). */
+export interface WorkspaceAppWebhook {
+  app: { id: string; handle: string; name: string };
+  /** Its name in the app, never translated. */
+  webhook: string;
+  /** Whether I may give it another address. */
+  manages: boolean;
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
+  /** Null: taken back. Its address answers nobody. */
+  approvedAt: string | null;
+  /** As the live Version has it. Null: it has none of the name. */
+  declared: {
+    methods: string[];
+    /** The methods its own code answers. */
+    respond: string[];
+    check: WorkspaceAppWebhookCheck;
+    /** The header a repeat is known by. */
+    deliveryId: string | null;
+    maxBytes: number;
+  } | null;
+  standing: WorkspaceAppStanding;
+  /** Since when it is paused: its calls kept failing. */
+  pausedAt: string | null;
+  /** Calls that are kept and not handled yet. */
+  waiting: number;
+  halted: { count: number; groups: WorkspaceAppHaltedCalls[] };
+  lastCallAt: string | null;
+}
+/** Why something failed, in the platform's words, from a list in the server's code. */
+export type WorkspaceAppFailureCause =
+  | "threw"
+  | "refused"
+  | "outside_call"
+  | "account"
+  | "not_allowed"
+  | "database"
+  | "limit"
+  | "timed_out"
+  | "ended"
+  | "platform";
+/** `error`: what the app's code said of it. Null for whoever isn't in the app's audience. */
+export interface WorkspaceAppFailure {
+  cause: WorkspaceAppFailureCause | (string & {});
+  error: WorkspaceAppCallError | null;
+}
+/** Halted calls that failed alike. `what`: of this group, for a decision on it. */
+export interface WorkspaceAppHaltedCalls {
+  what: string;
+  why: "failed" | "not_declared" | "restored" | "taken_back" | (string & {});
+  failure: WorkspaceAppFailure | null;
+  count: number;
+  first: string;
+  last: string;
+}
+/** What an app's code failed with: a refusal's code, and the app's own words where it refused in them. */
+export interface WorkspaceAppCallError {
+  code: string;
+  what?: string;
+  reason?: string;
+  appCode?: string;
+  message?: string;
+}
+/** A line of a webhook's record, never with what a call brought. `times`: how many of one minute it stands for. */
+export interface WorkspaceAppWebhookCall {
+  id: string;
+  state:
+    | "kept"
+    | "answering"
+    | "handled"
+    | "answered"
+    | "unanswered"
+    | "halted"
+    | "discarded"
+    | "refused"
+    | "repeat"
+    | (string & {});
+  method: string;
+  /** What the service was answered. */
+  status: number;
+  times: number;
+  bytes: number;
+  ms: number | null;
+  /** Tries of its handler that failed. */
+  attempts: number;
+  why: string | null;
+  failure: WorkspaceAppFailure | null;
+  receivedAt: string;
+  endedAt: string | null;
+  /** When it is tried next. */
+  dueAt: string | null;
+}
+export interface WorkspaceAppWebhookCalls {
+  /** The newest first. */
+  calls: WorkspaceAppWebhookCall[];
+  next: string | null;
+}
+/* When an app's code runs by itself (ADR 0406 §2). */
+
+/** `every`: milliseconds, counted from the epoch. `cron`: five fields, in that time zone. */
+export type WorkspaceAppTiming = { every: number } | { cron: string; timezone: string };
+/** What became of a firing. `started`: work it started goes on. `halted`: all of that Halted. `left`: given up. */
+export type WorkspaceAppFiringOutcome =
+  | "going"
+  | "retrying"
+  | "started"
+  | "done"
+  | "failed"
+  | "halted"
+  | "left"
+  | (string & {});
+/** How a schedule stands. */
+export interface WorkspaceAppScheduleLine {
+  /** Its name in the app, never translated. */
+  schedule: string;
+  /** Null: the live Version has none of the name. */
+  timing: WorkspaceAppTiming | null;
+  /** Its next time. Null: it is off, or not in the live Version. */
+  nextAt: string | null;
+  /** Times nothing fired for yet. It fires once for them all when it goes on. */
+  missed: number;
+  /** Since when somebody switched it off. */
+  offAt: string | null;
+  /** Since when it is paused: it kept failing. */
+  pausedAt: string | null;
+  last: { slot: string; outcome: WorkspaceAppFiringOutcome } | null;
+}
+/** One of an app's schedules (`GET …/workspace-apps/{app}/schedules/{schedule}`, ADR 0406 §10). */
+export interface WorkspaceAppSchedule extends WorkspaceAppScheduleLine {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
+  standing: WorkspaceAppStanding;
+}
+/** One time a schedule fired. `slot`: the moment it stands for, whenever it ran. */
+export interface WorkspaceAppFiring {
+  id: string;
+  slot: string;
+  outcome: WorkspaceAppFiringOutcome;
+  /** Times before it that nothing fired for, and those that came as it ran and were passed over. */
+  missed: number;
+  skipped: number;
+  /** Why it was given up. */
+  why: "off" | "not_declared" | "restored" | (string & {}) | null;
+  startedAt: string;
+  endedAt: string | null;
+  ms: number | null;
+  /** Tries of its handler that failed. */
+  attempts: number;
+  /** When it is tried next. */
+  dueAt: string | null;
+  failure: WorkspaceAppFailure | null;
+  /** The executions it started: how many, and the first few. */
+  executions: { count: number; first: { id: string; function: string; title: string | null }[] };
+}
+export interface WorkspaceAppFirings {
+  /** The newest first. */
+  firings: WorkspaceAppFiring[];
+  next: string | null;
+}
+/** Switched off, it passes over its times. Resumed, it fires once for those it missed. */
+export type WorkspaceAppScheduleAct = "switch_off" | "switch_on" | "resume";
+
+/* What an app keeps running all the time (ADR 0407 §10). */
+
+/** Its copies kept ending, or the app's code kept being ended at that limit. */
+export type WorkspaceAppListenerHalt = "endings" | "memory" | "computing";
+/** `waiting`: it ended, and starts again after a while. `paused`: with the app. */
+export type WorkspaceAppListenerState = "starting" | "running" | "waiting" | "stopped" | "halted" | "paused";
+/** Why one ended. A newer server may say another. */
+export type WorkspaceAppListenerEnd =
+  | ("returned" | "threw" | "memory" | "computing" | "crashed" | "person" | "app" | "new_version" | "new_process")
+  | ("paused" | "workspace_hold" | "platform")
+  | (string & {});
+/** One key of a Listener: an app may keep one running for each of many things, such as its numbers. */
+export interface WorkspaceAppListenerLine {
+  id: string;
+  /** Its name in the app, never translated. */
+  listener: string;
+  /** Which of its Listener's it is, as the app calls it. Null: it runs once. */
+  key: string | null;
+  state: WorkspaceAppListenerState;
+  since: string;
+  /** When it starts again, while it waits to. */
+  nextAt: string | null;
+  /** `approval`: nobody lets it keep running any more. */
+  stoppedBy: "person" | "app" | "approval" | null;
+  /** Why the app's code stopped it, in its own words. Null too where I may not read them. */
+  stopReason: string | null;
+  /** It kept ending, or the app's code kept being ended at a limit. */
+  haltedFor: WorkspaceAppListenerHalt | null;
+  /** How many times it ended in the last 24 hours with nobody stopping it. */
+  restarts: number;
+  last: { at: string; reason: WorkspaceAppListenerEnd } | null;
+  /** What it says it is doing. Null too where I may not read it. */
+  status: string | null;
+}
+/** One of them (`GET …/workspace-apps/{app}/listeners/{id}`). */
+export interface WorkspaceAppListener extends WorkspaceAppListenerLine {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
+  standing: WorkspaceAppStanding;
+  /** Of one that Halted as the app's code kept being ended: how many did together, and start together. */
+  together: number;
+}
+export interface WorkspaceAppListenerEndings {
+  /** The newest first. */
+  endings: {
+    id: string;
+    startedAt: string;
+    endedAt: string;
+    reason: WorkspaceAppListenerEnd;
+    /** Why its code stopped it, in its own words. */
+    said: string | null;
+    failure: WorkspaceAppFailure | null;
+  }[];
+  next: string | null;
+}
+export interface WorkspaceAppListenerLog {
+  /** The newest last. Null: I am not in the app's audience. */
+  lines: { level: string; text: string; at: string }[] | null;
+  next: string | null;
+}
+/** A stop holds until a person's start, whatever the app's code does. */
+export type WorkspaceAppListenerAct = "start" | "stop" | "restart";
+
+/* The connections an app's code opens to outside services (ADR 0408 §10): facts alone, never what was said over one. */
+
+/** Why agentes.chat closed one. A newer server may say another. */
+export type WorkspaceAppSocketReason =
+  | ("host_removed" | "account_removed" | "message_too_big" | "too_slow" | "restarting" | "call_ended")
+  | ("generation_retired" | "broken" | "app_ended" | "server_ended")
+  | (string & {});
+export interface WorkspaceAppSocket {
+  id: string;
+  host: string;
+  /** What of the app's code opened it: the kind of call, and its name in the app, never translated. */
+  openedIn: string;
+  openedBy: string;
+  openedAt: string;
+  /** While it is open, as of the last few seconds. */
+  received: { messages: number; bytes: number };
+  sent: { messages: number; bytes: number };
+  /** Null while it is open. `code` null: it was cut, or whoever closed it said none. `reason`: agentes.chat's own. */
+  closed: {
+    at: string;
+    by: "app" | "service" | "server";
+    code: number | null;
+    reason: WorkspaceAppSocketReason | null;
+  } | null;
+}
+export interface WorkspaceAppSockets {
+  /** Every one that is open, on the first page alone. */
+  open: WorkspaceAppSocket[];
+  /** The newest first. */
+  closed: WorkspaceAppSocket[];
+  next: string | null;
+}
+/** Which of an app's: all of them, or those of one of its Listeners, or of one Step of an execution. */
+export interface WorkspaceAppSocketsOf {
+  listener?: string;
+  step?: string;
+}
+
+/* What an app does and did (ADR 0405 §11): its executions, their Steps, and what waits for a person. */
+
+export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
+/** Why an execution Halted, as its notice's `reason` says it. */
+export type WorkspaceAppHaltedWhy =
+  | "step_failed"
+  | "another_path"
+  | "body_failed"
+  | "too_many_steps"
+  | "too_old"
+  | "restored"
+  | "files_lost";
+/** Executions of one function that Halted on one Step, or for one reason: what one notice tells of. */
+export interface WorkspaceAppHaltedOn {
+  function: string;
+  why: WorkspaceAppHaltedWhy;
+  step: string | null;
+}
+export interface WorkspaceAppExecutionLine {
+  id: string;
+  /** Its Durable function. */
+  function: string;
+  /** What the app's code calls it. Null: nothing, or I am not in the app's audience. */
+  title: string | null;
+  state: WorkspaceAppExecutionState;
+  /** The Version it is on. */
+  version: number;
+  halted: { why: WorkspaceAppHaltedWhy; step: string | null } | null;
+  /**
+   * The workspace's last suspension cut off what ran of it, and what became of that: `cut`, nothing yet, or it was
+   * cancelled since. Null once that is over for some days. Absent from a server of before it could tell.
+   */
+  cut?: "went_on" | "waits" | "cut" | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+/** What of an app waits for a person's decision. `since`: when the first of it began to. */
+export type WorkspaceAppNeed =
+  | (WorkspaceAppHaltedOn & {
+      kind: "executions";
+      count: number;
+      since: string;
+      /** The one execution it is, where it is one. */
+      only: string | null;
+    })
+  | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string }
+  | { kind: "schedule"; schedule: string; since: string }
+  /** The messages of its channels, of which its code is told no more. `skipped`: all it was never told of. */
+  | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
+  /** What became of an account, `count` times, that its code was told and never took. */
+  | { kind: "account"; account: string; count: number; since: string; failure: WorkspaceAppFailure | null }
+  /**
+   * A place was taken back, and the app's code failed as it was told. `need`: its name in the app, or null for what somebody
+   * let it read in their name.
+   */
+  | { kind: "taken_back"; need: string | null; since: string; failure: WorkspaceAppFailure | null }
+  /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
+  | {
+      kind: "listener";
+      listener: string | null;
+      why: WorkspaceAppListenerHalt;
+      count: number;
+      since: string;
+      first: string;
+    };
+/** An app's Activity tab (`GET …/workspace-apps/{app}/activity`). */
+export interface WorkspaceAppActivity {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so whatever its code wrote is left out. */
+  readsAll: boolean;
+  /** One past 10,000 stands for all there are. */
+  counts: Record<WorkspaceAppExecutionState, number>;
+  needs: { rows: WorkspaceAppNeed[]; count: number };
+  /** So many executions wait for the computer of its browsers, which is off. Absent from a server of before it could. */
+  away?: { computer: string; count: number; since: string } | null;
+  /** So many executions were cut off by the workspace's last suspension, and when that was. Absent as `cut` of one is. */
+  cut?: { count: number; from: string; until: string } | null;
+  newest: WorkspaceAppExecutionLine[];
+  webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
+  /** Absent from a server of before it could. */
+  schedules?: WorkspaceAppScheduleLine[];
+  /** What it keeps running, what needs a look first. Absent from a server of before it could. */
+  listeners?: WorkspaceAppListenerLine[];
+}
+/** Which executions (`GET …/workspace-app-executions`). `app` left out: every app's. `on`: with an app, what Halted together. */
+export interface WorkspaceAppExecutionsAsked {
+  app?: string;
+  /** With an app: those of the tests of its Versions, or of that one's, and none of the app's own. */
+  tests?: "all" | number;
+  state?: WorkspaceAppExecutionState;
+  title?: string;
+  on?: WorkspaceAppHaltedOn;
+}
+export interface WorkspaceAppExecutions {
+  executions: (WorkspaceAppExecutionLine & { app: { id: string; handle: string; name: string } })[];
+  /** Of the page after this one. A search may answer none and still have more to look through. */
+  next: string | null;
+  readsAll: boolean;
+  /** Asked for by what they Halted on: all of them, however many are listed. */
+  together: WorkspaceAppHaltedTogether | null;
+}
+/** What may be decided at once on all that Halted together. */
+export interface WorkspaceAppHaltedTogether {
+  count: number;
+  cancel: boolean;
+  /** `same`: some can go on with the Version they are on. `current`: the live one's number, where some are on another. */
+  retry: { same: boolean; current: number | null };
+}
+
+/** What the app's code handed over or answered, as JSON. `cut`: there is more of it than the server gives. */
+export interface WorkspaceAppText {
+  text: string;
+  cut: boolean;
+}
+export interface WorkspaceAppLog {
+  lines: { level: string; text: string; at: string }[];
+  cut: boolean;
+}
+type OtherExecution = { id: string; function: string; title: string | null } | null;
+/** One execution (`GET …/workspace-apps/{app}/executions/{id}`). */
+export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "halted"> {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  /** Of the test of its Version, on data of its own: nothing is decided on it. Absent from a server of before tests. */
+  isTest?: boolean;
+  /** In a test, what people would have got of it. */
+  notReached?: WorkspaceAppNotReached[];
+  /** A path in the app's own page. */
+  link: string | null;
+  halted: {
+    why: WorkspaceAppHaltedWhy;
+    step: string | null;
+    stepId: string | null;
+    at: string | null;
+    failure: WorkspaceAppFailure | null;
+  } | null;
+  startedBy: {
+    via: string;
+    person: string | null;
+    agent: string | null;
+    webhook: string | null;
+    schedule?: string | null;
+    execution: OtherExecution;
+  };
+  /** The Version it goes on with from its next pass. */
+  movesTo: number | null;
+  startsAt: string;
+  beganAt: string | null;
+  /** False: it ended over 30 days ago, and its input, result, Steps and log are gone. */
+  detailed: boolean;
+  input: WorkspaceAppText | null;
+  result: WorkspaceAppText | null;
+  log: WorkspaceAppLog | null;
+  steps: { count: number; notDone: number };
+  /** The browsers it has open, and who has each in place of the app's code. Absent from a server of before it could. */
+  browsers?: WorkspaceAppOpenBrowser[];
+  /** I may see what they show. */
+  watch?: boolean;
+  /** What I can decide on it now. `retry`: the Versions it can go on with. */
+  acts: { cancel: boolean; retry: { same: number | null; current: number | null; before: number | null } };
+}
+export interface WorkspaceAppOpenBrowser {
+  id: string;
+  computer: string;
+  openedAt: string;
+  /** `waiting`: somebody was asked, and nobody came yet. */
+  held: "waiting" | "person" | "agent" | null;
+  /** Whom, while it is `waiting`. */
+  waitsFor: "person" | "agent" | null;
+  /** The name of who has it. */
+  heldBy: string | null;
+  heldAt: string | null;
+}
+
+/**
+ * A page of an app's browser that waits for a person (ADR 0411 §10), as its card (`meta.handOff`) and its own page have it.
+ */
+export interface WorkspaceAppHandOff {
+  id: string;
+  /** `stopped`: the browser closed, or the app may ask nobody any more. */
+  state: "waiting" | "held" | "done" | "given_up" | "out_of_time" | "stopped";
+  /** What it waits for, in the app's own words. */
+  doing: string;
+  /** Null: it was removed. */
+  computer: string | null;
+  app: { id: string; handle: string; name: string; ownerUserId: string | null };
+  executionId: string;
+  visitId: string;
+  createdAt: string;
+  /** Until when somebody may still come. */
+  dueAt: string;
+  /** Who has control, or had it as it ended. */
+  controller: { id: string; name: string } | null;
+  takenAt: string | null;
+  endedAt: string | null;
+}
+export interface WorkspaceAppHandOffPage extends WorkspaceAppHandOff {
+  /** I have control now. */
+  mine: boolean;
+}
+/** A picture of an app's browser: a JPEG in base64. `width` and `height`: of the page, where a press lands. */
+export interface WorkspaceAppBrowserLook {
+  mark: string;
+  data: string;
+  width: number;
+  height: number;
+  host: string;
+  title: string;
+}
+/** `same`: it shows the picture I have still. `hidden`: a person has control, so nobody else sees it. */
+export type WorkspaceAppBrowserSeen = { look: WorkspaceAppBrowserLook } | { same: true } | { hidden: true };
+
+/** What a test would have given people, as they would have had it (ADR 0412 §10). */
+export interface WorkspaceAppNotReached {
+  what:
+    | "post"
+    | "post_edit"
+    | "post_delete"
+    | "notice"
+    | "notice_resolve"
+    | "hand_off"
+    | "make"
+    | "make_change"
+    | "make_delete";
+  at: string;
+  /** Of something it would have made or changed. */
+  kind: "files" | "pages" | "tasks" | null;
+  /** The place it was for, in the app's own words. */
+  place: string | null;
+  /** Everyone in its audience, or those of a level. Null: `people`, or nobody in particular. */
+  to: "audience" | WorkspaceAppLevel | null;
+  people: string[];
+  /** Null: I read the facts alone. */
+  said: {
+    title?: string;
+    text?: string;
+    link?: string;
+    waits?: boolean;
+    files?: { name: string; size: number | null }[];
+    folder?: string;
+    labels?: string[];
+    due?: string;
+    priority?: string;
+    status?: string;
+  } | null;
+}
+/** One Test run of a Version in a list of them (`GET …/workspace-apps/{app}/test-runs`). */
+export interface WorkspaceAppTestRunLine {
+  id: string;
+  version: number;
+  does: "page" | "tool" | "schedule" | "webhook" | "message" | "listener" | "execution";
+  /** Which one, as the app's code calls it. */
+  name: string | null;
+  at: string;
+  ms: number | null;
+  /** Null: their account is gone. */
+  person: string | null;
+  /** Null: the person themselves did it. */
+  agent: string | null;
+  failure: WorkspaceAppFailure | null;
+  notDelivered: number;
+  realCalls: number;
+}
+export interface WorkspaceAppTestRuns {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  runs: WorkspaceAppTestRunLine[];
+  /** What keeps running of these tests, each read as a run by its id. With the first of the runs alone. */
+  listeners: WorkspaceAppTestRunLine[];
+  next: string | null;
+}
+export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  given: string | null;
+  answered: string | null;
+  lines: WorkspaceAppLog["lines"] | null;
+  notReached: WorkspaceAppNotReached[];
+  /** What really happened outside. */
+  calls: { host: string; method: string; status: number | null; error: string | null; at: string }[];
+  /** What the executions it started did in a browser. Absent from a server of before it could. */
+  visits?: WorkspaceAppStepTry["visits"];
+}
+/** A Step, a sleep or a wait. `again`: it failed and is tried once more. `browser`: it waits for one. `left`: the execution ended without it. */
+export interface WorkspaceAppStepLine {
+  id: string;
+  kind: "do" | "sleep" | "wait" | "cleanup";
+  /** Null: a wait for another execution to end, for an agent's answer or for a person. */
+  name: string | null;
+  /** It waits for an agent's answer. Absent from a server of before it could. */
+  forAgent?: boolean;
+  /** It waits for a person to come to a page of its browser. */
+  forPerson?: boolean;
+  /** How many of its name came before it. */
+  nth: number;
+  state: "running" | "queued" | "again" | "browser" | "sleeping" | "waiting" | "done" | "failed" | "left";
+  /** A retry took back what brought the execution to it. */
+  aside: boolean;
+  tries: number;
+  dueAt: string | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+export interface WorkspaceAppSteps {
+  steps: WorkspaceAppStepLine[];
+  next: string | null;
+}
+/** One try of a Step. `ended` null: cut off, by no fault of its own. `changes`: rows of each table, null for uncounted ones. */
+export interface WorkspaceAppStepTry {
+  at: string;
+  ended: string | null;
+  failure: WorkspaceAppFailure | null;
+  counted: boolean;
+  log: WorkspaceAppLog | null;
+  changes: Record<string, number | null>;
+  /**
+   * What it did in a browser, a line for each command. `target`: the element, null where I may read only the facts.
+   * `error`: the code it failed with. Absent from a server of before it could.
+   */
+  visits?: { at: string; ms: number; verb: string; target: string | null; error: string | null }[];
+}
+export interface WorkspaceAppStep extends WorkspaceAppStepLine {
+  readsAll: boolean;
+  failure: WorkspaceAppFailure | null;
+  result: WorkspaceAppText | null;
+  options: {
+    retries: { limit: number; delayMs: number; backoff: "constant" | "linear" | "exponential" };
+    timeoutMs: number;
+  } | null;
+  waitsFor: OtherExecution;
+  /** The work it gave to agents, or the one whose answer it waits for. Absent from a server of before it could. */
+  work?: WorkspaceAppAgentWork[];
+  /** The newest first. */
+  calls: WorkspaceAppStepTry[];
+  outside: {
+    calls: { host: string; method: string; status: number | null; error: string | null; ms: number; at: string }[];
+    more: boolean;
+  };
+}
+/** One piece of work an app gave an agent. */
+export interface WorkspaceAppAgentWork {
+  id: string;
+  /** What the app calls the agent. */
+  need: string;
+  /** Null: gone, or a private one I may not know of. */
+  agent: string | null;
+  /** `waiting`: in line, for the agent works on others of the app's first. */
+  state: "waiting" | "running" | "answered" | "failed" | "stopped" | "out_of_budget" | "unavailable";
+  /** Why it failed or was stopped, in a word of the server's. */
+  why: string | null;
+  /** The run, for whoever sees it in the task manager. */
+  task: string | null;
+}
+/** What is decided on executions. `on`: with `retry`, the Version it goes on with, else its own. */
+export interface WorkspaceAppExecutionsDecision {
+  act: "retry" | "cancel";
+  which: { id: string } | WorkspaceAppHaltedOn;
+  on?: "current" | "before";
+}
+
+/** What is decided on Halted calls: those of one group, or all of them. */
+export interface WorkspaceAppCallsDecision {
+  act: "retry" | "discard";
+  what?: string;
+}
+
+/** An account of an outside service an app uses, never with a value of it (`GET …/workspace-apps/{app}/accounts`, ADR 0408). */
+export interface WorkspaceAppAccount {
+  /** Its name in the app, never translated. */
+  account: string;
+  state: "connected" | "not_connected" | "needs_reconnect";
+  /** Whether a person approved the app's use of it. Until then nobody connects it. */
+  approved: boolean;
+  /** Whether the app's live Version uses it. */
+  used: boolean;
+  /** Where its secret goes, and nowhere else. */
+  hosts: string[];
+  /** Who it is at its service, as the app's check said. */
+  connectedAs: string | null;
+  connectedBy: { id: string; name: string } | null;
+  connectedAt: string | null;
+  /** Why it needs reconnecting. `app`: the app's code said so, as `said`. */
+  why:
+    | "app"
+    | "vault_gone"
+    | "vault_unshared"
+    | "vault_removed"
+    | "vault_empty"
+    | "unreadable"
+    | "fields"
+    | "sign_in"
+    | "refused"
+    | "ended"
+    | "expired"
+    | "client_refused"
+    | "client_gone"
+    /** I let the app hold one of mine, and haven't signed in on its page yet. */
+    | "unpaired"
+    | (string & {})
+    | null;
+  said: string | null;
+  mayConnect: boolean;
+  mayDisconnect: boolean;
+  /** Whom to ask, where I may not connect it. Null too where the app has no owner. */
+  ask: { id: string; name: string } | null;
+  /** What I fill in, where I may. */
+  form: { over: string | null; fields: WorkspaceAppAccountField[] } | null;
+  /**
+   * It is connected by signing in at its service, and `form` has no field. `paste`: where I may save a Sign-in client for
+   * it. `manager`: who may, where it is one person and not me. Absent from a server of before it could.
+   */
+  signIn?: (WorkspaceAppSignIn & { paste: WorkspaceAppSignInPaste | null; manager: NamedPerson | null }) | null;
+  /**
+   * Each person connects their own, and all of this is mine (ADR 0408 §7). `lent`: I lend it, or let the app sign in to it,
+   * also where there is none of many yet; absent from a server of before there were many. `away`: lent also when I'm away. `newHosts`:
+   * where it would go that I haven't agreed to. `newFields`: what of it the app's code would read that I haven't, until
+   * when the app uses none of it. Null, or absent on a server from before it could: the workspace's.
+   */
+  own?: { lent?: boolean; away: boolean; newHosts: string[]; newFields: string[]; takenBackAt: string | null } | null;
+  /**
+   * The app's own code signs in and keeps the sign-in (ADR 0408 §8), on the page `at` of the app. Null, or absent on a
+   * server from before it could: the platform keeps it from the code.
+   */
+  held?: { at: string | null } | null;
+  /**
+   * Certificates of it that end within 30 days, and when the first does (ADR 0408 §5). Null, or absent on a server from
+   * before it said so: none does.
+   */
+  ends?: { at: string; count: number } | null;
+  /** Many of a kind, by keys of the app's own: how many, and how many need reconnecting. Null or absent: it is one. */
+  many?: {
+    total: number;
+    broken: number;
+    /**
+     * The first line of the CSV file that adds several (ADR 0408 §7). Null, or absent on a server from before it could:
+     * the app's own code fills them, or it isn't mine to.
+     */
+    columns?: string[] | null;
+  } | null;
+}
+/** One of many of a kind (`GET …/accounts/{account}/keys`). `key`: the app's own name for it. */
+export interface WorkspaceAppAccountOfKey
+  extends Pick<
+    WorkspaceAppAccount,
+    "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
+  > {
+  key: string;
+  /** When its certificate ends, from 30 days before. Absent from a server of before it said so. */
+  endsAt?: string | null;
+}
+/** One of them, with what I fill in, where I may (`GET …/accounts/{account}/key`). */
+export interface WorkspaceAppAccountOfKeyForm extends WorkspaceAppAccountOfKey {
+  form: WorkspaceAppAccount["form"];
+}
+export interface WorkspaceAppAccountKeys {
+  keys: WorkspaceAppAccountOfKey[];
+  next: string | null;
+}
+/** How I lend an account of my own: `hosts` are the addresses I saw it goes to, `fields` those I saw the app's code reads. */
+export interface WorkspaceAppAccountLends {
+  away: boolean;
+  /** The level I saw it lent at: another one by now stays. Left out, `away` is what I say now. */
+  was?: boolean;
+  hosts: string[];
+  fields: string[];
+}
+/**
+ * What an app holds of mine (`GET …/me/workspace-apps`). One that is Archived or `closed` to me by now is there while it
+ * holds something, or for what it read in my name. `closed`, `view` and an account's `many`, how many there are of it, are
+ * absent from a server of before that.
+ */
+export interface WorkspaceAppLent {
+  app: NamedApp;
+  archived: boolean;
+  closed?: boolean;
+  muted: boolean;
+  accounts: { account: string; away: boolean; needsReconnect: boolean; many?: number | null }[];
+  /** It reads what I can see of the workspace. */
+  view?: { away: boolean } | null;
+}
+/**
+ * What I let an app read in my name: what I can see (`GET …/workspace-apps/{app}/view`). `label`: what the app says it is
+ * for, null when it asks for no such thing now.
+ */
+export interface WorkspaceAppView {
+  label: string | null;
+  /** `away`: also while I don't use the app. `history`: what was there before too, and not only since `readsFrom`. */
+  lent: { away: boolean; history: boolean; readsFrom: string; lentAt: string } | null;
+  /** When I took it back, while I lend none. */
+  takenBackAt: string | null;
+}
+/** Also while I'm away, and what was there before too. */
+export interface WorkspaceAppViewLends {
+  away: boolean;
+  history: boolean;
+}
+/** What an app read in my name on one day (UTC) in one place, for one cause (`GET …/view/reads`). */
+export interface WorkspaceAppViewRead {
+  id: string;
+  day: string;
+  lastAt: string;
+  kind: WorkspaceAppViewReadKind;
+  /** `name` null: a channel I am in no more. Null: the list of my channels, or nothing of a channel. */
+  channel: { id: string; name: string | null } | null;
+  reads: number;
+  /** How many messages, files, pages or tasks it was given. */
+  items: number;
+  /**
+   * What started it while I was away: `name` is the app's own word for it, empty where there is one of it. `ended`: how the
+   * last one came out, null once nobody knows. Null: I was using the app.
+   */
+  away: {
+    by: "execution" | "schedule" | "webhook" | "listener" | "event" | "agent";
+    name: string;
+    ended: "going" | "done" | "failed" | "halted" | "stopped" | null;
+  } | null;
+}
+export type WorkspaceAppViewReadKind = "channel" | "files" | "wiki" | "tasks";
+export interface WorkspaceAppViewReads {
+  reads: WorkspaceAppViewRead[];
+  next: string | null;
+}
+interface NamedPerson {
+  id: string;
+  name: string;
+}
+interface NamedApp {
+  id: string;
+  handle: string;
+  name: string;
+}
+/** How an account signs in at its service, and as which of the workspace's Sign-in clients. */
+export interface WorkspaceAppSignIn {
+  /** Where a person signs in, by which screens name the service. */
+  host: string;
+  /** Where the client's secret goes, and nowhere else. */
+  tokenHost: string;
+  scopes: string[];
+  /** Null: none is saved yet. */
+  client: { id: string; clientId: string; name: string | null; from: "app" | "workspace" | "registered" } | null;
+  /** With none saved, the app asks the service for one of its own first. */
+  registers: boolean;
+}
+/** The id a client is saved under and the address to give the service: for every app, or for one alone. */
+export interface WorkspaceAppSignInPaste {
+  workspace: { id: string; returnUrl: string };
+  app: { id: string; returnUrl: string };
+}
+/** How a sign-in of mine ended (`GET …/workspace-app-sign-ins/{id}`, ADR 0408 §6). */
+export interface WorkspaceAppSignInOutcome {
+  id: string;
+  app: NamedApp;
+  account: string;
+  /** Which of many of a kind. Empty: there is one. */
+  key: string;
+  ended:
+    | "connected"
+    | "denied"
+    | "wrong_service"
+    | "refused"
+    | "client_refused"
+    | "unreachable"
+    | "check_failed"
+    | "check_timed_out"
+    | "check_unavailable"
+    | "changed"
+    | "not_allowed"
+    | (string & {});
+  /** What the service, or the app's own check, said. */
+  said: string | null;
+  /** It can be tried once more, or kept without the check (`signedIn` of connecting the account). */
+  waits: boolean;
+  /** The page it was started on. */
+  returnTo: string;
+}
+/** A client an outside service knows the workspace by, never with its secret. */
+export interface WorkspaceAppSignInClient {
+  id: string;
+  host: string;
+  tokenHost: string;
+  clientId: string;
+  name: string | null;
+  hasSecret: boolean;
+  /** An app registered it by itself: there is nothing in it to change. */
+  registered: boolean;
+  /** The one app it is for. Null: every app of the workspace. */
+  app: NamedApp | null;
+  returnUrl: string;
+  savedBy: NamedPerson | null;
+  savedAt: string;
+  apps: NamedApp[];
+  /** The accounts that stop working with it, and the apps those are of. */
+  accounts: number;
+  accountsOf: NamedApp[];
+  scopes: string[];
+}
+/** `wanted`: the services an app signs in at with no client saved for them. */
+export interface WorkspaceAppSignInClients {
+  clients: WorkspaceAppSignInClient[];
+  wanted: {
+    host: string;
+    tokenHost: string;
+    app: NamedApp;
+    account: string;
+    scopes: string[];
+    registers: boolean;
+    paste: WorkspaceAppSignInPaste;
+  }[];
+}
+/** `secret` left out keeps the one that is saved. `of`: what a new one is for. `accounts`: how many I was told stop. */
+export interface WorkspaceAppSignInClientGiven {
+  clientId: string;
+  secret?: string | null;
+  of?: { app: string; account: string };
+  accounts?: number;
+}
+/** What may be read of a certificate that was given: its key stays with the server. */
+export interface WorkspaceAppCertificate {
+  subject: string;
+  issuer: string;
+  /** The holder's number, of a Brazilian one. */
+  taxId: string | null;
+  from: string;
+  to: string;
+  /** SHA-256. */
+  fingerprint: string;
+}
+export interface WorkspaceAppAccountField {
+  name: string;
+  /** In the app's own words. */
+  label: string | null;
+  /** Where its value is found, in the app's own words. Absent, as `optional`, on a server from before it could. */
+  help?: string | null;
+  /** It may stay empty. */
+  optional?: boolean;
+  /** `certificate`: a file with its password. */
+  kind: "secret" | "plain" | "certificate";
+  /** The app's code reads the value itself. */
+  readable: boolean;
+  /** What of a Vault item it can be. Null: it is typed. */
+  takes: "username" | "secret" | null;
+  /** That it holds something, never what. `vault`: a Vault item, by its title where I may know of it. */
+  kept: {
+    item: { title: string } | null;
+    vault: boolean;
+    by: { id: string; name: string } | null;
+    /** Absent from a server of before there were any. */
+    certificate?: WorkspaceAppCertificate | null;
+  } | null;
+}
+/** What each field is to hold: `over` is the connection I saw. `unchecked`: without the app's own check. */
+export interface WorkspaceAppAccountConnect {
+  /** Which of many of a kind. */
+  key?: string;
+  over: string | null;
+  fields?: Record<string, { value: string } | { item: string } | { file: string; password: string } | { keep: true }>;
+  /** In place of `fields`: a sign-in at the service that waits, once more. */
+  signedIn?: string;
+  unchecked?: boolean;
+  /** Of my own account, and of it alone. With `signedIn` it is as I said when I left for the service. */
+  lends?: WorkspaceAppAccountLends;
+}
+/** `check` null: it is connected. Else why it isn't, and nothing changed. */
+export interface WorkspaceAppAccountConnected {
+  accounts: WorkspaceAppAccount[];
+  check: { why: "failed" | "timed_out" | "unavailable"; said: string | null } | null;
+}
+/** Why a line of the file, or all of it, wasn't taken: an error's code and what it names. */
+export interface WorkspaceAppSeveralRefusal {
+  code: string;
+  params?: Record<string, string | number>;
+}
+/** How adding several goes (`POST …/accounts/{account}/several`), as it goes. `row`: where a spreadsheet shows it. */
+export type WorkspaceAppSeveralLine =
+  /** `unnamed`: certificate files that no row names. */
+  | { kind: "read"; total: number; unnamed: number }
+  /** `unchecked`: kept without the app's own check, which doesn't run now. */
+  | { kind: "connected"; row: number; key: string; unchecked: boolean }
+  /** The app had one of this name, left as it was. */
+  | { kind: "had"; row: number; key: string }
+  | {
+      kind: "failed";
+      row: number;
+      key: string;
+      refusal: WorkspaceAppSeveralRefusal | null;
+      check: WorkspaceAppAccountConnected["check"];
+    }
+  /** It ended before this one, which wasn't connected. */
+  | { kind: "left"; row: number; key: string }
+  /** `stopped`: why it ended before the file did. */
+  | { kind: "over"; stopped: WorkspaceAppSeveralRefusal | null }
+  | { kind: "wait" };
+/** A Vault item I may have an account use. `username` in the clear, as the Vault shows it. */
+export interface WorkspaceAppAccountItem {
+  id: string;
+  title: string;
+  kind: "login" | "key";
+  personal: boolean;
+  username: string | null;
+  hasSecret: boolean;
+}
+
+/** What stands around an app's Versions, on their list and on the page of each. */
+interface WorkspaceAppVersionsHead {
+  app: { id: string; handle: string; name: string; draft: boolean };
+  /** Whether I make them live: its owner, and whoever manages the workspace's apps. Otherwise I read them. */
+  manages: boolean;
+  /** Whether new ones go live by themselves. A Draft's always do. */
+  alone: boolean;
+  standing: AroundAppPage["standing"];
+  /** The number of the live one. */
+  live: number | null;
+}
+export interface WorkspaceAppVersionLine {
+  number: number;
+  /** What changed in it, in its maker's words. */
+  message: string;
+  /** `held`: its builder still tries it. `waits`: something in it has to be approved. `past`: another took its place. */
+  state: "live" | "ready" | "held" | "waits" | "past";
+  by: { user: { id: string; name: string } | null; agent: { id: string; name: string } | null };
+  createdAt: string;
+  liveAt: string | null;
+  /** The platform built it by itself, from this Version's source. */
+  rebuiltOf?: number | null;
+}
+/** The live Version built again for a newer App kit or protocol number (ADR 0403 §10): `made` the Version to make live. */
+export interface WorkspaceAppRebuild {
+  version: number;
+  made: number | null;
+  /** What in the source has to change, in the build's words. */
+  problems: string[];
+  /** When the live one stops working. */
+  until: string | null;
+}
+/** An app's Versions, the newest first (`GET …/workspace-apps/{app}/versions`). */
+export interface WorkspaceAppVersions extends WorkspaceAppVersionsHead {
+  rebuild?: WorkspaceAppRebuild | null;
+  versions: WorkspaceAppVersionLine[];
+  /** Older ones come with `before` this number. */
+  next: number | null;
+}
+interface Turned<T> {
+  from: T;
+  to: T;
+}
+/** One thing a Version changes. Of a tool, `does`, `asks` and `offers` (to agents) say what became another. */
+export type WorkspaceAppVersionChange =
+  | { what: "name" | "description" | "language"; from: string; to: string }
+  | { what: "page"; change: "added" | "removed" }
+  | {
+      what: "tool";
+      change: "added" | "removed";
+      name: string;
+      title: string;
+      does: WorkspaceAppTool["kind"];
+      agents: boolean;
+    }
+  | {
+      what: "tool";
+      change: "changed";
+      name: string;
+      title: string;
+      agents: boolean;
+      does?: Turned<WorkspaceAppTool["kind"]>;
+      asks?: Turned<WorkspaceAppTool["choice"]>;
+      offers?: Turned<boolean>;
+    }
+  /** What it makes in the workspace. */
+  | { what: "makes"; change: "added" | "removed"; name: WorkspaceAppMakes }
+  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
+  /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
+  | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean }
+  /** An account of an outside service, with where its secret goes. `own`: each person connects theirs. */
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true; held?: true }
+  /** `readable`: the fields the app's code comes to read itself. */
+  | {
+      what: "account";
+      change: "changed";
+      name: string;
+      hosts: { added: string[]; removed: string[] };
+      readable: string[];
+      /** Where a person signs in now, and what is asked there. */
+      signIn?: { host: string; scopes: string[] };
+      /** The app's own code comes to hold it, for all of these addresses. */
+      held?: string[];
+    }
+  /** An address outside services call it at. `signed`: whether the platform checks who calls. */
+  | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
+  | {
+      what: "webhook";
+      change: "changed";
+      name: string;
+      methods: { added: string[]; removed: string[] };
+      signed?: Turned<boolean>;
+    }
+  /** When code of its own runs by itself. */
+  | { what: "schedule"; change: "added" | "removed"; name: string; timing: WorkspaceAppTiming }
+  | { what: "schedule"; change: "changed"; name: string; timing: Turned<WorkspaceAppTiming> }
+  /** Code of its own that keeps running. `keyed`: one for each of the things its code starts it for. */
+  | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
+  | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
+  /** A place of the workspace it reads, by its name in the app. `history`: what was said in the channel before too. */
+  | {
+      what: "place";
+      change: "added" | "removed" | "changed";
+      name: string;
+      is: WorkspaceAppPlaceKind;
+      history?: true;
+      posts?: true;
+      reads?: false;
+      emails?: true;
+    }
+  /** Whether it asks people to let it read in their name. */
+  | { what: "view"; change: "added" | "removed" }
+  /** An agent it gives work to, by its name in the app. */
+  | { what: "agent"; change: "added" | "removed"; name: string }
+  /** A browser it drives, by its name in the app. Changed: its sites are others. */
+  | { what: "browser"; change: "added" | "removed" | "changed"; name: string }
+  /** A person it may ask to come to one, by its name in the app. */
+  | { what: "person"; change: "added" | "removed"; name: string };
+export type WorkspaceAppFileChange = "added" | "changed" | "removed";
+/** One Version, read against the live one or another (`GET …/versions/{version}`). */
+export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
+  version: WorkspaceAppVersionLine;
+  against: number | null;
+  /** Whether the one it is compared with, or the live one, comes after it. A Version built again comes where its source did. */
+  older?: { against: boolean; live: boolean };
+  changes: WorkspaceAppVersionChange[];
+  /** What the Versions between the two said of themselves, the newest first. */
+  between: { number: number; message: string }[];
+  betweenMore: number;
+  /** Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved. */
+  endsForAgents?: string[];
+  /** App migrations, by their files: which run as it goes live, which later ones stay, and one in the way of it. */
+  tables: { runs: string[]; stays: string[]; problem: string | null };
+  /**
+   * What the app has in flight on other Versions, by its Durable function (ADR 0405 §8). `halted`: those that wait for a
+   * person, whatever goes live. `moves`: whether the others move to it unless I choose. Null: it has no such function.
+   */
+  executions?: { name: string; count: number; halted: number; moves: boolean | null }[];
+  /** The schedules that start once it goes live, or run at other times. `was` null: it is new. `off`: it stays so. */
+  starts?: { schedule: string; timing: WorkspaceAppTiming; was: WorkspaceAppTiming | null; off: boolean }[];
+  /** What it keeps running as it goes live: `keys` of each start again with its code, end for good, or start. */
+  listeners?: { listener: string; keys: number; does: "restarts" | "stops" | "starts" }[];
+  /** The webhooks outside services may call once it goes live, and can't on the live one. */
+  opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
+  /**
+   * Why the last try to make it live failed: a word of `WorkspaceAppWentLive`'s, or the code of what refused it. Null once
+   * it or a later one is live. `unread`: it is mine to hear of, and I wasn't shown it yet.
+   */
+  failed?: { why: string; text: string; file?: string; at: string; unread: boolean } | null;
+  waitsFor: {
+    kind: "account" | "host" | "need" | "webhook" | "listener" | "view" | "makes";
+    /** Null: any public site. Of what it makes here: which kind. */
+    name: string | null;
+    need?: { is: string; label: string };
+    postReads?: true;
+    /** A webhook of which nobody checks who calls. */
+    unsigned?: true;
+    /** An account or a need of a kind this server can't give yet: no approval brings it live. */
+    unserved?: true;
+  }[];
+  /** The app's open request that asks for all of that, for whoever makes its Versions live. It may name another Version. */
+  request?: string | null;
+  /** Making it live asks for that: it was live, and an address of it was taken back since. */
+  mayAsk?: boolean;
+  /** Whether I may open its page as a test. Absent from a server of before that. */
+  tries?: boolean;
+  /** If not, it is built again as it goes live. */
+  built: boolean;
+  description: string;
+  tools: {
+    name: string;
+    title: string;
+    description: string;
+    does: WorkspaceAppTool["kind"];
+    asks: WorkspaceAppTool["choice"];
+    agents: boolean;
+  }[];
+  skills: { name: string; description: string }[];
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+  files: { path: string; size: number; change: WorkspaceAppFileChange | null }[];
+}
+/** Why an App package wasn't built, for whoever wrote its source. `limit`: the one it met. */
+export interface WorkspaceAppPackageRefused {
+  ok: false;
+  problems: { kind: string; text: string; file?: string; line?: number; limit?: string }[];
+}
+/** What was built from an App package, with nothing kept (`POST …/workspace-app-packages/look`, ADR 0403 §11). */
+export interface WorkspaceAppPackageLook {
+  ok: true;
+  /** What the file says of itself, which nobody checked. */
+  says: { name: string; version: number };
+  app: { name: string; description: string; language: string };
+  /** All it declares, each as something new. */
+  declares: WorkspaceAppVersionChange[];
+  /** What of that apps can't be given yet: until then it doesn't go live. */
+  unserved: WorkspaceAppVersion["waitsFor"];
+  /** How many App migrations make its tables. */
+  migrations: number;
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+  files: { path: string; size: number; text: string | null; cut: boolean }[];
+  /** Kept as an app of its own. `refusal`: why I can have no such app now. */
+  copy: {
+    handle: string;
+    refusal: { code: string; message: string; params?: Record<string, unknown> } | null;
+  };
+  /** My apps it says it is of, each with the number of its newest Version. */
+  yours: { id: string; handle: string; name: string; version: number }[];
+}
+export interface WorkspaceAppPackageKept {
+  ok: true;
+  app: { id: string; handle: string; name: string };
+  version: number;
+  live: boolean;
+  /** It was to go live, and its App migrations failed. */
+  problem?: WorkspaceAppWentLive["problem"];
+}
+/** `text` null: it isn't text. `cut`: it goes on. */
+export interface WorkspaceAppFileSide {
+  version: number;
+  size: number;
+  text: string | null;
+  cut: boolean;
+}
+/** One file of a Version's source, beside what it was (`GET …/versions/{version}/file`). */
+export interface WorkspaceAppVersionFile {
+  app: WorkspaceAppVersionsHead["app"];
+  path: string;
+  now: WorkspaceAppFileSide | null;
+  against: number | null;
+  before: WorkspaceAppFileSide | null;
+}
+/** `going`: its changes to the app's data still run. `not_live`: nothing changed, for `problem`. */
+export interface WorkspaceAppWentLive {
+  /** `asked`: it goes live once `request` is approved. */
+  state: "live" | "going" | "not_live" | "asked";
+  request?: string;
+  problem?: { why: "source" | "server" | "full"; text: string; file?: string };
+}
+
+/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and any for whoever manages the apps. */
+export interface WorkspaceAppData {
+  id: string;
+  name: string;
+  handle: string;
+  mine: boolean;
+  /** Null: it has none. `bytes`: what they take, as last read. `download`: the last zip of them I asked for, until it goes. */
+  tables: { bytes: number; download: WorkspaceAppDownload | null } | null;
+  files: { count: number; bytes: number; download: WorkspaceAppDownload | null } | null;
+}
+/** What a zip of an app's data is of: its tables, or its files (ADR 0415 §11), of one `folder` or all of them. */
+export type WorkspaceAppZip = { what: "tables" } | { what: "files"; folder?: string };
+/** The folders right inside of another of an app's files, each by its whole path, which ends in a slash. */
+export interface WorkspaceAppFolders {
+  folders: string[];
+  next: string | null;
+}
+/** A file an app deleted, for as long as it can be restored (ADR 0415 §10). */
+export interface WorkspaceAppDeletedFile {
+  id: string;
+  path: string;
+  type: string;
+  size: number;
+  deletedAt: string;
+  /** From then on it is gone. */
+  until: string;
+}
+export interface WorkspaceAppDeletedFiles {
+  app: { id: string; handle: string; name: string };
+  /** When this was read: `before` of a restore of all of them. */
+  asOf: string;
+  /** How many in all, of what was looked for. */
+  count: number;
+  files: WorkspaceAppDeletedFile[];
+  next: string | null;
+}
+/** One of them, or all that a search finds of those deleted until the list was read. */
+export type WorkspaceAppRestore = { id: string } | { find: string; before: string };
+export interface WorkspaceAppRestoredFiles {
+  restored: number;
+  /** Of those, how many got a number to their name: another file has it. */
+  numbered: number;
+  /** Where it is now, of one asked for by its id. */
+  path: string | null;
+  /** Still to restore of what was asked for: asked again. */
+  left: number;
+}
+/** One of an app's tables, never what is in it (`GET …/workspace-apps/{app}/tables`, ADR 0404 §12). */
+export interface WorkspaceAppTable {
+  name: string;
+  /** Null: it couldn't be counted. `more`: it has more than these. */
+  rows: number | null;
+  more: boolean;
+  bytes: number;
+}
+export interface WorkspaceAppTables {
+  app: { id: string; handle: string; name: string };
+  /** Null: its data didn't pass the server's check, and nobody reads it. */
+  tables: WorkspaceAppTable[] | null;
+  /** The files it keeps for itself (ADR 0415), and what they take. `folders`: some are in one. */
+  files: { count: number; bytes: number; folders: boolean };
+}
+/** What an app used in the last days (ADR 0413 §3), a day being UTC's. Nothing of it is content. */
+export interface WorkspaceAppUsage {
+  /** Seconds of each day, the oldest first and today last. */
+  computing: { day: string; seconds: number }[];
+  /** What isn't zero. `word`: which way in, or which reason. A newer server may say a measure or a word of its own. */
+  counts: { measure: string; word: string; today: number; total: number }[];
+  bytes: { database: number; files: number; source: number };
+}
+/** What a workspace's apps use, for whoever manages them. A limit is null where there is none (ADR 0413 §2). */
+export interface WorkspaceAppsUsage {
+  apps: { count: number; limit: number | null };
+  computing: {
+    /** Seconds. */
+    today: number;
+    limit: number | null;
+    /** Until when they are all paused, for it is used up. */
+    pausedUntil: string | null;
+    days: { day: string; seconds: number }[];
+  };
+  /** The apps that computed most today, the most first. */
+  most: { id: string; handle: string; name: string; seconds: number }[];
+}
+export interface WorkspaceAppDownload {
+  state: "making" | "ready" | "failed";
+  /** Of files, the one folder it is of. Null: all there is. */
+  folder: string | null;
+  /** Files the storage had lost, which aren't in it. */
+  leftOut: number;
+  /** Bytes of the zip, once ready. */
+  size: number | null;
+  createdAt: string;
+  expiresAt: string;
 }
 
 /** Where a problem report comes from (`POST /api/app/problem-reports/preview`). */
@@ -2046,7 +4126,7 @@ export interface MessageCard {
   channelId: string;
   /** The thread a reply is in; null for any other message. A file's or a task's conversation: always its thread. */
   threadId: string | null;
-  kind: "channel" | "dm" | "file" | "task";
+  kind: "channel" | "dm" | "file" | "task" | "app";
   /** The channel's name, who else is in the DM, or the file's or task's title. */
   name: string;
   author: string;
@@ -2126,7 +4206,7 @@ export interface Message {
   id: string;
   channelId: string;
   threadId: string | null;
-  /** `app`: an integration app (ADR 0251); `appAuthor(meta)` reads its name, color and sender. */
+  /** `app`: an integration app (ADR 0251) or a Workspace app (ADR 0409 §10); `appAuthor(meta)` says which one. */
   author: { type: AuthorType | "app"; id: string | null };
   body: string;
   mentionedAgentIds: string[];
@@ -2152,6 +4232,8 @@ export interface Message {
    * line above it. An older server leaves it in `meta` only: `liveRefOf(message.meta)` reads it there.
    */
   liveRef?: LiveRef;
+  /** `meta.appRef`: the place of an app's page that it is about, in the app's own conversation. */
+  appRef?: AppMessageRef;
   /** Client only: an optimistic message waiting for the server, or one that failed to send. */
   local?: "pending" | "failed";
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */
@@ -2504,8 +4586,8 @@ export type ChannelEvent =
       goesOn?: true;
       /**
        * Not a new message: one already there changed in place (a run's line that its provider or its internet is back),
-       * or its writer edited it or brought it back, or the answer on a question's card was (`changedMessage`). No answer
-       * and no end of its run: only the message redraws.
+       * or its writer, a person or a Workspace app, edited it or brought it back, or the answer on a question's card was
+       * (`changedMessage`). No answer and no end of its run: only the message redraws.
        */
       changed?: true;
       /**
@@ -3103,6 +5185,8 @@ export interface ApprovalRule {
   id: string;
   /** Null: a command on the agent's computer (`tool` is `command`, `action` its kind: `gh issue create`). */
   connectionId: string | null;
+  /** Its service, `WORKSPACE_APP` for one of the workspace's own apps; null for a command, absent from an older server. */
+  connector?: string | null;
   /** The connection's name ("Composio"); null for a command. */
   server: string | null;
   /** The server's own tool name. */
@@ -3894,7 +5978,7 @@ export interface AgentWork {
   runId: string;
   /** Where it shows, when you read that conversation: null otherwise. */
   channelId: string | null;
-  channelKind: "channel" | "dm" | "task" | "file" | "code" | null;
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app" | null;
   channelName: string | null;
   threadId: string | null;
   /** The reply that handed it off, once posted. */
@@ -3920,7 +6004,7 @@ export interface PendingReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   /** Null: the conversation's main timeline. */
   threadId: string | null;
@@ -3941,7 +6025,7 @@ export interface CanceledReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   threadId: string | null;
   at: string;
@@ -4323,7 +6407,7 @@ export interface SearchHit {
   score: number;
   createdAt: string;
   /** Message hits: who wrote it; action hits: the agent that did it. */
-  author?: { type: AuthorType; id: string; name: string } | null;
+  author?: { type: AuthorType | "app"; id: string; name: string } | null;
   /** Message hits: the message (open it there) and its thread (null = the main timeline). */
   messageId?: string | null;
   threadId?: string | null;
@@ -4618,6 +6702,7 @@ export const WORKSPACE_ACTION_IDS = [
   "dashboard",
   "delete_issue",
   "calendar_event",
+  "app_state",
   "set_agent_email",
   "set_workspace_email",
 ] as const;
@@ -5093,6 +7178,8 @@ export interface StorageMigration {
   copied: number;
   total: number;
   error?: string | null;
+  /** While it runs with nothing left to copy: what has yet to end in the old storage. */
+  waitsFor?: "uploads" | "recordings" | "computers" | null;
 }
 
 // ── Artifacts (expected: `…/artifacts`, events `artifact.created` / `artifact.updated`, `meta.artifacts`) ──
@@ -5138,8 +7225,11 @@ export interface FileWave {
 }
 
 export interface ArtifactAuthor {
-  type: "agent" | "person";
+  /** `app`: a Workspace app. */
+  type: "agent" | "person" | "app";
   id: string;
+  /** An app's, which is no agent or person of the workspace, and may be gone. */
+  name?: string;
 }
 
 /** One file of a code change: a unified patch (`@@ -1,3 +1,4 @@` hunks). */
@@ -5540,7 +7630,13 @@ export type ArtifactEvent = {
 // ── Issues, routines and calendar ───────────────────────────────────────────
 
 /** A person or an agent (issues, routines, calendar). */
-export type Actor = ArtifactAuthor;
+export interface Actor {
+  type: "agent" | "person";
+  id: string;
+}
+
+/** Who made or wrote something: a person, an agent, or a Workspace app, with its name (ADR 0409 §9). */
+export type Maker = ArtifactAuthor;
 
 export type IssueStatus = "todo" | "in_progress" | "in_review" | "done" | "canceled";
 export type IssuePriority = "low" | "normal" | "high";
@@ -5589,12 +7685,13 @@ export interface Issue {
   /** Day only, `YYYY-MM-DD`. */
   dueDate: string | null;
   criteria: IssueCriterion[];
-  createdBy: Actor;
+  createdBy: Maker;
   /** Where it came from: "a partir de uma mensagem no #produto". */
   source:
     | { type: "manual" }
     | { type: "message"; channelId: string; messageId: string; itemId?: string }
     | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
+    | { type: "app"; appId: string }
     | { type: "webhook"; provider: string };
   /** The channel it lives in (from a message, or chosen). */
   channelId: string | null;
@@ -5606,7 +7703,7 @@ export interface Issue {
   pullRequests: { number: number; url: string; openedBy: Actor | null }[];
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
-  artifacts: { id: string; title: string; createdBy: Actor }[];
+  artifacts: { id: string; title: string; createdBy: Maker }[];
   /** Visible open work linked to this task by a handoff or a child assignment. */
   downstream?: {
     number: number;
@@ -5654,7 +7751,7 @@ export interface IssueConversation extends IssueConversationRef {
 export interface IssueActivity {
   id: string;
   kind: "comment" | "event";
-  author: Actor;
+  author: Maker;
   /** Comment body, or the event in words ("asked Ada to implement"; English, the fallback). */
   text: string;
   /** Machine form of an event (`status_changed`, `assigned`, `agent_asked`, …). */
@@ -6818,6 +8915,19 @@ export interface SkillDetail extends Skill {
   change?: SkillChange | null;
 }
 
+/** The skill that comes with the server and teaches agents to write Workspace apps (ADR 0409): read by all, edited by nobody. */
+export interface BuildingGuide {
+  /** The name agents load it by. */
+  name: string;
+  description: string;
+  /** Markdown. */
+  body: string;
+  /** Its topics, each a file of Markdown. */
+  files: { path: string; title: string; text: string }[];
+  /** The agents that may build apps, the only ones it loads for. */
+  agentIds: string[];
+}
+
 /** A skill a GitHub link holds, offered to pick when it holds several. */
 export interface SkillChoice {
   /** Its folder from the repository's root: what `importPicked` sends back. */
@@ -7276,6 +9386,8 @@ export interface MachineAccess {
     browser?: boolean;
     desktop?: boolean;
     terminal?: boolean;
+    /** Protocol 127 (ADR 0411): the browsers Workspace apps drive; absent before it (off). */
+    apps?: boolean;
   };
 }
 
@@ -7283,7 +9395,7 @@ export interface MachineAccess {
 export interface MachineAccessReduce {
   /** Without `agentId`: the folder for everyone. */
   removeFolder?: { path: string; agentId?: string };
-  disableTool?: MachineToolName | "browser" | "desktop" | "terminal";
+  disableTool?: MachineTool;
 }
 
 /** A proxy for agents as the apps see it (ADR 0262): never its user or password. */
@@ -7392,7 +9504,7 @@ export type AdminAsk =
   | { what: "agent_ai"; agentId: string };
 
 /** A switch on a computer (`RunnerTools`' keys): `POST …/access/allow` turns one on, `…/access/reduce` off. */
-export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal";
+export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal" | "apps";
 
 /** What kind of box a computer is, as its runner read it. */
 export type FormFactor = "laptop" | "desktop" | "server";
@@ -7692,10 +9804,8 @@ export type MachineEvent =
 
 // ── Wiki (expected from the backend; the fake defines the shapes) ────────────
 
-/** Who wrote a version: a person, or an agent (and the person who asked it). */
-export interface WikiAuthor {
-  type: "person" | "agent";
-  id: string;
+/** Who wrote a version: a person, an agent (and the person who asked it), or a Workspace app. */
+export interface WikiAuthor extends Maker {
   /** For agents: "por Theo, a pedido de Walter". */
   onBehalfOf?: string | null;
 }
@@ -8312,7 +10422,7 @@ export interface ThreadInfo {
   id: string;
   channelId: string;
   channelName: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   /** Null: show `rootText`. */
   title: string | null;
   rootText: string;
@@ -9711,6 +11821,61 @@ export type NotificationKind =
    */
   | "dashboard_proposal"
   /**
+   * ADR 0401: a Workspace app asks to reach more (who manages the workspace's apps). Waiting; `source.requestId`, the
+   * app's name in `source.label`, why in `latest.text`. Decided on its card, in the inbox.
+   */
+  | "workspace_app_request"
+  /** ADR 0401: that request was decided (who asked, and the app's owner). `source.requestId`, the app in `source.label`. */
+  | "workspace_app_decided"
+  /**
+   * ADR 0401 §7: the platform paused an app (its owner), somebody else did or archived it (`latest.reason` `person` or
+   * `archived`, their name in `latest.names`), or the workspace's apps used the day's computing (who manages them,
+   * `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
+   * `latest.reason` why. Waits where a person can end it.
+   */
+  | "workspace_app_paused"
+  /**
+   * ADR 0408 §7: an app's account needs reconnecting (whoever connected it). `source.workspaceAppId`, the app's name in
+   * `source.label`, the account in `latest.title`, `latest.reason` why. Waits until it is connected again.
+   */
+  | "workspace_app_account"
+  /**
+   * ADR 0411 §10: a page of an app's browser waits for a person, whoever of those it asks. `source.handoffId` which, the
+   * app's name in `source.label`, `latest.text` what they are to do, in the app's words. Waits until somebody has it.
+   */
+  | "workspace_app_hand_off"
+  /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
+  | "workspace_app_passed"
+  | "workspace_app_halted"
+  | "workspace_app_halted_over"
+  /**
+   * ADR 0409 §11: what a Workspace app tells people itself, in its own words: `latest.title`, `latest.text`. The app in
+   * `source.workspaceAppId` and `source.label`; it opens at `source.appRoute` where `source.appHandle` is given. Past a
+   * day's limit one row stands for the `count` others of `latest.day` (`latest.more`). `group`: all the app has open.
+   */
+  | "workspace_app_notice"
+  /**
+   * ADR 0409 §11: an app went past a day's limit for one person (its owner, once for each limit). `source.userId`, their
+   * name in `latest.names`, `latest.limit`.
+   */
+  | "workspace_app_noisy"
+  /**
+   * ADR 0413 §6: an app met a limit of the platform's (its owner, once for each limit and day). `source.workspaceAppId`,
+   * the app's name in `source.label`, `latest.reason` which.
+   */
+  | "workspace_app_limit"
+  /**
+   * ADR 0413 §4: the workspace's apps used `latest.percent` of the day's computing (who manages them, once a day). The
+   * ones that used most in `latest.names`.
+   */
+  | "workspace_app_computing"
+  /**
+   * ADR 0403 §10: the platform built an app again for a newer App kit or protocol number (whoever looks after it).
+   * `latest.statusTo` `ready`, with the Version to make live in `latest.version`, or `failed`, with the first of what
+   * broke in `latest.text`. `latest.until`: when the live Version stops working. Waits until a newer one is live.
+   */
+  | "workspace_app_update"
+  /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in
    * `source.label`. Opens the skill.
@@ -9862,8 +12027,15 @@ export interface NotificationSource {
   machineId?: string;
   /** Bring your own devices: the join or access request, and the phone. */
   requestId?: string;
+  /** The Workspace app a notice is about (ADR 0401). */
+  workspaceAppId?: string;
+  /** `workspace_app_account`: an account of the reader's own, which only they lend and take back. */
+  own?: true;
+  /** `workspace_app_notice`: the app is open to me, by this handle, at this page of it. */
+  appHandle?: string;
+  appRoute?: string;
   phoneId?: string;
-  /** `browser_handoff`: the request (its chat card has the same id). */
+  /** `browser_handoff`: the request (its chat card has the same id). `workspace_app_hand_off`: the page that waits. */
   handoffId?: string;
   /** `change_request`: the proposal to decide. */
   proposalId?: string;
@@ -9966,7 +12138,10 @@ export interface NotificationLatest {
   routineIds?: string[];
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
-  /** `usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's. */
+  /**
+   * `usage_limit`: the share of the person's limit used; `plan_near_limit`: of the plan's; `workspace_app_computing`:
+   * of the day's computing.
+   */
   percent?: number;
   /** `usage_limit` to who decides: the limit, the raise offered, where the limit comes from, this month's requests. */
   limitUsd?: number;
@@ -9978,6 +12153,40 @@ export interface NotificationLatest {
   agents?: number;
   /** `usage_limit`: the share of the requests made with the agent named in `title`. */
   share?: number;
+  /** `workspace_app_notice`: one row for the `count` others of `day` (UTC, `YYYY-MM-DD`). */
+  more?: boolean;
+  day?: string;
+  /** `workspace_app_halted`: how many executions of which Durable function, and the Step they Halted on. */
+  halted?: number;
+  /** The one execution it is, whose page it opens. */
+  execution?: string;
+  function?: string;
+  step?: string;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */
+  webhook?: string;
+  /** Of an app: which of its schedules is paused, or failed `halted` times in a row. */
+  schedule?: string;
+  /** Of an app: the messages it hears, of which `halted` in a row were skipped, or that it is told of no more. */
+  messages?: boolean;
+  /** Of an app: of what became of this account, `halted` changes its code never took. */
+  account?: string;
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends, and which where it is one. */
+  accounts?: number;
+  accountKey?: string;
+  /** Of an app: a place was taken back from it, and its code failed as it was told. */
+  takenBack?: boolean;
+  /** Of an app: of which of its Listeners `halted` are. Absent with `reason` `memory` or `computing`: all of them. */
+  listener?: string;
+  /** Of an app: `halted` executions wait for this computer of its browsers, which is off. */
+  computer?: string;
+  /** `workspace_app_noisy`: how many a day the app went past. */
+  limit?: number;
+  /**
+   * `workspace_app_update`: the Version to make live, or that didn't go live, and when the live one stops working.
+   * `workspace_app_account` with `reason` `ending`: when the first certificate ends.
+   */
+  version?: number;
+  until?: string;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */
   still?: number;
   /** `new_sign_in`: the browser (`chrome 142`, `app` for the phone app), its system (`osName`) and address. */
@@ -10012,6 +12221,11 @@ export interface AppNotification {
   snoozedUntil: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * `workspace_app_notice` in the inbox: the row stands for all the app has `open` for me, this one included, of which
+   * so many are unread and wait. Absent where a list has each by itself.
+   */
+  group?: { open: number; unread: number; waiting: number };
 }
 
 // ── Audit (Configurações › Auditoria) ────────────────────────────────────────
@@ -10026,7 +12240,8 @@ export type AuditOutcome = "done" | "failed" | "refused" | "pending";
 export interface AuditRow {
   id: string;
   at: string;
-  actor: { type: "person" | "agent" | "system"; id: string | null; name: string | null };
+  /** `app`: a Workspace app, by the name it had then. */
+  actor: { type: "person" | "agent" | "system" | "app"; id: string | null; name: string | null };
   action: string;
   target: { type: string; id: string | null };
   /**
@@ -10036,7 +12251,7 @@ export interface AuditRow {
   details: Record<string, unknown>;
   runId: string | null;
   channelId: string | null;
-  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" } | null;
+  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" | "app" } | null;
   onBehalfOf: { id: string; name: string | null } | null;
   outcome: AuditOutcome | null;
   /** The approval the call waited for or ran after, as it stands now. */
@@ -10051,7 +12266,7 @@ export interface AuditPage {
 }
 
 export interface AuditQuery {
-  actorType?: "person" | "agent" | "system";
+  actorType?: "person" | "agent" | "system" | "app";
   actorId?: string;
   /** An agent's id: what it did, and what people applied from its cards. */
   via?: string;
@@ -10166,7 +12381,7 @@ export type SidebarPlace = "always" | "more" | "auto";
 /** Where I put each tool I moved, in one workspace (`GET …/me/sidebar`); the others keep their default. */
 export type SidebarItems = Partial<Record<SidebarItem, SidebarPlace>>;
 /** A section of the sidebar, in the order I put them (`SIDEBAR_SECTIONS` in packages/engine/src/sidebar-items.ts). */
-export type SidebarSection = "tools" | "channels" | "agents" | "people";
+export type SidebarSection = "tools" | "apps" | "channels" | "agents" | "people";
 /** How AGENTES orders each group (`AGENT_SORTS` in packages/engine/src/sidebar-items.ts). */
 export type AgentSort = "workspace" | "mine" | "working";
 /** "Fixar no topo": agent, channel and user ids on top of their own section, in order. */
@@ -10249,7 +12464,8 @@ export type NotificationEvent =
       alert?: boolean;
     }
   | { type: "notification.removed"; id: string }
-  | ({ type: "notification.counts" } & NotificationCount);
+  /** `apps`: what each Workspace app has for me, by its id; one that isn't there has nothing. */
+  | ({ type: "notification.counts"; apps?: Record<string, WorkspaceAppCount> } & NotificationCount);
 
 // ── Phone app: pins, following threads, working now, reminders ─────────────────
 
@@ -10362,7 +12578,7 @@ export interface TaskDelegation {
   /** Where it was handed off, when you read that conversation. Older servers send none. */
   from?: {
     channelId: string;
-    channelKind: "channel" | "dm" | "task" | "file" | "code";
+    channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
     channelName: string | null;
     threadId: string | null;
     messageId: string | null;
@@ -10388,9 +12604,11 @@ export interface ManagedTask {
   createdAt: string;
   /** What it works on (≤ 80): its work's title, else its thread's, never its first message's words; null: say where. */
   label: string | null;
-  /** A routine's background run. */
+  /** A routine's background run, or work a Workspace app gave the agent. */
   background: boolean;
   routine: { id: string; name: string } | null;
+  /** The Workspace app that gave it. Absent on an older server. */
+  app?: { id: string; name: string } | null;
   /** Long work (ADR 0121): its plan's progress. */
   plan: { done: number; total: number } | null;
   /** Who asked (a person); null for another agent, a routine or an event. */
@@ -10488,6 +12706,7 @@ export interface EndedTask {
   label: string | null;
   background: boolean;
   routine: { id: string; name: string } | null;
+  app?: { id: string; name: string } | null;
   startedAt: string | null;
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */

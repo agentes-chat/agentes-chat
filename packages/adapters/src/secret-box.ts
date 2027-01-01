@@ -113,6 +113,24 @@ export function vaultAad(input: { keyId: string; agentId: string; use: VaultUse 
   return `agentes-vault|v${SECRET_BOX_VERSION}|${input.keyId}|${input.agentId}|${vaultUsePurpose(input.use)}`;
 }
 
+/**
+ * What binds the value of an app's account to one key of one Visit and to the hosts it may be typed on (ADR 0411 §8):
+ * the runner rebuilds it from the Visit it was asked for and the hosts it checks the page against.
+ */
+export const visitSecretAad = (input: { keyId: string; visit: string; hosts: readonly string[] }) =>
+  `agentes-visit|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}|${input.hosts.join(",")}`;
+
+/**
+ * What binds an account's certificate to one key of one Visit and to the addresses it is shown to there (ADR 0411 §9): the
+ * runner rebuilds it from the ones it writes Chrome's rules for. It opens as no value that is typed.
+ */
+export const visitCertificateAad = (input: { keyId: string; visit: string; hosts: readonly string[] }) =>
+  `agentes-visit-certificate|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}|${input.hosts.join(",")}`;
+
+/** What binds what a Visit hides from its start to one key of that Visit (ADR 0411 §8). */
+export const visitMasksAad = (input: { keyId: string; visit: string }) =>
+  `agentes-visit-masks|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}`;
+
 /** What binds a password an agent's computer made to the one request that asked for it (ADR 0144 §8). */
 export const madePasswordAad = (input: { requestId: string; agentId: string }) =>
   `agentes-vault|v${SECRET_BOX_VERSION}|${input.requestId}|${input.agentId}|made`;

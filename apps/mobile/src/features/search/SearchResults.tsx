@@ -1,13 +1,15 @@
-import { useAgentGroups, useChannels } from "@agenteschat/client";
+import { useAgentGroups, useChannels, useWorkspaceApps } from "@agenteschat/client";
 import { groupOf } from "@agenteschat/client/lib/agent-groups";
 import { startsDm } from "@agenteschat/client/lib/audience";
 import { makesAgents } from "@agenteschat/client/lib/permissions";
 import { searchTerms } from "@agenteschat/client/lib/search-filters";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { appsNamed } from "@agenteschat/client/lib/workspace-apps";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Refreshing, SkeletonList, useRowSize } from "@/ui";
+import { AppMark, Refreshing, SkeletonList, useRowSize } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenFile } from "../files/open";
 import { chatHref } from "../links/logic";
@@ -19,6 +21,7 @@ import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { useConversations } from "../shared/queries";
+import { useAppStatus } from "../workspace-apps/apps";
 import { ConversationGroup } from "./ConversationRows";
 import { useSearchHits } from "./hooks";
 import {
@@ -133,6 +136,23 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
       })),
     [settings, openSetting, avatar],
   );
+  // My Workspace apps by their names, a hidden one too: what is inside an app isn't searched (ADR 0401).
+  const apps = useWorkspaceApps(orgId).data?.apps;
+  const appStatus = useAppStatus();
+  const appItems = useMemo<NamedResult[]>(
+    () =>
+      appsNamed(apps ?? [], q).map((app) => {
+        const hint = appStatus(app);
+        return {
+          key: `w:${app.id}`,
+          leading: <AppMark color={workspaceAppColor(app.id)} name={app.name} size={avatar} />,
+          label: app.name,
+          ...(hint ? { hint } : {}),
+          onPress: () => router.push(`/apps/${app.handle}`),
+        };
+      }),
+    [apps, q, appStatus, avatar],
+  );
   // A person's handle identifies who matched, even when the query isn't in their name.
   const peopleItems = useMemo<NamedResult[]>(
     () =>
@@ -207,6 +227,7 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
           <ConversationGroup query={q} found={local.conversations} all={rows} />
           <ResultGroup {...group} title={t("mobile.find.agents")} items={agentItems} />
           <ResultGroup {...group} title={t("mobile.find.people")} items={peopleItems} />
+          <ResultGroup {...group} title={t("settings.workspaceApps.title")} items={appItems} />
         </>
       ) : null}
       <ResultGroup {...group} title={t("mobile.find.actions")} items={actionItems} />
@@ -224,7 +245,7 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
       </Refreshing>
       {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
       {failed ? <LoadFailed error={hits.error} onRetry={() => void hits.refetch()} /> : null}
-      {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
+      {words && !failed && isEmpty(r) && settingItems.length + appItems.length === 0 && !hits.isFetching ? (
         <NoMatch q={q} onClear={onClear} />
       ) : null}
     </View>

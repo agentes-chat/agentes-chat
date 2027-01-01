@@ -1,4 +1,10 @@
-import { ACCOUNTS_PROTOCOL, type MailAdapters, type PubSub, type RateLimiter } from "@agenteschat/adapters";
+import {
+  ACCOUNTS_PROTOCOL,
+  APP_LET_GO_MS,
+  type MailAdapters,
+  type PubSub,
+  type RateLimiter,
+} from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -35,7 +41,7 @@ import { forgetInstallationTokens, uninstallInstallation } from "./git/github-ap
 import type { GitHubAppAccess } from "./git/github-call";
 import { announceReleasedAccounts, type ReleasedAccounts, releaseOrgAccounts } from "./machine-accounts";
 import type { MachineHub } from "./machine-hub";
-import { MACHINE_CONTROL_TOPIC, machineOnline, personalMachines } from "./machines";
+import { keepRevokedTokens, MACHINE_CONTROL_TOPIC, machineOnline, personalMachines } from "./machines";
 import { composioGrantShared, forgetAtComposio } from "./mail/accounts";
 import { retireMillionSendMailboxes } from "./mail/retire-millionsend";
 import { recordOperatorEvent } from "./operator-events";
@@ -65,6 +71,11 @@ import {
   STANDING_COLUMNS,
   waitsForPlan,
 } from "./standing";
+import { enqueueOrgAppsChanged } from "./workspace-apps/database/changes";
+import { removeOrgApps, requireNoApps } from "./workspace-apps/deletion";
+import type { AppErasureDeps } from "./workspace-apps/deletion/erase";
+import { computersLetGo } from "./workspace-apps/let-go";
+import { noteOwnersPauses } from "./workspace-apps/states";
 
 const {
   agentRuns,
@@ -327,6 +338,7 @@ export async function closeForDeletion(
     if (!org?.dueAt) throw new NotFoundError("This workspace no longer exists");
     return { dueAt: org.dueAt, closed: null };
   }
+  await enqueueOrgAppsChanged(tx, orgId);
   await tx
     .delete(machineProvisioning)
     .where(and(eq(machineProvisioning.orgId, orgId), ne(machineProvisioning.state, "ready")));
@@ -466,6 +478,7 @@ export async function restoreWorkspace(
       .update(organizations)
       .set({ deletionDueAt: null, deletionRequestedAt: null, deletionRequestedBy: null })
       .where(eq(organizations.id, orgId));
+    await enqueueOrgAppsChanged(tx, orgId);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },
@@ -531,6 +544,10 @@ export interface PurgeDeps {
   githubApp?: GitHubAppAccess;
   /** Has Composio forget its mailboxes (absent, or without it: none can be). */
   mail?: MailAdapters | null;
+  /** Ends what still runs of its apps (absent: this server runs none). */
+  appSandbox?: AppErasureDeps["appSandbox"];
+  /** Asks its online computers to let go of what its apps kept there (absent: each does by itself, once it is let go). */
+  hub?: Pick<MachineHub, "call">;
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
     warn(message: string, data?: Record<string, unknown>): void;
@@ -578,15 +595,15 @@ export const eraseRuns = (db: Database, orgId: string, batch: number, allowed: (
  * gone; the hourly `enqueueOverdueDeletions` comes back once a hold lifts). First its AI accounts leave its online
  * computers (an offline one keeps them, and its token dies with the workspace). Then its outside grants are revoked
  * while their sealed copies exist: a failure fails the job, which retries, and its final attempt goes on and logs the
- * ids it couldn't revoke. Its usage and its runs go next, in batches that each check again: a hold placed meanwhile
- * keeps the rest. Then one transaction, which checks again under the row's lock (a hold that committed first wins),
+ * ids it couldn't revoke. Its apps go next, each as deleting it does and with none of its code run, then its usage and its
+ * runs, in batches that each check again: a hold placed meanwhile keeps the rest. Then one transaction, which checks again under the row's lock (a hold that committed first wins),
  * deletes it with everything that cascades and what doesn't (`PURGED_BY_HAND`), and queues its files' purge.
  * Its computers are told they were removed. Returns whether it was deleted.
  */
 export async function purgeWorkspace(
   deps: PurgeDeps,
   orgId: string,
-  options: { finalAttempt?: boolean; runBatch?: number } = {},
+  options: { finalAttempt?: boolean; runBatch?: number; computersMs?: number } = {},
 ) {
   const { db } = deps;
   const dueColumns = { ...STANDING_COLUMNS, deletionHoldAt: organizations.deletionHoldAt };
@@ -620,6 +637,8 @@ export async function purgeWorkspace(
       .for("share");
     return row !== undefined && !keptFromDeletion(row);
   };
+  if (!(await removeOrgApps(deps, orgId, stillDue))) return false;
+  await computersLetGo(deps, orgId, options.computersMs ?? APP_LET_GO_MS);
   // Usage before the runs: a run's end would otherwise write its usage rows once more, to clear the run they name.
   const usage = sql`delete from ${usageRecords} where id in
     (select id from ${usageRecords} where org_id = ${orgId}::uuid limit ${USAGE_BATCH}) returning 1 as gone`;
@@ -639,6 +658,7 @@ export async function purgeWorkspace(
       .where(and(eq(organizations.id, orgId), pastDue))
       .for("update");
     if (!row || keptFromDeletion(row)) return null;
+    await requireNoApps(tx, orgId);
     await tx.delete(messageReactions).where(eq(messageReactions.orgId, orgId));
     await tx.delete(routingDecisions).where(eq(routingDecisions.orgId, orgId));
     await tx.delete(threadReflections).where(eq(threadReflections.orgId, orgId));
@@ -669,6 +689,7 @@ export async function purgeWorkspace(
     // Its agents' inboxes at the email provider, each by a job of its own: that provider being down holds no purge.
     await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     await releaseOwnDomain(tx, orgId);
+    await keepRevokedTokens(tx, orgId);
     // ponytail: one cascading delete for all but usage and runs; batch other tables if a workspace's delete ever
     // outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));
@@ -677,7 +698,7 @@ export async function purgeWorkspace(
   if (!gone) return false;
   for (const computer of gone.computers) {
     await deps.pubsub
-      ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: computer.id })
+      ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: computer.id, letGo: true })
       .catch(() => undefined);
   }
   for (const install of gone.installs) forgetInstallationTokens(install.id);
@@ -1147,6 +1168,7 @@ export async function scheduleAccountDeletion(deps: DeletionDeps, userId: string
     await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
     await tx.delete(liveActivityDevices).where(eq(liveActivityDevices.userId, userId));
     for (const m of mine) await followOwner(tx, m.orgId);
+    await noteOwnersPauses(tx, userId);
     await recordOperatorEvent(tx, { type: "user.deletion_requested", userId, data: { dueAt: dueAt.toISOString() } });
     await enqueueAccountContact(tx, userId);
     if (deps.emails) {
@@ -1230,6 +1252,7 @@ export async function restoreAccount(deps: DeletionDeps, userId: string) {
       .from(organizations)
       .where(and(eq(organizations.deletionRequestedBy, userId), eq(organizations.deletionDueAt, account.dueAt)));
     await tx.update(users).set({ deletionDueAt: null, deletionRequestedAt: null }).where(eq(users.id, userId));
+    await noteOwnersPauses(tx, userId);
     await recordOperatorEvent(tx, { type: "user.deletion_canceled", userId });
     await enqueueAccountContact(tx, userId);
     const mine = await tx

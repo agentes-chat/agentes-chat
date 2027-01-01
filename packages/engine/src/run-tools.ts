@@ -82,6 +82,7 @@ import type { LeftCommand, LiveInput, ToolContext, ToolDefinition, ToolOutput } 
 import { WEB_READ_TOOLS } from "./web-tools";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
+import { type AppCardState, withAppCard } from "./workspace-apps/card";
 
 const { agentRuns, agents, agentWorks, approvals, agentQuestions, secretRequests, machineTasks, messages } = schema;
 
@@ -187,6 +188,8 @@ export interface ToolSideEffects {
   routineRuns?: StartedRoutineRun[];
   /** Widgets it made (`create_widget`, ADR 0324 §6): each one drawn on its reply for whoever sees its board. */
   widgets?: MadeWidget[];
+  /** Workspace apps it worked on (`change_app`, ADR 0412), each with how its last try ended (`meta.workspaceApps`). */
+  workspaceApps?: AppCardState[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A Contact us button for its next reply (`offer_contact_us`, `meta.contactOffer`). */
@@ -450,6 +453,7 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
     };
     t.widgets = [...(t.widgets ?? []).filter((w) => w.id !== ref.id), ref].slice(-REPLY_WIDGETS_MAX);
   }
+  if (data.workspaceApp) t.workspaceApps = withAppCard(t.workspaceApps, data.workspaceApp);
   const offer = pendingFeedbackOfferOf(data.feedbackOffer);
   if (offer) t.feedbackOffer = offer;
   const contact = data.contactOffer as Partial<ContactOffer> | undefined;
@@ -492,6 +496,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.tasks?.length) t.tasks = [...(t.tasks ?? []), ...e.tasks];
   if (e.routineRuns?.length) t.routineRuns = [...(t.routineRuns ?? []), ...e.routineRuns];
   if (e.widgets?.length) t.widgets = [...(t.widgets ?? []), ...e.widgets].slice(-REPLY_WIDGETS_MAX);
+  for (const card of e.workspaceApps ?? []) t.workspaceApps = withAppCard(t.workspaceApps, card);
   if (e.feedbackOffer) t.feedbackOffer = e.feedbackOffer;
   if (e.contactOffer) t.contactOffer = e.contactOffer;
   if (e.toolOff) t.toolOff = e.toolOff;
@@ -519,6 +524,7 @@ const hasEffects = (e: ToolSideEffects) =>
       e.tasks?.length ||
       e.routineRuns?.length ||
       e.widgets?.length ||
+      e.workspaceApps?.length ||
       e.feedbackOffer ||
       e.contactOffer ||
       e.toolOff ||
@@ -747,7 +753,7 @@ export async function invokeWithChip(
     target?.name ??
     (!listed && use.name.endsWith("_use_tool") && typeof givenTool === "string" ? givenTool : meant.name);
   const connector = def?.connectorLabel;
-  // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
+  // A short label for the UI (skill, issue, file, the title a Workspace app gave its tool), never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
   // Taken before anything awaits: of reads started side by side, the first one called carries the words.
   const words = takeStepWords(where.runId);
@@ -764,7 +770,7 @@ export async function invokeWithChip(
       : builtIn
         ? (toolDetail(use.name, input) ??
           (await artifactToolDetail(deps.db, ctx.orgId, ctx.channelId, use.name, input).catch(() => undefined)))
-        : undefined;
+        : def?.workspaceApp?.title;
   const code = builtIn ? toolCode(use.name, input) : undefined;
   const command = toolCommand(use.name, input);
   // The agent's line follows what it does now (ADR 0084 §10), beside the call, never in its way.

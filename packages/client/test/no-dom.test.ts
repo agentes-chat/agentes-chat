@@ -8,8 +8,8 @@ import { join, relative } from "node:path";
  * options (`onAgentReaction`, `createSocket`, `fetch`, `headers`).
  */
 const SRC = join(import.meta.dir, "..", "src");
-/** Text, not code the client runs: the script of a block's own sandboxed page (ADR 0113). */
-const PAGE_TEXT = new Set(["lib/block-kit.ts"]);
+/** Text, not code the client runs: the scripts of a block's own sandboxed page (ADR 0113), of an app's and of the frame both are drawn in (ADR 0410). */
+const PAGE_TEXT = new Set(["lib/block-kit.ts", "lib/page-frame.ts", "lib/page-text.ts"]);
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

@@ -1,8 +1,10 @@
 import {
   type Agent,
+  type AppMessageRef,
   type ArtifactRef,
   ASK_ONCE,
   keys,
+  type LiveRef,
   type Message,
   type MessageMedia,
   newClientId,
@@ -40,17 +42,15 @@ import {
 import { localMeta, replyOf, sentWith } from "@agenteschat/client/lib/reply";
 import { retryAnswer } from "@agenteschat/client/lib/retry-answer";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
-import { appAuthor } from "@agenteschat/client/lib/via";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { micShown, voiceOf, voiceSetupAsk } from "@agenteschat/client/lib/voice";
 import { isIdHandle } from "@agenteschat/ui/names";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
 import { drafts } from "@/lib/drafts";
 import { usePlace } from "@/lib/server";
 import { voiceSetupSeen } from "@/lib/storage";
@@ -59,6 +59,8 @@ import { router } from "@/ui/navigation";
 import { askSharing, sharingAsks } from "../../ai-sharing/ask";
 import { HeldLine } from "../../ai-sharing/HeldLine";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
+import { chooseFiles, choosePhotos } from "../../files/pick";
+import { pastedOrSaid, photoOrSaid } from "../../files/pick-said";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
 import { LiveQuote } from "../../live-files/talk/AboutLine";
@@ -70,8 +72,11 @@ import { type useDirectory, useErrorToast } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
 import type { useSheet } from "../../shared/SheetHost";
 import { discardVoice, retryVoice, type VoiceSend } from "../../voice/outbox";
-import { type TakeExtras, useSayVoiceRefusal } from "../../voice/useVoiceTake";
+import type { TakeExtras } from "../../voice/useVoiceComposer";
+import { useSayVoiceRefusal } from "../../voice/useVoiceTake";
 import { VoiceSetupSheet } from "../../voice/VoiceSetupSheet";
+import { AppQuote } from "../../workspace-apps/talk/rows";
+import { setAppAbout, useAppAbout } from "../../workspace-apps/talk/store";
 import { AttachmentStrip, MAX_PENDING, type PendingFile } from "../AttachmentStrip";
 import { useAttachLink } from "../attach/useAttachPanel";
 import { ChannelPicker } from "../ChannelPicker";
@@ -240,7 +245,7 @@ export function useChatSend({
             toast({ title: t("channel.quoteFull", { max: MAX_QUOTES }), icon: "x" });
             return null;
           }
-          const name = appAuthor(message.meta)?.name ?? dir.nameOf(message.author);
+          const name = dir.nameOf(authorOf(message));
           rememberQuote(quoteKey, passage, messageSource(message, name), draft);
           return insertQuote(draft, caret, passage);
         },
@@ -275,17 +280,19 @@ export function useChatSend({
   // In a live file's conversation (ADR 0199), what the person had selected in the file (the quote over the field)
   // rides on the next message as `meta.liveRef`, once.
   const about = useTalkAbout(isThread ? channelId : "");
-  const takeAbout = (): Record<string, unknown> => {
-    if (!about) return {};
+  // In an app's own (ADR 0412 §12), the page of the app it was opened from, as `meta.appRef`.
+  const appAbout = useAppAbout(isThread ? channelId : "");
+  const takeAbout = (): { liveRef?: LiveRef; appRef?: AppMessageRef } => {
     dropTalkAbout(channelId);
-    return { liveRef: about };
+    setAppAbout(channelId, null);
+    return about ? { liveRef: about } : appAbout ? { appRef: appAbout } : {};
   };
   const takeQuote = (files: ArtifactRef[] = []) => {
-    const liveRef = takeAbout();
+    const its = takeAbout();
     if (!answered)
-      return files.length > 0 ? { ...localMeta(null, "", files), ...liveRef } : about ? liveRef : undefined;
+      return files.length > 0 ? { ...localMeta(null, "", files), ...its } : about || appAbout ? its : undefined;
     setQuote(null);
-    return { ...localMeta(answered, dir.nameOf(answered.author), files), ...liveRef };
+    return { ...localMeta(answered, dir.nameOf(authorOf(answered)), files), ...its };
   };
   const qc = useQueryClient();
   const voiceRefused = useSayVoiceRefusal();
@@ -564,9 +571,7 @@ export function useChatSend({
     }
     if (found) guardKey(typed, found, () => sendFromField(typed, "join", true));
     // What was selected in the file goes with the take, as with text, and the quote over the field goes.
-    const liveRef = about ?? undefined;
-    if (about) dropTalkAbout(channelId);
-    return { text, artifacts, ...(liveRef ? { liveRef } : {}), ...(text ? takeQuotes(text) : {}) };
+    return { text, artifacts, ...takeAbout(), ...(text ? takeQuotes(text) : {}) };
   };
   const onRecording = useCallback(() => sendTyping(threadId, undefined, "voice"), [sendTyping, threadId]);
   // "recording audio…" goes on for the others while my recording uploads here; the server keeps it from then until the
@@ -735,7 +740,7 @@ export function useChatSend({
     if (files.length === 0) return;
     const replyTo = answered;
     if (replyTo) setQuote(null);
-    const liveRef = takeAbout();
+    const its = takeAbout();
     const clientId = newClientId();
     const local: Message = {
       id: `local-${clientId}`,
@@ -746,8 +751,8 @@ export function useChatSend({
       mentionedAgentIds: [],
       agentRunId: null,
       meta: {
-        ...localMeta(replyTo, replyTo ? dir.nameOf(replyTo.author) : "", []),
-        ...liveRef,
+        ...localMeta(replyTo, replyTo ? dir.nameOf(authorOf(replyTo)) : "", []),
+        ...its,
         ...takeQuotes(text),
         ...asked,
         [LOCAL_FILES]: files.map(
@@ -859,15 +864,6 @@ export function useChatSend({
     });
     if (!asked) go();
   }, [shareIn?.at, shareReady]);
-  const pickedAsset = (a: ImagePicker.ImagePickerAsset) => ({
-    uri: a.uri,
-    name: a.fileName ?? (a.type === "video" ? "video.mp4" : "photo.jpg"),
-    type: a.mimeType ?? (a.type === "video" ? "video/mp4" : "image/jpeg"),
-    ...(a.fileSize ? { size: a.fileSize } : {}),
-    // Its shape and length for its thumbnail in the field.
-    ...(a.width > 0 && a.height > 0 ? { width: a.width, height: a.height } : {}),
-    ...(a.type === "video" && a.duration ? { duration: a.duration / 1000 } : {}),
-  });
   const openPlus = async () => {
     // Asked before the sheet opens, so its tiles never move under the thumb. Only whether there is one: reading it is
     // what makes iOS ask, at the tap on Paste.
@@ -900,78 +896,19 @@ export function useChatSend({
       return;
     }
     switch (pick) {
-      case "camera": {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          toast({
-            title: t("mobile.plus.noCamera"),
-            icon: "camera",
-            action: { label: t("mobile.common.openSettings"), onPress: () => void Linking.openSettings() },
-          });
-          return;
-        }
-        const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
-        if (!res.canceled) addPending(res.assets.map(pickedAsset));
-        return;
-      }
-      case "photos": {
+      case "camera":
+        return addPending(await photoOrSaid(t, toast));
+      case "photos":
         // iOS closes its picker as soon as the person picks and converts a video after (seconds for a long one), with
         // nothing on the screen: a thumbnail that says "preparing" holds the place until the files arrive.
-        const res = await whilePicking(() =>
-          ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images", "videos"],
-            quality: 0.8,
-            // A video goes as 720p H.264 (iOS converts it as it is picked): the library's own (4K, HEVC) passed the
-            // upload limit in seconds, and H.264 plays in every browser. Android hands the original, checked by size.
-            videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
-            allowsMultipleSelection: true,
-            selectionLimit: Math.max(1, MAX_PENDING - pending.length),
-            orderedSelection: true,
-          }),
-        );
-        if (!res.canceled) addPending(res.assets.map(pickedAsset));
-        return;
-      }
-      case "paste": {
-        const image = await Clipboard.getImageAsync({ format: "png" }).catch(() => null);
-        if (!image) {
-          toast({ title: t("mobile.plus.pasteGone"), icon: "paste" });
-          return;
-        }
-        const dir = new Directory(Paths.cache, "pasted", String(Date.now()));
-        dir.create({ intermediates: true, idempotent: true });
-        const file = new File(dir, "image.png");
-        file.writeSync(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
-        addPending([
-          {
-            uri: file.uri,
-            name: file.name,
-            type: "image/png",
-            size: file.size,
-            ...(image.size.width > 0 && image.size.height > 0
-              ? { width: image.size.width, height: image.size.height }
-              : {}),
-          },
-        ]);
-        return;
-      }
-      case "file": {
+        return addPending(await whilePicking(() => choosePhotos(MAX_PENDING - pending.length)));
+      case "paste":
+        return addPending(await pastedOrSaid(t, toast));
+      case "file":
         // Android copies a large file before its picker answers: the same "preparing" thumbnail meanwhile. iOS answers
         // only as its picker goes away, a cancel included: the thumbnail set under it came up and went on every cancel,
         // as if a file had been picked.
-        const pickFiles = () => DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true });
-        const res = Platform.OS === "ios" ? await pickFiles() : await whilePicking(pickFiles);
-        if (!res.canceled)
-          addPending(
-            res.assets.map((a) => ({
-              uri: a.uri,
-              name: a.name,
-              type: a.mimeType ?? "application/octet-stream",
-              ...(a.size ? { size: a.size } : {}),
-            })),
-          );
-        return;
-      }
+        return addPending(Platform.OS === "ios" ? await chooseFiles() : await whilePicking(chooseFiles));
     }
   };
 
@@ -1002,7 +939,10 @@ export function useChatSend({
   const removeFromStrip = useLatest(removePending);
   const cancelQuote = useCallback(() => setQuote(null), []);
   const canAttach = pending.length < MAX_PENDING;
-  const dropAbout = useCallback(() => dropTalkAbout(channelId), [channelId]);
+  const dropAbout = useCallback(() => {
+    dropTalkAbout(channelId);
+    setAppAbout(channelId, null);
+  }, [channelId]);
   // Whom it answers, over the field; in a live file's conversation, else what the person had selected in the file.
   // The agents the draft names that don't answer me: said over the field before it goes ("Pedir para falar").
   const [locked, setLocked] = useState<Agent[]>([]);
@@ -1066,16 +1006,17 @@ export function useChatSend({
   // With what it says now.
   const answered = useMemo(() => quote && (list.find((m) => m.id === quote.id) ?? quote), [quote, list]);
   const answers = useMemo(
-    () => replyOf(localMeta(answered, answered ? dir.nameOf(answered.author) : "", [])),
+    () => replyOf(localMeta(answered, answered ? dir.nameOf(authorOf(answered)) : "", [])),
     [answered, dir],
   );
   // What the next message answers, the field's own first row. `onJump` goes to it.
   const composerQuote = useCallback(
     (onJump: (to: QuotedMessage) => void) => {
       if (answers) return <ReplyQuote reply={answers} onJump={onJump} onCancel={cancelQuote} />;
-      return about ? <LiveQuote liveRef={about} onDrop={dropAbout} /> : undefined;
+      if (about) return <LiveQuote liveRef={about} onDrop={dropAbout} />;
+      return appAbout ? <AppQuote appRef={appAbout} onDrop={dropAbout} /> : undefined;
     },
-    [answers, cancelQuote, about, dropAbout],
+    [answers, cancelQuote, about, appAbout, dropAbout],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(

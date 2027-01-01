@@ -45,6 +45,13 @@ export function forwardedOf(meta: Record<string, unknown> | null | undefined): F
   };
 }
 
+/** Someone else's words quoted under the words of who first passed them on. */
+export const asQuote = (f: Forwarded) =>
+  `${f.authorName ? `**${f.authorName}:** ` : ""}${f.body}`
+    .split("\n")
+    .map((line) => (line ? `> ${line}` : ">"))
+    .join("\n");
+
 /**
  * Whether nothing a message said is left: it was deleted, or it only passed on one that was (ADR 0336). Whatever
  * copied its words treats both alike. `wordsGoneSql` for a query.

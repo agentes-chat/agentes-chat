@@ -1,0 +1,948 @@
+/*
+ * What the App kit adds to the product's own styles (`@agenteschat/ui/styles.css`), which draw almost all of it. A
+ * frame carries both, cut to the kit's parts, in one cascade layer (`scripts/build.ts`): a page's own classes always
+ * win over them, whatever their weight.
+ */
+
+/* ── The page ───────────────────────────────────────────────────────────── */
+/* A page's own words stand by the gaps of what holds them, never by the browser's margins on top of those. Weighs
+   nothing, so any class of a part or of the page still sets its own. */
+:where(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dd, figure, blockquote, pre) {
+  margin: 0;
+}
+/* A word too long for its line breaks, in a dialog or a popover too. `break-word`, not `anywhere`: that one counts a
+   word as a letter wide, and a control that shares its width out would then split "Baking" to fit a count. */
+body {
+  overflow-wrap: break-word;
+}
+.app-row > * {
+  max-width: 100%;
+}
+.app-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  /* On the phone the product's bar covers the page's foot (`--app-inset`, from the host). */
+  padding: var(--page-top) var(--page-x) calc(var(--space-8) + var(--app-inset, 0px));
+}
+.app-page--regular {
+  max-width: 760px;
+}
+.app-page > .ac-section + .ac-section,
+.app-page > .ac-pagehead + .ac-section {
+  margin-top: var(--space-2);
+}
+/* It takes its room at the page's end, so the last line is never under it, and holds to the frame's foot until there.
+   The host shortens the frame by the keyboard. */
+.app-pagefoot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-height: 60dvh;
+  margin-block-start: auto;
+  margin-inline: calc(-1 * var(--page-x));
+  padding: var(--space-3) var(--page-x) calc(var(--space-3) + var(--app-inset, 0px));
+  /* A line, not space: what scrolls behind it has no other edge. */
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-pagefoot > * {
+  flex: none;
+}
+/* What the keys come to never stops under it. */
+.app-page:has(.app-pagefoot) :focus-visible:not(.app-pagefoot *) {
+  scroll-margin-bottom: calc(var(--app-foot, 0px) + var(--space-3));
+}
+/* On a short page too it is at the frame's foot: whatever holds it takes the height that is left. */
+.app-page:has(.app-pagefoot) {
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+.app-pair__page:has(.app-pagefoot) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.app-pair__page > .app-page:has(.app-pagefoot) {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.app-page :has(.app-pagefoot) {
+  flex: 1 0 auto;
+}
+.app-card {
+  min-width: 0;
+}
+.app-grid {
+  --cell: 260px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell)), 1fr));
+}
+.app-grid--narrow {
+  --cell: 160px;
+}
+.app-grid--wide {
+  --cell: 380px;
+}
+.app-grid > * {
+  min-width: 0;
+}
+.app-divider {
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.app-scroll {
+  min-width: 0;
+  max-height: 100%;
+}
+.app-scroll--sm {
+  max-height: 160px;
+}
+.app-scroll--md {
+  max-height: 320px;
+}
+.app-scroll--lg {
+  max-height: 560px;
+}
+
+/* ── Acting ─────────────────────────────────────────────────────────────── */
+/* Locked while the app is Paused: it keeps the focus, to say why, so it isn't `disabled` and only looks it. */
+.app-locked.ac-btn {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Words that wrap start beside their icon, which stays on the first line: centred, they would leave it behind. */
+.ac-btn--wrap:has(> .ac-icon:first-child):not(.ac-btn--icon) {
+  align-items: flex-start;
+  text-align: start;
+  text-wrap: wrap;
+}
+.ac-btn--wrap:not(.ac-btn--icon) > .ac-icon:first-child {
+  height: 1lh;
+}
+.ac-btn--wrap:not(.ac-btn--icon) > .ac-icon:last-child {
+  align-self: center;
+}
+.app-split {
+  display: inline-flex;
+  gap: 1px;
+  max-width: 100%;
+}
+.app-split > .ac-btn:first-child {
+  border-start-end-radius: var(--radius-cut);
+  border-end-end-radius: var(--radius-cut);
+}
+.app-split > .ac-btn:last-child {
+  flex: none;
+  /* As tall as the words beside it, on two lines too. */
+  align-self: stretch;
+  height: auto;
+  border-start-start-radius: var(--radius-cut);
+  border-end-start-radius: var(--radius-cut);
+}
+.app-tipped {
+  border-radius: var(--radius-xs);
+  cursor: default;
+}
+.app-hovered {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.app-hovered:not(:has(*)) {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.app-popover {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  max-width: min(360px, calc(100vw - 2 * var(--space-4)));
+}
+
+/* ── Filling in ─────────────────────────────────────────────────────────── */
+.app-number {
+  font-variant-numeric: tabular-nums;
+}
+.app-unit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-unit > .ac-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.app-unit__name,
+.app-worded__meta {
+  color: var(--muted);
+}
+.app-worded {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-worded > :first-child {
+  flex: none;
+  /* On its first line's middle, whatever its own height: `lh` is the words' line, not the browser's button font's. */
+  font: inherit;
+  margin-block: calc((1lh - var(--control, 18px)) / 2);
+}
+.app-worded > .ac-switch {
+  --control: 24px;
+}
+.app-worded__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app-worded:has(> :disabled) > .app-worded__words {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.app-worded__meta {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+/* Its track scrolls when the choices are too many, so none is squeezed to a word a line. */
+.ac-seg.ac-seg > .ac-seg__item.ac-seg__item {
+  min-width: max-content;
+  white-space: nowrap;
+}
+.app-radios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* Under 16px a phone's browser zooms into the field it types in, and the product's screens stop that where a frame can't. */
+@media (pointer: coarse) {
+  :is(.ac-input, .ac-textarea, .ac-search input, .ac-chipfield input) {
+    font-size: 16px;
+  }
+}
+
+/* ── Showing ────────────────────────────────────────────────────────────── */
+.app-item {
+  position: relative;
+}
+.app-item__main {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-item__lead {
+  display: inline-flex;
+  flex: none;
+}
+/* An icon belongs to the first line, a face to the whole. */
+.app-item__lead:has(> .ac-icon) {
+  align-self: flex-start;
+  align-items: center;
+  height: 1lh;
+  translate: 0 calc(-1 * var(--cap-mid));
+}
+.app-item__text {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-item__press {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* The press covers the row, and the row's own buttons stand over it. */
+.app-item__press::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.app-item__press:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+html:not([data-pointer]) .app-item__press:focus-visible::after {
+  border-radius: inherit;
+  box-shadow: var(--focus-ring-inset);
+}
+.app-item:has(.app-item__press):hover {
+  background: var(--plate-soft);
+}
+.app-item[data-here] {
+  background: var(--plate);
+}
+.app-item__meta {
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--muted);
+}
+.app-item__trailing {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.app-item__actions {
+  position: relative;
+  z-index: var(--z-raised);
+  margin-inline-start: auto;
+}
+/* A ghost that leads them reaches out by its plate: the words before it keep 8 from that. */
+.app-item > :has(+ .app-item__actions > .ac-acts > .ac-btn--ghost:first-child) {
+  margin-inline-end: var(--space-1);
+}
+/* It is set for a sentence's line; in a row it stands on the row's middle. */
+.app-row > .app-hint {
+  translate: 0 calc(-1 * var(--cap-mid));
+}
+.app-tabs,
+.app-meter {
+  min-width: 0;
+  width: 100%;
+}
+.app-md {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-md :is(h3, h4, h5, h6) {
+  font-size: var(--text-base);
+  line-height: 22px;
+  font-weight: 650;
+}
+.app-md h3 {
+  font-size: var(--text-h3);
+  line-height: 24px;
+}
+.app-md :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-6);
+}
+.app-md li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+.app-md__task {
+  list-style: none;
+}
+.app-md__task > input {
+  margin-block: 0;
+  margin-inline: calc(-1 * var(--space-6) + var(--space-half)) var(--space-2);
+  vertical-align: middle;
+  pointer-events: none;
+}
+.app-md blockquote {
+  padding-inline-start: var(--space-3);
+  color: var(--muted);
+}
+.app-md hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.app-md pre,
+.app-md__table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.app-md pre {
+  /* Code reads left to right on a page of any direction. */
+  direction: ltr;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  text-align: left;
+}
+.app-md table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.app-md :is(th, td) {
+  min-width: 80px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+/* A figure stays whole; the words beside it wrap. */
+.app-md [data-align="right"] {
+  white-space: nowrap;
+}
+.app-md :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+.app-md th {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.app-md [data-align="right"] {
+  text-align: end;
+}
+.app-md [data-align="center"] {
+  text-align: center;
+}
+.app-md__address {
+  color: var(--muted);
+  user-select: all;
+}
+
+/* ── States ─────────────────────────────────────────────────────────────── */
+.app-bones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+.app-bones--cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.app-watch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-slow {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--muted);
+}
+.app-watch--line,
+.app-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.app-line {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.app-watch--line > .app-slow {
+  align-self: center;
+  line-height: inherit;
+}
+/* A read that ends a row is the whole of its line, not a word in it: on the row's middle. */
+.app-item__trailing :is(.app-watch--line, .app-line) {
+  min-height: 1lh;
+  vertical-align: top;
+}
+/* What the kit says by itself about a call, over the page's foot. */
+.app-foot {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset-inline: var(--page-x);
+  bottom: calc(var(--space-4) + var(--app-inset, 0px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+/* Never over what somebody writes at the page's foot. */
+:has(.app-pagefoot) ~ .app-foot {
+  top: var(--space-4);
+  bottom: auto;
+}
+.app-foot__notice {
+  max-width: 480px;
+  background: var(--raised-2);
+  box-shadow: var(--e3);
+  pointer-events: auto;
+}
+/* A × alone stays beside the words on a phone too. */
+.app-foot__notice:has(> .ac-acts > .ac-btn--glyph:only-child) {
+  flex-wrap: nowrap;
+}
+.app-foot__notice:has(> .ac-acts > .ac-btn--glyph:only-child) > :first-child {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A sheet stands on the frame's foot, which the product's bar covers on the phone. */
+@media (max-width: 640px) {
+  .app-dialog {
+    padding-bottom: calc(var(--space-4) + var(--app-inset, 0px));
+  }
+}
+.app-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+/* ── Moving inside the app ──────────────────────────────────────────────── */
+.app-nav > .ac-tab {
+  font-family: inherit;
+}
+.app-back {
+  display: inline-flex;
+  align-items: flex-start;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  max-width: 100%;
+  padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+  padding-inline: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app-back > .ac-icon {
+  flex: none;
+  margin-block: calc((1lh - 16px) / 2);
+}
+.app-back:hover {
+  color: var(--ink);
+}
+/* Its own width decides, not the window's: from 760 the list stands beside its page. */
+.app-pair {
+  container: app-pair / inline-size;
+}
+.app-pair__sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* One at a time. Weightless, so the wide rule below shows the list again. */
+:where(.app-pair__sides[data-open] > .app-pair__list),
+:where(.app-pair__sides:not([data-open]) > .app-pair__page) {
+  display: none;
+}
+.app-pair__back {
+  margin-block-start: var(--space-2);
+  margin-inline: var(--page-x);
+}
+/* The way back is the head of what it leads out of: closer than a page's top. */
+.app-pair__back + .app-page {
+  padding-top: calc(var(--page-top) - var(--space-3));
+}
+@container app-pair (min-width: 760px) {
+  .app-pair__sides {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  }
+  .app-pair__sides > .app-pair__list {
+    display: block;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    box-sizing: border-box;
+    height: 100dvh;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--line);
+  }
+  .app-pair__sides:not([data-open]) > .app-pair__page {
+    display: grid;
+    place-content: center;
+  }
+  .app-pair__back {
+    display: none;
+  }
+  .app-pair__back + .app-page {
+    padding-top: var(--page-top);
+  }
+}
+
+/* ── The chart ──────────────────────────────────────────────────────────── */
+.app-chart {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+/* Its figures side by side take the size that keeps the longest in its own column, as on a board. */
+/* On the narrowest phone every second day under a line: all seven would end in "…". Each keeps its place. */
+@media (max-width: 360px) {
+  .app-chart .wk-axis--line > :nth-child(even) {
+    flex: 0 0 0%;
+    visibility: hidden;
+  }
+}
+/* A page has more room for a name than a card on a board. */
+.app-chart .wk-rank ol {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto auto;
+}
+.app-chart .wk-stat {
+  container-type: inline-size;
+}
+.app-chart .wk-stat__v {
+  font-size: clamp(var(--text-md), calc(100cqi / (var(--stat-chars) * 0.54)), var(--text-display));
+}
+.app-chart[data-size="lg"] .wk-bars {
+  height: 210px;
+}
+.app-chart[data-size="sm"] .wk-bars {
+  height: 72px;
+}
+
+/* ── Right to left ──────────────────────────────────────────────────────── */
+/* What points along the line turns with it. */
+[dir="rtl"] .app-turns {
+  scale: -1 1;
+}
+/* A chart's time runs left to right on every page: its line is drawn that way, and its days' names stand under it. */
+[dir="rtl"] .app-chart :is(.wk-line, .wk-bars, .wk-axis, .wk-days) {
+  direction: ltr;
+}
+/* A figure keeps its sign and its unit on their own sides: "+12%", never "12%+". */
+[dir="rtl"] .app-chart :is(.wk-num, .wk-stat__v, .wk-up, .wk-down) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] .app-chart .wk-num {
+  justify-content: flex-end;
+}
+[dir="rtl"] .app-chart .wk-stat__v {
+  text-align: end;
+}
+
+/* ── Files (`/files`) ───────────────────────────────────────────────────── */
+.app-image {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app-image:disabled {
+  cursor: default;
+}
+.app-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.app-image--sm {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+}
+/* No picture in it: its kind and its name, as tall as they need. */
+.app-image:not(.app-image--sm):has(> .ac-icon) {
+  min-width: min(100%, 160px);
+  padding: var(--space-4);
+}
+html:not([data-pointer]) .app-image:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* Its words stand beside its picture while they fit there on a line each, and go under it whole where they don't. */
+.app-file__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.app-file__main:has(.app-file__meta) {
+  align-items: flex-start;
+}
+.app-file__kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--muted);
+}
+.app-file__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-file__meta {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.app-file__gone {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--muted);
+}
+.app-file__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.app-sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 360px;
+}
+.app-sound__bar,
+.app-sound__failed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.app-sound__failed {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* On the players' own edge, where it is not a list's row. */
+.app-sound__none:not(.ac-list > *) {
+  padding-inline: 0;
+}
+.app-sound__time {
+  flex: none;
+  min-width: 4ch;
+  text-align: end;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.app-sound__line {
+  --line-played: linear-gradient(var(--ink) 0 0) 0 / calc(100% * var(--played)) no-repeat var(--line-strong);
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--control-h-sm);
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.app-sound__line:dir(rtl) {
+  --line-played: linear-gradient(var(--ink) 0 0) 100% / calc(100% * var(--played)) no-repeat var(--line-strong);
+}
+.app-sound__line:disabled {
+  cursor: default;
+}
+.app-sound__line::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-played);
+}
+.app-sound__line::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-played);
+}
+.app-sound__line::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.app-sound__line::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.app-sound__line:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.app-sound__line:disabled::-moz-range-thumb {
+  visibility: hidden;
+}
+html:not([data-pointer]) .app-sound__line:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* A person or a thing of the workspace by its id: in a sentence it stands on the sentence's line. */
+.app-named {
+  /* Its first line stands on the line of the words around it. */
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.app-named__line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* What the word takes, so that a longer one is never cut. */
+.app-named__bone {
+  display: inline-block;
+  min-width: 6em;
+  line-height: 12px;
+  color: transparent;
+  user-select: none;
+}
+button.app-named {
+  cursor: pointer;
+}
+/* In a row that is pressed whole it stands over the row's press, as the row's own buttons do. */
+.app-item button.app-named {
+  position: relative;
+  z-index: var(--z-raised);
+}
+/* The face stands on the middle of the name's first line, and a long name goes on under it: a face never owns a column
+   while the words beside it are squeezed. */
+.app-person {
+  --app-face: 24px;
+  --app-rise: max(0px, (var(--app-face) - 1lh) / 2);
+}
+.app-person--md {
+  --app-face: 36px;
+}
+.app-person > .app-named__line {
+  padding-top: var(--app-rise);
+}
+.app-person .ac-avatar {
+  float: inline-start;
+  /* Its initials are small, but its `lh` is the line it stands on. They keep to one line, where the name may break. */
+  line-height: inherit;
+  white-space: nowrap;
+  margin-block-start: calc((1lh - var(--app-face)) / 2 - var(--cap-mid));
+  margin-inline-end: var(--space-2);
+}
+button.app-person:hover .app-named__name {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+/* One's name stands nearer its own face than the next one's. */
+.app-row > .app-person:not(:last-child) {
+  margin-inline-end: var(--space-2);
+}
+/* Its name on the line of the other cells' words. */
+.ac-table__cell .app-person {
+  margin-block: calc(-1 * var(--app-rise));
+}
+/* Its face keeps off the title over it. */
+:not(:empty) + .app-item__meta > .app-person {
+  margin-block-start: var(--space-1);
+}
+.app-thing {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--plate);
+  /* Less than the text around it: on two lines in a row, one doesn't touch the other. */
+  line-height: 1.35;
+}
+/* An even line: its icon and its capitals stand on whole pixels. */
+@supports (line-height: round(1em, 2px)) {
+  .app-thing {
+    line-height: round(1.35em, 2px);
+  }
+}
+.app-thing > .app-named__line {
+  gap: var(--space-1);
+}
+.app-thing .app-named__name {
+  /* The chip stands on the line by its words, not by its icon. */
+  align-self: baseline;
+  min-width: 0;
+}
+.app-thing .ac-icon {
+  color: var(--muted);
+}
+button.app-thing:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.app-recorder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.app-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.app-picker[data-over] {
+  border-color: var(--ink);
+  background: var(--plate);
+}
+.app-picker__line {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+/* A finger drops nothing. */
+@media (hover: none) {
+  .app-picker__drop {
+    display: none;
+  }
+}

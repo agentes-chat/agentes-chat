@@ -1,4 +1,4 @@
-import { useAuthConfig, useLinksShown, useMe, useSignIns, useTakesBlocks } from "@agenteschat/client";
+import { useAuthConfig, useLinksShown, useMe, useSignIns, useTakesBlocks, useWorkspaceApps } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { Fragment, useMemo } from "react";
@@ -27,7 +27,7 @@ export const PATH_SEPARATOR = " › ";
 /** The settings this person has here, found by `q` (`findSettings`), in their language. */
 export function useFoundSettings(q: string): FoundSetting[] {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, orgId } = useOrg();
   const { others } = usePersonalView();
   const icon = useAppIcon();
   const server = useAuthConfig().data;
@@ -36,6 +36,7 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const feedback = server?.feedback === true;
   const appIcon = icon.supported && icon.icon !== null;
   const links = useLinksShown() === true;
+  const lent = useWorkspaceApps(orgId).data?.on === true;
   const takesBlocks = useTakesBlocks();
   const twoStep = useMe().data?.user.twoStep !== undefined;
   const recentSignIns = useSignIns().data?.recent !== undefined;
@@ -54,6 +55,7 @@ export function useFoundSettings(q: string): FoundSetting[] {
               contact,
               feedback,
               links,
+              lent,
               takesBlocks,
               twoStep,
               recentSignIns,
@@ -61,7 +63,22 @@ export function useFoundSettings(q: string): FoundSetting[] {
             (key) => t(key),
           )
         : [],
-    [active, org, others, billing, appIcon, about, contact, feedback, links, takesBlocks, twoStep, recentSignIns, t],
+    [
+      active,
+      org,
+      others,
+      billing,
+      appIcon,
+      about,
+      contact,
+      feedback,
+      links,
+      lent,
+      takesBlocks,
+      twoStep,
+      recentSignIns,
+      t,
+    ],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }

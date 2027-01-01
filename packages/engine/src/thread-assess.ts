@@ -1,11 +1,12 @@
 import { and, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { isConfidential } from "./confidential";
 import { getChannelCached } from "./context";
-import { type ContextDeps, isTrustedMessage, resolveSummaryModel, stillAsRead } from "./context/summaries";
+import { appNamed, type ContextDeps, isTrustedMessage, resolveSummaryModel, stillAsRead } from "./context/summaries";
 import { publishChannelEvent } from "./events";
 import { withForwarded } from "./forwarded";
 import { mediaOf } from "./media";
 import { holdsThreadSql, replyExcerpt } from "./messages";
+import { kindStandsForSomething } from "./task-access";
 import { followThreadName } from "./threads";
 import { neutralizeUntrusted } from "./untrusted";
 
@@ -157,7 +158,7 @@ async function conversationLines(db: ContextDeps["db"], orgId: string, root: Row
       ? (names.get(m.authorUserId) ?? "someone")
       : m.authorAgentId
         ? (names.get(m.authorAgentId) ?? "an agent")
-        : "system";
+        : appNamed(m);
   // A GIF or a sticker alone says what it was (never a GIF's title: outside text, ADR 0091).
   const said = (m: Row) => {
     const kind = mediaOf(m.meta)?.kind;
@@ -245,8 +246,8 @@ export async function assessThread(
     .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), holdsThreadSql(orgId)));
   if (!root || root.threadId || isConfidential(root.meta)) return null;
   const channel = await getChannelCached(db, orgId, root.channelId);
-  // A task's conversation is titled by its task (ADR 0145), a live file's by its file (ADR 0199).
-  if (!channel || channel.kind === "task" || channel.kind === "file") return null;
+  // A task's conversation is titled by its task (ADR 0145), a live file's by its file (ADR 0199), an app's by its app.
+  if (!channel || kindStandsForSomething(channel.kind)) return null;
   const [row] = await db
     .select()
     .from(threads)

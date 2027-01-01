@@ -112,6 +112,23 @@ export const Article: StoryObj = {
   parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/wiki/$slug" } },
 };
 
+/** A page that a Workspace app wrote, by its name. */
+const byApp = {
+  type: "app",
+  id: "app-gone",
+  name: "Quarterly reconciliation with the bank and the suppliers of the south region",
+} as const;
+export const MadeByApp: StoryObj = {
+  ...screen(`${wiki}/overview`, {
+    prepare: (api) => {
+      const { get } = api.wiki;
+      const its = { createdBy: byApp, updatedBy: byApp, authors: [byApp] };
+      api.wiki.get = async (...asked) => ({ ...(await get(...asked)), ...its });
+    },
+  }),
+  tags: ["long-text"],
+};
+
 function diagram(lines: string[], scrolls = false): StoryObj {
   return screen(`${wiki}/overview`, {
     prepare: async (api) => {

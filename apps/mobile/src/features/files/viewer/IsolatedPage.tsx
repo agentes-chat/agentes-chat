@@ -1,8 +1,9 @@
 import { isolatedPage } from "@agenteschat/client/lib/isolated-page";
+import { STORAGE_STANDINS } from "@agenteschat/client/lib/page-text";
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { ISOLATED_WEB_VIEW, STORAGE_STANDINS } from "../../blocks/logic";
+import { ISOLATED_WEB_VIEW } from "../../blocks/logic";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useColors } from "../../shared/hooks";
 import { documentPage } from "../document-preview";

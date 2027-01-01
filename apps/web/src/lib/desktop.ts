@@ -1,4 +1,5 @@
 import type { AppNotification, SignInProvider } from "@agenteschat/client";
+import { appNoticeTitle, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import {
   elsewhereWords,
   isNoticeKind,
@@ -196,9 +197,20 @@ export function desktopNotice(
       ...sound,
     };
   }
+  // An app's own words (ADR 0409 §11), under its name.
+  if (isAppNotice(n)) {
+    const target = openTarget(n);
+    if (!n.waiting || !target) return null;
+    return {
+      title: oneLine(n.source.label ?? t("workspaceApps.one"), NOTICE_TITLE_MAX),
+      body: oneLine([appNoticeTitle(t, n), n.latest.text].filter(Boolean).join(" · "), NOTICE_BODY_MAX),
+      path: targetPath(orgId, target),
+    };
+  }
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
+  const its = n.kind === "workspace_app_hand_off" && n.source.label;
   const what =
     kind === "browser_handoff" && n.source.screen === "desktop"
       ? "desktopHandoff"
@@ -216,7 +228,7 @@ export function desktopNotice(
         : null;
   const said = who && kind === "dm" ? who : (inWords?.replace(/<\/?b>/g, "") ?? t(`desktopNotice.${kind}`));
   return {
-    title: oneLine(said, NOTICE_TITLE_MAX),
+    title: oneLine(its ? t("workspaceApps.handOff.title", { name: its }) : said, NOTICE_TITLE_MAX),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
     body: oneLine(by + noticeLine(n, (media) => mediaWord(t, media)), NOTICE_BODY_MAX),
     path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,

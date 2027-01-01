@@ -33,6 +33,7 @@ import { APPROVALS_LEVELS } from "./tools/run-policy";
 import { ALL_TOOLS, grantScopes, toolDenyScope } from "./tools/scopes";
 import { orgDefaultAgentBudget } from "./usage";
 import { workspaceApprovalsLevel } from "./workspace-approvals";
+import { workspaceAppIds } from "./workspace-apps/offers";
 
 const { agentPlugins, agentRepositories, agents, agentScopes, agentSkills, connectorConnections, skills } = schema;
 
@@ -160,7 +161,7 @@ export async function duplicateAgent(
     }
 
     // Its grants in place of a new agent's: its built-in tools, the team's apps it had, and a person's own app only
-    // when that person copies it or owns the copy. Mailboxes and databases aren't rows of this join: they come below.
+    // when that person copies it or owns the copy. Workspace apps' tools go along too. Mailboxes and databases aren't rows of this join: they come below.
     // Of its plugins' own connections only what is denied goes along.
     const plugins = await db
       .select({ connectionId: agentPlugins.connectionId })
@@ -190,6 +191,7 @@ export async function duplicateAgent(
               isNotNull(connectorConnections.id),
               or(notInArray(connectorConnections.id, its), like(agentScopes.scope, `${toolDenyScope("")}%`)),
             ),
+            inArray(agentScopes.connectionId, await workspaceAppIds(db, orgId)),
           ),
         ),
       );

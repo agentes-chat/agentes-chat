@@ -1,6 +1,17 @@
 import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
+import { APP_LISTENER_RENEW_MS, APP_USAGE_WRITTEN_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
+  type AppAccountChanges,
+  type AppAssignments,
+  type AppExecutions,
+  type AppListeners,
+  type AppMessages,
+  type AppOutbound,
+  type AppSchedules,
+  type AppUsageKeeper,
+  type AppVisits,
+  type AppWebhooks,
   type ArtifactDeps,
   analyzeDatabase,
   type BrowserLive,
@@ -27,6 +38,8 @@ import {
   enqueueConsolidations,
   enqueueFirstDeliveryChecks,
   enqueueIdleReflections,
+  enqueueLeftAppDeletions,
+  enqueueMoveLooks,
   enqueueOverdueAccountDeletions,
   enqueueOverdueDeletions,
   enqueueRightHandChecks,
@@ -45,6 +58,11 @@ import {
   type FeedbackFileDeps,
   finishSends,
   fireDueRoutines,
+  forgetAppCalls,
+  forgetLooks,
+  forgetReads,
+  forgetTouched,
+  forgetViewReads,
   type GitHubPollDeps,
   heldByMemory,
   isHandback,
@@ -70,6 +88,9 @@ import {
   postAutonomyDigests,
   pruneAccessRecords,
   pruneAgentPictures,
+  pruneAppFolders,
+  pruneAppPageErrors,
+  pruneBuilds,
   pruneConfidential,
   pruneDeletionCodes,
   pruneDoneJobs,
@@ -79,6 +100,7 @@ import {
   pruneMessageClientIds,
   pruneMessageVersions,
   pruneOperatorEvents,
+  pruneRevokedTokens,
   pruneRoutineHookCalls,
   pruneSurfaceRows,
   purgeApps,
@@ -87,6 +109,7 @@ import {
   purgeTelegramUpdates,
   queueApprovalDigests,
   queueDomainChecks,
+  queueRebuild,
   queueSurfaceNudges,
   reapRoutineRuns,
   recheckStuckPlans,
@@ -100,21 +123,30 @@ import {
   retryStoppedWidgets,
   runDueWikiGitSyncs,
   type SiteIcons,
+  type StandingSandbox,
   settleAgentAiAsks,
   settleAllUnanswered,
   settleMissedConnectCards,
   settlePlanNearLimits,
   stopHeldTurn,
+  sweepAppAccounts,
+  sweepAppPauses,
   sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
   sweepFileUploads,
+  sweepGoLives,
+  sweepLeftAppDatabases,
   sweepLiveActivityChannels,
+  sweepLostAppFiles,
   sweepPlugins,
+  sweepStoredFiles,
   sweepSupportRequests,
+  sweepTests,
   sweepWidgetDrafts,
   sweptBefore,
+  tellOfRebuilds,
   type VoiceDeps,
   type WikiGitSyncDeps,
   wakeParkedWithRoom,
@@ -130,7 +162,7 @@ import { PROCESS_VITALS_EVERY_MS } from "./process-health";
 const LANE_WORDS: Record<Lane, string> = {
   quick: "Quick jobs (messages' routing, notifications, emails)",
   long: "Agents' runs",
-  background: "Routines",
+  background: "Routines and the work of the workspaces' own apps",
 };
 
 /**
@@ -188,6 +220,28 @@ export interface WorkerDeps {
   voice?: VoiceDeps;
   /** Calls with agents (ADR 0298): their idle end's sweep is queued every minute. */
   calls?: CallsEngine;
+  /** Told again which workspaces are suspended (ADR 0414 §3); null or absent where apps are off. */
+  appSandbox?: Pick<StandingSandbox, "tick"> | null;
+  /** Workspace apps' Durable executions; null or absent where apps are off. */
+  appExecutions?: Pick<AppExecutions, "tick" | "sweep" | "forget"> | null;
+  /** The work they give agents: what no job brought on; null or absent where apps are off. */
+  appAssignments?: Pick<AppAssignments, "sweep"> | null;
+  /** The calls outside services make to them; null or absent where apps are off. */
+  appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
+  /** The browsers they have open; null or absent as above. */
+  appVisits?: Pick<AppVisits, "tick"> | null;
+  /** Their schedules; null or absent as above. */
+  appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
+  /** The messages they are told of; null or absent as above. */
+  appMessages?: Pick<AppMessages, "tick" | "sweep"> | null;
+  /** What their code is told became of their accounts; null or absent where apps are off. */
+  appAccountChanges?: Pick<AppAccountChanges, "tick" | "sweep"> | null;
+  /** What the server keeps running of them; null or absent as above. */
+  appListeners?: Pick<AppListeners, "renew" | "tick" | "prune"> | null;
+  /** What was written down of their outside calls goes after its days. */
+  appOutbound?: (Pick<AppOutbound, "sweep"> & { sockets: Pick<AppOutbound["sockets"], "sweep"> }) | null;
+  /** What they use, counted (ADR 0413); null or absent where apps are off. */
+  appUsage?: AppUsageKeeper | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -402,6 +456,50 @@ export const WORKER_INTERVALS_MS = {
   agentMailCatchUp: 5 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
+  /** The App sandbox hears again of suspended workspaces (`standingSandbox`). */
+  appSandbox: 1_000,
+  /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
+  appExecutions: 1_000,
+  appExecutionsSweep: 60_000,
+  appExecutionsForget: 60 * 60_000,
+  appAssignmentsSweep: 60_000,
+  appWebhooks: 1_000,
+  appWebhooksSweep: 60_000,
+  appWebhookCalls: 60 * 60_000,
+  appVisits: 2_000,
+  appSchedules: 1_000,
+  appSchedulesSweep: 60_000,
+  appFirings: 60 * 60_000,
+  appMessages: 1_000,
+  appMessagesSweep: 60_000,
+  appAccountChanges: 1_000,
+  appAccountChangesSweep: 60_000,
+  appListeners: 1_000,
+  appListenerLeases: APP_LISTENER_RENEW_MS,
+  appListenerRecords: 60 * 60_000,
+  appOutsideCalls: 60 * 60_000,
+  /** Apps' sockets that a server which is gone left open. */
+  appSockets: 60_000,
+  /** What the App sandbox counted since, and the limits of the workspaces it is of (ADR 0413). */
+  appUsage: APP_USAGE_WRITTEN_MS,
+  /** What each app keeps, and the days that are too old. */
+  appUsageSweep: 60 * 60_000,
+  /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
+  appPauses: 60_000,
+  /** The tests of Versions that nobody used for 7 days, and what is too old of what the others did (ADR 0412 §5, §7). */
+  appTests: 60_000,
+  /** Apps' accounts whose Vault item was lost in a way that says nothing to them (ADR 0408 §7), as when a role goes. */
+  appAccounts: 60_000,
+  /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
+  appFiles: 3600_000,
+  /** Apps that a newer release has to build again (ADR 0403 §10): the next of them, and what their owners are told. */
+  appRebuilds: 60_000,
+  appRebuildsTold: 3600_000,
+  appGoLives: 60_000,
+  /** What changed in the places apps read, and how often they did, once it is too old to be asked for (ADR 0409 §6). */
+  appPlaces: 3600_000,
+  /** Bytes of the files that apps replaced, deleted or never finished (ADR 0415 §3), an hour after. */
+  appStoredFiles: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
@@ -696,7 +794,114 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+  // Also with apps off: what was dropped while they were on still goes.
+  const blobs = deps.artifacts?.blobs;
+  if (blobs)
+    every("appStoredFiles", WORKER_INTERVALS_MS.appStoredFiles, async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      const { dropped, failed } = await sweepStoredFiles({ db, blobs });
+      if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
+    });
   const channelSenders = deps.liveActivityChannels;
+  const {
+    appAccountChanges,
+    appAssignments,
+    appExecutions,
+    appListeners,
+    appMessages,
+    appOutbound,
+    appSandbox,
+    appSchedules,
+    appVisits,
+    appUsage,
+    appWebhooks,
+  } = deps;
+  if (appSandbox) every("appSandbox", WORKER_INTERVALS_MS.appSandbox, () => appSandbox.tick());
+  if (appOutbound) {
+    every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
+    every("appSockets", WORKER_INTERVALS_MS.appSockets, () => appOutbound.sockets.sweep());
+  }
+  if (appUsage) {
+    every("appUsage", WORKER_INTERVALS_MS.appUsage, () => appUsage.tick());
+    every(
+      "appUsageSweep",
+      WORKER_INTERVALS_MS.appUsageSweep,
+      async () => {
+        if (await sweepsHere(db, deps.role)) await appUsage.sweep();
+      },
+      bootDelay,
+    );
+  }
+  if (appWebhooks) {
+    every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());
+    every("appWebhooksSweep", WORKER_INTERVALS_MS.appWebhooksSweep, () => appWebhooks.sweep());
+    every("appWebhookCalls", WORKER_INTERVALS_MS.appWebhookCalls, () => appWebhooks.prune());
+  }
+  // Each server its turn: whichever comes first closes what is over.
+  if (appVisits) every("appVisits", WORKER_INTERVALS_MS.appVisits, () => appVisits.tick());
+  if (appSchedules) {
+    every("appSchedules", WORKER_INTERVALS_MS.appSchedules, () => appSchedules.tick());
+    every("appSchedulesSweep", WORKER_INTERVALS_MS.appSchedulesSweep, () => appSchedules.sweep());
+    every("appFirings", WORKER_INTERVALS_MS.appFirings, () => appSchedules.prune());
+  }
+  if (appMessages) {
+    every("appMessages", WORKER_INTERVALS_MS.appMessages, () => appMessages.tick());
+    every("appMessagesSweep", WORKER_INTERVALS_MS.appMessagesSweep, () => appMessages.sweep());
+  }
+  if (appAccountChanges) {
+    every("appAccountChanges", WORKER_INTERVALS_MS.appAccountChanges, () => appAccountChanges.tick());
+    every("appAccountChangesSweep", WORKER_INTERVALS_MS.appAccountChangesSweep, () => appAccountChanges.sweep());
+  }
+  if (appListeners) {
+    every("appListeners", WORKER_INTERVALS_MS.appListeners, () => appListeners.tick());
+    // Beside the rest: what a second's look waits for costs no copy its lease.
+    every("appListenerLeases", WORKER_INTERVALS_MS.appListenerLeases, () => appListeners.renew());
+    every("appListenerRecords", WORKER_INTERVALS_MS.appListenerRecords, async () => {
+      if (await sweepsHere(db, deps.role)) await appListeners.prune();
+    });
+  }
+  if (appAssignments)
+    every("appAssignmentsSweep", WORKER_INTERVALS_MS.appAssignmentsSweep, () => appAssignments.sweep());
+  if (appExecutions) {
+    every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
+    every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
+    every("appExecutionsForget", WORKER_INTERVALS_MS.appExecutionsForget, async () => {
+      if (await sweepsHere(db, deps.role)) await appExecutions.forget();
+    });
+    every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
+    every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
+    every("appTests", WORKER_INTERVALS_MS.appTests, async () => {
+      if (await sweepsHere(db, deps.role)) {
+        await sweepTests(db);
+        await forgetAppCalls(db);
+        await forgetLooks(db);
+      }
+    });
+    every("appPlaces", WORKER_INTERVALS_MS.appPlaces, async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      await forgetTouched(db);
+      await forgetReads(db);
+      await forgetViewReads(db);
+    });
+    every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
+      if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);
+    });
+    every("appRebuilds", WORKER_INTERVALS_MS.appRebuilds, async () => {
+      if (await sweepsHere(db, deps.role)) await queueRebuild(db);
+    });
+    every("appGoLives", WORKER_INTERVALS_MS.appGoLives, async () => {
+      if (await sweepsHere(db, deps.role))
+        await sweepGoLives({ db, pubsub: deps.pubsub }, (appId, error) =>
+          log.warn("what became of a Version going live wasn't settled", { appId, error: String(error) }),
+        );
+    });
+    every("appRebuildsTold", WORKER_INTERVALS_MS.appRebuildsTold, async () => {
+      if (await sweepsHere(db, deps.role))
+        await tellOfRebuilds({ db, pubsub: deps.pubsub }, (appId, error) =>
+          log.warn("an app's owner wasn't told of its rebuild", { appId, error: String(error) }),
+        );
+    });
+  }
   if (channelSenders) {
     every(
       "liveActivityChannels",
@@ -754,6 +959,8 @@ export function startWorkers(deps: WorkerDeps) {
   every("deletions", WORKER_INTERVALS_MS.deletions, async () => {
     await pruneDeletionCodes(db);
     await pruneEmailChanges(db);
+    await pruneRevokedTokens(db);
+    await pruneAppFolders(db);
     const accounts = await enqueueOverdueAccountDeletions(db);
     const due = await enqueueOverdueDeletions(db);
     const resets = await enqueueWaitingResets(db);
@@ -761,6 +968,12 @@ export function startWorkers(deps: WorkerDeps) {
       log.info("workspace deletions due", { due, accounts, resets });
       void ticks.get("outbox")?.();
     }
+    const apps = await enqueueLeftAppDeletions(db);
+    if (apps > 0) log.warn("deletions of apps that nobody was at are taken up again", { apps });
+    const databases = await sweepLeftAppDatabases(db, (schema, error) =>
+      log.error("a database of an app that is gone can't be dropped", { schema, error: String(error) }),
+    );
+    if (databases > 0) log.info("databases of apps that are gone were dropped", { databases });
   });
 
   every("approvals", WORKER_INTERVALS_MS.approvals, async () => {
@@ -841,6 +1054,18 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+
+  // What a workspace's move left in its old storage, looked at once more an hour after it (ADR 0019).
+  every(
+    "storageLooks",
+    SWEEP_LOOK_MS,
+    async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      const looks = await enqueueMoveLooks(db);
+      if (looks > 0) log.info("finished moves of files looked at again", { looks });
+    },
+    bootDelay,
+  );
 
   const feedbackFiles = deps.feedbackFiles;
   if (feedbackFiles) {
@@ -941,6 +1166,21 @@ export function startWorkers(deps: WorkerDeps) {
     const pruned = await pruneConfidential({ db, pubsub: deps.pubsub, blobs: voice?.blobs });
     if (pruned.sealed + pruned.messages + pruned.runs > 0) log.info("confidential threads pruned", pruned);
   });
+
+  // What went wrong in Workspace apps' pages, once nobody met it again for its time (ADR 0413 §12).
+  daily("appPageErrors", async () => {
+    const pruned = await pruneAppPageErrors(db);
+    if (pruned > 0) log.info("old errors of Workspace apps' pages pruned", { pruned });
+  });
+
+  // What was built of Workspace apps' older Versions, once nothing uses it (ADR 0403 §9).
+  if (files)
+    daily("appBuilds", async () => {
+      const failed = (appId: string, error: unknown) =>
+        log.warn("an app's older builds weren't pruned", { appId, error: String(error) });
+      const pruned = await pruneBuilds({ db, blobs: files.blobs }, failed);
+      if (pruned > 0) log.info("older builds of Workspace apps pruned", { apps: pruned });
+    });
 
   // Deleted messages past their time for Undo lose their words (ADR 0336).
   daily("messageVersions", async () => {

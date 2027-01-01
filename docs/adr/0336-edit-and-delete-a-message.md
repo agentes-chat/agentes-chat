@@ -67,7 +67,7 @@ It is one and the same delete: the same menu item, the same toast with Undo, nob
 says who deleted it and whose it was, never the words. The place it leaves in a thread doesn't say who deleted it.
 
 **Not while it waits.** An agent's or an app's message is refused (`message.waiting`, `stillWaits`) while something
-waits on it: an approval, a question, a secret, a help in its browser, a folder of a computer, options or a vote, an
+waits on it: an approval, a question, a secret, a help in its browser, a Workspace app's page handed to people (ADR 0411 §10), a folder of a computer, options or a vote, an
 event, a change to memory or settings, a mission's card, a card that wakes its agent or keeps an answer; or a run parked
 on its note, long work told on its line, a session in a coding app, a call being recorded or summed up. A request that
 joins a card holds it, so a card being deleted takes none (`openApprovalCard`). Whoever waits would never be answered,

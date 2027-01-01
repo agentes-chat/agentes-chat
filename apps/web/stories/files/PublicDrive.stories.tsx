@@ -6,6 +6,7 @@ import * as Y from "yjs";
 import { loadI18n } from "@/i18n";
 import { PublicDriveListing } from "@/public-drive/PublicDrive";
 import { PublicHome, ReportForm, ReportSent } from "@/public-drive/PublicPages";
+import { pageDrawn } from "../page-frame";
 
 const meta = {
   title: "Web/Files/Public Drive",
@@ -104,6 +105,34 @@ export const PdfUnreadable = {
 };
 export const Loading = page(<PublicDriveListing code="example" data={undefined} server={server} />);
 export const Unavailable = story(null);
+const WORD = `<style>body{font:16px/1.5 serif;margin:32px}</style><h1>Production schedule</h1><p>${"The first deliveries leave the warehouse on Monday. ".repeat(30)}</p>`;
+/** A Word document, drawn in the sealed frame. */
+export const SharedDocument: StoryObj = {
+  ...page(
+    <PublicDriveListing
+      code="example"
+      data={{ single: true, files: [{ ...file, title: "Production schedule.docx", preview: true }], expiresAt: null }}
+      server={server}
+    />,
+  ),
+  beforeEach: () => {
+    const { fetch } = globalThis;
+    globalThis.fetch = Object.assign(
+      async (...asked: Parameters<typeof fetch>) =>
+        String(asked[0]).endsWith("/preview")
+          ? Response.json({ kind: "document", html: WORD, pages: 1 })
+          : fetch(...asked),
+      fetch,
+    );
+    return () => {
+      globalThis.fetch = fetch;
+    };
+  },
+  play: async () => {
+    await pageDrawn("iframe.public-drive__document");
+  },
+  tags: ["narrow"],
+};
 /** On a server where nobody reads reports, under a registered host's own long name. */
 export const WithoutReport = {
   ...page(

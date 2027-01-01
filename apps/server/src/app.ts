@@ -18,6 +18,7 @@ import { serveStatic } from "hono/bun";
 import { requestId } from "hono/request-id";
 import composeFile from "../../../docker-compose.yml" with { type: "text" };
 import installScript from "../../../install.sh" with { type: "text" };
+import { createAppKit, registerAppKit } from "./app-kit";
 import { registerAppLinks } from "./app-links";
 import { authHandler, signInPageUrl } from "./auth";
 import { apiBodyLimit } from "./http/body-limit";
@@ -29,6 +30,7 @@ import { pathOf } from "./http/path-ids";
 import { busyResponse, readsInLine } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
+import { registerPageFrame } from "./page-frame";
 import { directPushSenders, relayServeSender } from "./push-senders";
 import { timeRoutes } from "./route-times";
 import { accessRoutes } from "./routes/app/access";
@@ -116,6 +118,35 @@ import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
+import { workspaceAppAccountsRoutes } from "./routes/app/workspace-app-accounts";
+import { workspaceAppAccountsSeveralRoutes } from "./routes/app/workspace-app-accounts-several";
+import { workspaceAppActivityRoutes } from "./routes/app/workspace-app-activity";
+import { workspaceAppAssignmentsRoutes } from "./routes/app/workspace-app-assignments";
+import { workspaceAppConversationRoutes } from "./routes/app/workspace-app-conversation";
+import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
+import { workspaceAppDeletionRoutes } from "./routes/app/workspace-app-deletion";
+import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
+import { workspaceAppHandOffsRoutes } from "./routes/app/workspace-app-hand-offs";
+import { workspaceAppListenersRoutes } from "./routes/app/workspace-app-listeners";
+import { workspaceAppPackagesRoutes } from "./routes/app/workspace-app-packages";
+import { workspaceAppPageFileRoutes } from "./routes/app/workspace-app-page-files";
+import { workspaceAppPageLookupRoutes } from "./routes/app/workspace-app-page-lookup";
+import { workspaceAppPlacesRoutes } from "./routes/app/workspace-app-places";
+import { workspaceAppReachRoutes } from "./routes/app/workspace-app-reach";
+import { workspaceAppSchedulesRoutes } from "./routes/app/workspace-app-schedules";
+import { workspaceAppSignInRoutes } from "./routes/app/workspace-app-sign-in";
+import { workspaceAppSocketsRoutes } from "./routes/app/workspace-app-sockets";
+import { workspaceAppStatesRoutes } from "./routes/app/workspace-app-states";
+import { workspaceAppTestsRoutes } from "./routes/app/workspace-app-tests";
+import { workspaceAppToolsRoutes } from "./routes/app/workspace-app-tools";
+import { workspaceAppUsageRoutes } from "./routes/app/workspace-app-usage";
+import { workspaceAppVersionsRoutes } from "./routes/app/workspace-app-versions";
+import { workspaceAppViewsRoutes } from "./routes/app/workspace-app-views";
+import { workspaceAppVisitsRoutes } from "./routes/app/workspace-app-visits";
+import { workspaceAppWebhooksRoutes } from "./routes/app/workspace-app-webhooks";
+import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
+import { registerAppHooks } from "./routes/app-hooks";
+import { registerAppLook } from "./routes/app-look";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
   createDesktopReleases,
@@ -173,6 +204,8 @@ export interface AppOptions {
  * Layout:
  * - `/api/health`         health probe
  * - `/api/fonts/*`        public: the fonts live files use, their `@font-face` CSS and files (ADR 0220)
+ * - `/api/app-kit/*`      public: the App kit a Workspace app's page is written with, by hash (ADR 0410)
+ * - `/api/page-frame`     public: the empty document apps' pages, live blocks and agents' pages are drawn in (ADR 0410)
  * - `/api/help/guide.md`  public: the help pages and the app's labels as one Markdown file, for a support assistant
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
@@ -182,6 +215,7 @@ export interface AppOptions {
  * - `/api/git/*`          git proxy for agents' computers (their own credential, ADR 0024)
  * - `/api/machines/*`     connected computers' runner: device-code connection, uploads, install.sh, a connect link's info (ADR 0025, 0036)
  * - `/api/plugins/token` a plugin's program on an agent's computer: a short-lived token, its install's credential (ADR 0280)
+ * - `/api/app-look/*`     an app's page as an agent looks at it on its computer: a one-time ticket, then that page's key (ADR 0412)
  * - `/api/desktop/*`      public: the desktop app's latest build and its download (ADR 0036)
  * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060);
  *                         `/api/native/here-id` is answered in front of the app by a native server only (ADR 0265 §4)
@@ -206,7 +240,7 @@ export interface AppOptions {
  * - everything else       web app (single-page app), when built
  */
 const APP_CSP =
-  "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self' blob: data: https://challenges.cloudflare.com";
+  "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self' blob: https://challenges.cloudflare.com";
 
 /** A conversation's page, or a thread's. */
 const CONVERSATION_READ = /^\/api\/app\/organizations\/[^/]+\/channels\/[^/]+\/messages$/;
@@ -235,6 +269,9 @@ export function createApp(options: AppOptions) {
   });
 
   registerFonts(api);
+  const appKit = createAppKit(options.webDir);
+  registerAppKit(api, appKit);
+  registerPageFrame(api);
   registerHelpGuide(api);
   registerHealth(api, {
     version,
@@ -357,6 +394,33 @@ export function createApp(options: AppOptions) {
     api.route("/app", firstAgentRoutes(deps));
     api.route("/app", dashboardRoutes(deps));
     api.route("/app", telemetryRoutes(deps));
+    api.route("/app", workspaceAppsRoutes(deps, appKit));
+    api.route("/app", workspaceAppPageFileRoutes(deps));
+    api.route("/app", workspaceAppPageLookupRoutes(deps));
+    api.route("/app", workspaceAppDataRoutes(deps));
+    api.route("/app", workspaceAppTestsRoutes(deps, appKit));
+    api.route("/app", workspaceAppConversationRoutes(deps));
+    api.route("/app", workspaceAppToolsRoutes(deps));
+    api.route("/app", workspaceAppStatesRoutes(deps));
+    api.route("/app", workspaceAppDeletionRoutes(deps));
+    api.route("/app", workspaceAppUsageRoutes(deps));
+    api.route("/app", workspaceAppActivityRoutes(deps));
+    api.route("/app", workspaceAppExecutionsRoutes(deps));
+    api.route("/app", workspaceAppListenersRoutes(deps));
+    api.route("/app", workspaceAppSocketsRoutes(deps));
+    api.route("/app", workspaceAppSchedulesRoutes(deps));
+    api.route("/app", workspaceAppWebhooksRoutes(deps));
+    api.route("/app", workspaceAppAccountsRoutes(deps));
+    api.route("/app", workspaceAppAccountsSeveralRoutes(deps));
+    api.route("/app", workspaceAppSignInRoutes(deps));
+    api.route("/app", workspaceAppReachRoutes(deps));
+    api.route("/app", workspaceAppPlacesRoutes(deps));
+    api.route("/app", workspaceAppVersionsRoutes(deps));
+    api.route("/app", workspaceAppPackagesRoutes(deps));
+    api.route("/app", workspaceAppViewsRoutes(deps));
+    api.route("/app", workspaceAppAssignmentsRoutes(deps));
+    api.route("/app", workspaceAppVisitsRoutes(deps));
+    api.route("/app", workspaceAppHandOffsRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));
@@ -377,11 +441,13 @@ export function createApp(options: AppOptions) {
     api.route("/app", githubAppRoutes(deps));
     registerOauthRoutes(api, deps, { version, fetchDocument: options.appsFetchDocument });
     registerWebhookReceiver(api, deps);
+    registerAppHooks(api, deps);
     registerRoutineHooks(api, deps);
     registerGitHubAppWebhook(api, deps);
     registerMachinePublicRoutes(api, deps);
     // A plugin's program asks for its short-lived token here, with its install's credential (ADR 0280).
     registerPluginTokens(api, deps);
+    registerAppLook(api, deps, appKit);
     // A call's hidden recording viewer: its own secret, its own routes.
     registerRecorderRoutes(api, deps);
     // The page an agent plays into an outside meeting as a guest: its own secret, its own routes.
@@ -502,8 +568,8 @@ export function createApp(options: AppOptions) {
   // cards), <base> is pinned to our own origin, plugins (`<object>`, `<embed>`) load nothing, a file is never read as
   // another type than the one it is served with, and HSTS is sent where the instance is served over TLS. `frame-src`
   // keeps a frame on our pages from navigating itself to another site with what it holds: an agent's page has no
-  // other way out (ADR 0019), and no policy inside the page can stop that. Frames are our own blobs (pages, PDFs)
-  // and the bot check, and the support chat's page where this server has one.
+  // other way out (ADR 0019), and no policy inside the page can stop that. Frames are the empty document pages are drawn in,
+  // our own blobs (PDFs) and the bot check, and the support chat's page where this server has one.
   const httpsPublicUrl = options.services?.config.PUBLIC_URL?.startsWith("https:") ?? false;
   const supportChat = options.services && supportChatOf(options.services.config);
   // `frame-src` is APP_CSP's last directive.

@@ -63,6 +63,25 @@ export const en = {
     /** A formatted block (JSON) shown as it was written. */
     raw: "Raw",
     table: "Table",
+    /** The kit's `Table`: records in columns, each row a card on a narrow screen. */
+    tableWords: {
+      /** The menu that stands for the headings over the cards, and its two groups. */
+      sortBy: "Sort by",
+      order: "Order",
+      ascending: "Ascending",
+      descending: "Descending",
+      /** At a card's foot: how many more columns the row opens to. */
+      inside_one: "{{count}} more inside",
+      inside_other: "{{count}} more inside",
+      /** Under the last row drawn. */
+      more: "Show more",
+      /** A row's box, by the row's own name. */
+      pick: "Select {{name}}",
+      pickAll: "Select all",
+      picked_one: "{{count}} selected",
+      picked_other: "{{count}} selected",
+      clear: "Clear selection",
+    },
     /** A Markdown table's card in a message or a document: its top line, beside Copy and Full screen. */
     tableRows_one: "Table · {{count}} row",
     tableRows_other: "Table · {{count}} rows",
@@ -437,6 +456,11 @@ export const en = {
       desc: "Instructions, brain, budget and what each one uses, on the agents they talk to. Of other people's private agents, only the name, owner and usage.",
       short: "edit agents",
     },
+    build_apps: {
+      title: "Ask for Workspace apps",
+      desc: "An agent that builds apps writes one of their own.",
+      short: "ask for Workspace apps",
+    },
     pair_computers: {
       title: "Connect computers",
       desc: "Plug in a computer where agents work.",
@@ -466,6 +490,11 @@ export const en = {
       title: "Connect apps",
       desc: "GitHub, Gmail, Linear… for the whole workspace.",
       short: "connect apps",
+    },
+    manage_apps: {
+      title: "Manage Workspace apps",
+      desc: "Which of an app's tools agents get, and any app's data.",
+      short: "manage Workspace apps",
     },
     manage_credentials: {
       title: "AI keys",
@@ -4192,6 +4221,11 @@ export const en = {
       set_member_roles: "Change the roles of <b>{{name}}</b>: {{change}}",
       set_channel_permissions: "Change what {{who}} may do in <b>#{{channel}}</b>",
       set_my_status: "Set your status: <b>{{what}}</b>",
+      /** A Workspace app's state. Paused, people can still read it. Archived, nobody sees it and its data is kept. */
+      app_state_pause: "Pause the app <b>{{app}}</b>",
+      app_state_resume: "Resume the app <b>{{app}}</b>",
+      app_state_archive: "Archive the app <b>{{app}}</b>",
+      app_state_restore: "Restore the app <b>{{app}}</b>",
       set_notifications_on: "Turn on your notifications for <b>{{category}}</b>",
       set_notifications_off: "Turn off your notifications for <b>{{category}}</b>",
       /** The switch "Agents can call me when it's urgent" (`noticePrefs.category.agentCalls`). */
@@ -5874,6 +5908,12 @@ export const en = {
       changed_set_member_roles: "Changed the roles of <b>{{name}}</b>: {{change}}",
       changed_set_channel_permissions: "Changed what {{who}} may do in <b>#{{channel}}</b>",
       changed_set_my_status: "Set your status: <b>{{what}}</b>",
+      changed_app_state_pause: "Paused the app <b>{{app}}</b>",
+      changed_app_state_resume: "Resumed the app <b>{{app}}</b>",
+      /** The person's pause ended, and what agentes.chat pauses it for goes on by itself. */
+      changed_app_state_resume_waits: "Resumed the app <b>{{app}}</b>, still paused by agentes.chat for now",
+      changed_app_state_archive: "Archived the app <b>{{app}}</b>",
+      changed_app_state_restore: "Restored the app <b>{{app}}</b>",
       changed_set_notifications_on: "Turned on your notifications for <b>{{category}}</b>",
       changed_set_notifications_off: "Turned off your notifications for <b>{{category}}</b>",
       changed_set_notifications_calls_on: "Agents can now call you <b>when it's urgent</b>",
@@ -6759,8 +6799,22 @@ export const en = {
       read: "{{who}} read it",
       create: "{{who}} saved it",
       edit: "{{who}} changed it",
+      /** A Workspace app's account uses it. `app`: the app's name. */
+      app: "{{app}}, on {{host}}",
+      appSomewhere: "{{app}} used it",
       for: "for {{name}}",
       routine: "Routine {{name}}",
+    },
+    /** The Workspace apps whose accounts use the item. */
+    apps: {
+      title: "Workspace apps",
+      /** `account`, `field`: their names in the app. */
+      field: "{{field}} of {{account}}",
+      fieldBy: "{{field}} of {{account}}, picked by {{name}}",
+      remove: "Remove",
+      removeName: "Remove {{app}}",
+      removing: "Stop {{app}} using this item?",
+      removingLine: "Its account stops working at once, until someone connects it again.",
     },
     access: {
       title: "Who has access",
@@ -13816,6 +13870,14 @@ export const en = {
       mine_returned: "your change came back",
       mine_waiting: "your change is waiting",
     },
+    /** The skill that comes with the server and teaches agents to write Workspace apps (ADR 0409): read, never edited. */
+    guide: {
+      title: "Building guide",
+      line: "How to build a Workspace app",
+      builtIn: "comes with agentes.chat",
+      about: "What an agent reads before it builds a Workspace app. It comes with agentes.chat and nobody edits it.",
+      topics: "Topics",
+    },
     /** "Teach something new": the person says how the work is done, the right hand writes the skill. */
     teach: {
       ask: "What does the team need to know how to do?",
@@ -16979,6 +17041,7 @@ export const en = {
       setup: "Workspace setup",
       desktop: "Desktop",
       vault: "Vault",
+      apps: "Workspace apps",
     },
     areaText: {
       context: {
@@ -17007,6 +17070,7 @@ export const en = {
         write:
           "Uses any app on their own desktop on their computer, while people watch or take control. Needs Run code too.",
       },
+      apps: { write: "Builds Workspace apps for whoever asked, and changes the ones that person owns." },
       vault: {
         read: "Sees and uses what the Vault shares with them, without seeing passwords or keys.",
         write: "Also saves and updates contact details in the Vault.",
@@ -17124,7 +17188,6 @@ export const en = {
     rendering: "Drawing…",
     showDiagram: "Show diagram",
     htmlFrame: "Page: {{title}}",
-    htmlFailed: "The page didn't open in this browser. Download it to open elsewhere.",
     htmlError: "The page hit an error: {{message}}",
     markdownSource: "Markdown text",
   },
@@ -17450,6 +17513,11 @@ export const en = {
     copyText: "Copies the files {{place}} still keeps to your bucket.",
     copying: "Copying files: {{copied}} of {{total}}",
     copyProgress: "Copy progress",
+    waits: {
+      uploads: "Waiting for an upload that began before the change to finish. It can take up to a day.",
+      recordings: "Waiting for a call's recording to be saved.",
+      computers: "Waiting for a computer to fetch a file. It takes a few minutes.",
+    },
     copyDone: "Copy finished: {{total}} files in your bucket.",
     copyFailed: "The copy stopped at {{copied}} of {{total}}.",
     resume: "Resume copy",
@@ -19444,6 +19512,18 @@ export const en = {
       refresh_widget: "Update widget",
       load_skill: "Open skill",
       read_skill_file: "Read skill file",
+      create_app: "Start a Workspace app",
+      read_app: "Read Workspace app",
+      change_app: "Change Workspace app",
+      fetch_app: "Put Workspace app's code on computer",
+      submit_app: "Send in Workspace app's code",
+      import_app: "Bring a Workspace app in from a file",
+      share_app: "Ask to share Workspace app",
+      publish_app: "Make Version of Workspace app live",
+      test_app: "Try Workspace app",
+      query_app_test_data: "Look into a test's data",
+      read_app_activity: "Read what a Workspace app did",
+      look_at_app: "Look at a Workspace app's page",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -21238,6 +21318,7 @@ export const en = {
       tooManySkills: "This link holds more than {{max}} skills. Link one of its folders.",
       zipTooManySkills: "This .zip holds more than {{max}} skills. Send them in parts.",
       zipTooBig: "This .zip is larger than {{maxMb}} MB, the most a skill install takes.",
+      nameReserved: "This name belongs to a skill that comes with agentes.chat. Choose another.",
       invalidName: "The name must use lowercase letters, numbers and hyphens, up to {{max}} characters.",
       invalidDescription: "The description must have 1 to {{max}} characters.",
       tooLarge: "This skill has {{size}} MB of text and scripts, and the limit is {{max}} MB.",
@@ -21392,6 +21473,122 @@ export const en = {
     feedback: {
       filesGone: "A file you added is gone. Add it again.",
       filesPending: "Too many files are waiting to be sent. Send or remove some, then try again.",
+    },
+    /** A change to a Workspace app that was not built: nothing in the app has to be fixed. */
+    workspaceApps: {
+      noMemory: "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later.",
+      /** A workspace has a limit of apps. Both are numbers. */
+      appsLimit: "This workspace has {{count}} of {{limit}} apps. Archive or delete one to make another.",
+      notBuilding: "The server isn't building apps right now. Nothing is wrong with the app: submit it again later.",
+      /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
+      staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
+      notOpen: "This app isn't open to you. Ask its owner to share it with you.",
+      notManager: "Your roles don't let you manage Workspace apps. Ask someone who manages apps.",
+      toolChanged: "The app has a new Version, and this tool changed. Look at it again before you decide.",
+      requestClosed: "This request isn't open any more. Look at what became of it.",
+      noVersion: "The app has nothing to share yet. Its first Version has to be built.",
+      subjectGone: "Someone or a role you picked isn't in the workspace any more.",
+      liveChanged: "Another Version went live meanwhile. Look at what changes now.",
+      /** Of an execution (work of an app that lasts days) that halted at a limit. */
+      onlyCancel: "It reached a limit and would halt again at once. It can only be cancelled.",
+      versionUnfit: "That Version can't go on with it. Try it again on another one.",
+      needsApproval: "Something in Version {{version}} has to be approved before it can go live.",
+      /** An older Version was to be built again before it goes live. */
+      notRebuilt:
+        "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it.",
+      /** Opening a Version of an app as a test. The last two: why the data it would run on isn't there. */
+      notTester: "Only the app's owner and whoever can change it open its Versions as tests.",
+      isLive: "Version {{version}} is live. Open the app itself.",
+      noBuilder: "No agent builds {{app}} now. Call one with @ in the app's conversation.",
+      executionNotHalted: "This execution isn't halted any more.",
+      testRefused: "The test can't do this right now. Try again in a little while.",
+      testNotMade: "This Version can't be tested. What it changes in the app's tables fails. Ask whoever builds it.",
+      testNotMadeNow:
+        "The server can't make the data of a test right now. Nothing is wrong with the app: try again later.",
+      filesLost: "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them.",
+      /** The .zip file that moves an app to another workspace ("Pacote do app" in Portuguese). */
+      packageNotOne: "This file isn't an App package.",
+      packageNewer: "This App package comes from a newer version of agentes.chat, which has to be updated here first.",
+      packageDamaged: "This App package is damaged. Ask for it to be exported again.",
+      packageTooLarge: "This App package holds more than an app can have.",
+      notOfPackage: "This App package isn't of that app. Import it as a separate copy.",
+      /** The name of an app in addresses and in its tools' names, such as clinic-inbox. */
+      invalidHandle: "Use lowercase letters, digits and hyphens, a letter first, up to {{max}} characters.",
+      handleTaken: "{{handle}} is taken in this workspace. Pick another name.",
+      notOwner: "Only the app's owner or someone who manages apps can do this.",
+      audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
+      off: "Workspace apps are off",
+      archived: "This app is archived. Restore it first.",
+      /** The account of an outside service that an app uses, as a person connects it ("conta" in Portuguese). */
+      accountNotYours: "Only the app's owner or someone who manages apps can do this. Ask one of them.",
+      accountNotServed: "This kind of account can't be connected yet.",
+      accountNotApproved: "The app's use of this account waits for approval.",
+      accountChanged: "Someone connected or disconnected this account meanwhile. Nothing was changed.",
+      accountFieldMissing: "Every field needs something in it.",
+      accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
+      /** A digital certificate a person picks as a file, such as company.pfx, with its password. */
+      certificatePassword: "This password doesn't open the file.",
+      certificateUnreadable: "This file isn't a certificate that can be used here.",
+      certificateNoKey: "This file has no private key. Export the certificate again, with its key.",
+      certificateNoCertificate: "This file has a key, but not its certificate.",
+      certificateManyKeys: "This file has more than one key. Pick one with a single certificate.",
+      certificateDates: "This certificate expired, or isn't valid yet.",
+      certificateTooLarge: "This file is too large for a certificate.",
+      certificateNoProgram: "This file can't be opened here: the server lacks openssl, or its older algorithms.",
+      webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
+      scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
+      listenerNotLive: "The live Version doesn't have this Listener. Nothing was changed.",
+      listenerKeys: "An app keeps at most {{max}} Listeners running. Stop one first.",
+      listenerKeysWorkspace: "The workspace's apps keep at most {{max}} Listeners running. Stop one first.",
+      /** Each person who uses an app may let it read the workspace in their name. */
+      viewsFull: "This app already reads in the names of {{max}} people, the most it may.",
+      /** Places of the workspace an app reads: a channel, a folder of the Drive, the wiki. */
+      notInChannel: "Only a member of that channel who manages apps can do this.",
+      privatePlaces: "The app reads private channels. Look at the request again before you open it to more people.",
+      privateChannel: "This channel is private now. Read the request again before you approve it.",
+      placesFull: "This app reads {{max}} places, the most it can. Someone has to take one back first.",
+      placeGone: "The app can't be given that place. Pick another one.",
+      noComputer: "The app can't use that computer. Pick another one.",
+      notInDrive: "The app reads nothing of the Drive any more, so it can't be given a file.",
+      notShareable: "Apps can't be given this file.",
+      /** A file on an app's page, which can be opened for an hour. */
+      fileRefOver: "The page showed this too long ago. Open the app again.",
+      accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
+      accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
+      /** One of many accounts, by the name the app calls it by. */
+      accountKeyInvalid: "The name takes up to {{max}} characters, on a single line.",
+      accountKeyTaken: "There is an account with this name already. Pick another name.",
+      /** Of a CSV file with an account on each row, and the certificate files it names. */
+      accountsEncoding: "This file isn't a CSV file in UTF-8. Save it again as CSV UTF-8.",
+      accountsQuote: "A quotation mark on row {{row}} is out of place, and the rest of the file can't be read.",
+      accountsEmpty: "This file has no accounts under its first line.",
+      /** `column`: the title of a column, as it is in the file. */
+      accountsNoColumn: "This file has no column called {{column}}.",
+      /** `column`: its letter in a spreadsheet, such as C. */
+      accountsUnknownColumn: "The title of column {{column}} isn't one this account has. The empty file has them all.",
+      accountsSameColumn: "Column {{column}} has the title of another one.",
+      accountsRows: "This file has more than {{max}} accounts, the most there can be.",
+      accountsAdding: "Another file is being added in this workspace. Try again once it ends.",
+      accountsBusy: "The server is adding other files. Try again in a few minutes.",
+      accountsFileTwice: "Two of the certificates picked are called {{file}}. Give one another name.",
+      accountsFileTooLarge: "This is too large to add at once. The most is {{max}} MB.",
+      accountsNotChosen: "The file named here wasn't picked.",
+      /** `rows`: their numbers, such as "4, 9". */
+      accountsRowTwice: "Rows {{rows}} have the same name. Keep one of them.",
+      accountsRowWide: "This row has more cells than there are columns.",
+      accountsNoAnswer: "The check got no answer many times in a row, so the rest wasn't tried.",
+      accountsBrokeOff: "It broke off. What is connected stays. Add the same file again to go on.",
+      /** Signing in at an outside service to connect one. `host`: the service's address. */
+      noSignInClient: "This workspace has no Sign-in client for {{host}} yet.",
+      signInUnreachable: "{{host}} didn't answer. Try again in a moment.",
+      signInMismatch:
+        "{{host}} gives other addresses than the ones in the app, so nobody was sent there. Ask for the app to be fixed.",
+      signInWait: "{{host}} asks to wait before anyone signs in again. Try again later.",
+      signInOver: "This sign-in is over. Sign in again.",
+      signInClientId: "This client ID can't be right. Copy it from the service again.",
+      signInClientSecret: "This client secret can't be right. Copy it from the service again.",
+      signInClientInUse: "Other accounts use this Sign-in client by now. Look at them before you go on.",
+      signInClientsFull: "{{max}} Sign-in clients are saved here, the most there can be. Remove one you don't use.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -21559,6 +21756,7 @@ export const en = {
         browser: "the browser",
         desktop: "the screen",
         terminal: "the terminal",
+        apps: "browsers for apps",
       },
       allow: "Turn on {{tool}}",
       ask: "Ask {{name}}",
@@ -21741,6 +21939,11 @@ export const en = {
         devin: "Like Claude Code, with a Devin account. Only in the allowed folders.",
         opencode: "Like Claude Code, with OpenCode's free models or an OpenCode key. Only in the allowed folders.",
         commands: "Runs Terminal commands, like tests and builds.",
+        /** Behind the ⓘ of "Workspace apps" on a computer's page. "User": the account of the operating system. */
+        apps: "The apps your workspace approves for this computer open a browser here. What they keep in it stays in this computer's own user, and no certificate is installed here.",
+        /** The same, where each app works as an OS user of its own. */
+        appsSystem:
+          "The apps your workspace approves for this computer open a browser here, each as a user of its own. What one keeps in it stays in that user. A certificate that an app shows is here only while its browser is open.",
       },
       commandsWarn: "Commands can reach other parts of the computer, not only the allowed folders.",
       on: "On",
@@ -21753,6 +21956,8 @@ export const en = {
       disableText:
         "Agents stop using {{tool}} on this computer. To turn it back on: on the computer itself, or here by whoever connected it.",
       disabled: "{{tool}} turned off.",
+      appsOff:
+        "Apps can't open a browser on this computer any more. One that is open closes, and what it was doing stops.",
       grantTitle: "To allow more",
       grantText:
         "Allowing happens on the computer itself: open the agentes.chat app there (Settings\u00a0›\u00a0This {{device}}\u00a0›\u00a0Folders and tools).",
@@ -23182,6 +23387,11 @@ export const en = {
         channel: "a channel's name",
         connection: "a connection's details",
         support_request: "a support request",
+        /** What a Workspace app is called and says it does, or a service it calls. */
+        app: "a Workspace app's details",
+        app_version: "a Workspace app's code",
+        /** What one execution of its code, or one call an outside service made to it, left written. */
+        app_work: "a record of what a Workspace app did",
         direct: "something in a private conversation",
         other: "something in the workspace",
       },
@@ -23264,6 +23474,246 @@ export const en = {
         removed: "Removed an outside collaborator for {{outsideOf}}",
         left: "Left the workspace, an outside collaborator for {{outsideOf}}",
       },
+      workspaceAppData: "Asked for a file with all the data of the Workspace app {{app}}",
+      /** A person took out the files an app keeps, or restored ones its code had deleted. */
+      workspaceAppFiles: {
+        all: "Asked for a zip of all the files of the Workspace app {{app}}",
+        folder: "Asked for a zip of one folder of the files of the Workspace app {{app}}",
+        restored_one: "Restored {{count}} file that the Workspace app {{app}} had deleted",
+        restored_other: "Restored {{count}} files that the Workspace app {{app}} had deleted",
+      },
+      /** What agents may be given of an app's tools. `tool`: its name in the app's code (`orders.list`). */
+      workspaceAppTool: {
+        offered: "Offered {{tool}} of the Workspace app {{app}} to agents",
+        withdrawn: "Stopped offering {{tool}} of the Workspace app {{app}} to agents",
+        changed: "Made a new Version of the Workspace app {{app}}, so {{tool}} is no longer offered to agents",
+        ask: "Set {{tool}} of the Workspace app {{app}} to ask every time",
+        app: "Let the Workspace app {{app}} decide when {{tool}} asks",
+        never: "Set {{tool}} of the Workspace app {{app}} to never ask",
+      },
+      workspaceAppVersion: {
+        live: "Made Version {{version}} of the Workspace app {{app}} live",
+        back: "Took the Workspace app {{app}} back to Version {{version}}",
+        aloneOn: "Let new Versions of the Workspace app {{app}} go live by themselves",
+        aloneOff: "Stopped letting new Versions of the Workspace app {{app}} go live by themselves",
+        /** The app moved as a file. */
+        imported: "Imported an App package as Version {{version}} of the Workspace app {{app}}",
+        exported: "Exported Version {{version}} of the Workspace app {{app}} as an App package",
+      },
+      /** A person's decision on executions (work of an app that lasts days). */
+      workspaceAppExecutions: {
+        retried_one: "Tried {{count}} halted execution of the Workspace app {{app}} again",
+        retried_other: "Tried {{count}} halted executions of the Workspace app {{app}} again",
+        cancelled_one: "Cancelled {{count}} execution of the Workspace app {{app}}",
+        cancelled_other: "Cancelled {{count}} executions of the Workspace app {{app}}",
+      },
+      /** `schedule`: one of an app's schedules (code of it that runs by itself at set times), by the app's name for it. */
+      workspaceAppSchedule: {
+        paused: "Paused the schedule {{schedule}} of the Workspace app {{app}}: it kept failing",
+        resumed: "Resumed the schedule {{schedule}} of the Workspace app {{app}}",
+        off: "Switched off the schedule {{schedule}} of the Workspace app {{app}}",
+        on: "Switched on the schedule {{schedule}} of the Workspace app {{app}}",
+      },
+      /** `listener`: code of an app that runs all the time, by the app's name for it. `count`: several started at once. */
+      workspaceAppListener: {
+        started: "Started the Listener {{listener}} of the Workspace app {{app}}",
+        startedTogether_one: "Started {{count}} halted Listener of the Workspace app {{app}}",
+        startedTogether_other: "Started {{count}} halted Listeners of the Workspace app {{app}}",
+        stopped: "Stopped the Listener {{listener}} of the Workspace app {{app}}",
+        restarted: "Restarted the Listener {{listener}} of the Workspace app {{app}}",
+      },
+      /** Calls of outside services to a webhook of an app, and what a person did to the webhook. */
+      workspaceAppWebhook: {
+        retried_one: "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
+        retried_other: "Tried {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}} again",
+        discarded_one: "Discarded {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}}",
+        discarded_other: "Discarded {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}}",
+        paused: "Paused the webhook {{webhook}} of the Workspace app {{app}}: its calls kept failing",
+        resumed: "Resumed the webhook {{webhook}} of the Workspace app {{app}}",
+        address: "Made a new address for the webhook {{webhook}} of the Workspace app {{app}}",
+        secretMade: "Made the secret of the webhook {{webhook}} of the Workspace app {{app}}",
+        secretReplaced: "Replaced the secret of the webhook {{webhook}} of the Workspace app {{app}}",
+      },
+      /** A person's hand on an app's state, and an app that passed on. */
+      workspaceAppState: {
+        created: "Made the Workspace app {{app}}",
+        paused: "Paused the Workspace app {{app}}",
+        resumed: "Resumed the Workspace app {{app}}",
+        /** agentes.chat stopped it itself, until agentes.chat lets it go. `over` says when it does. */
+        held: "agentes.chat paused the Workspace app {{app}}",
+        archived: "Archived the Workspace app {{app}}",
+        restored: "Restored the Workspace app {{app}}",
+        deleted: "Deleted the Workspace app {{app}}",
+        passed: "Passed on the Workspace app {{app}}, whose owner left",
+        /** A pause of agentes.chat's own that is over: its cause ended. */
+        over: "Ended agentes.chat's pause of the Workspace app {{app}}",
+        computingReached: "Paused the Workspace apps until tomorrow: they reached the day's computing limit",
+        computingOver: "Let the Workspace apps go on: they are within the day's computing limit again",
+      },
+      /** agentes.chat paused an app by itself, and why. */
+      workspaceAppPaused: {
+        killed: "Paused the Workspace app {{app}}: its code kept being ended",
+        outdated: "Paused the Workspace app {{app}}: it needs an update",
+        database: "Paused the Workspace app {{app}}: its data did not pass a safety check",
+        files: "Paused the Workspace app {{app}}: some of its files are missing from the storage",
+        owner_left: "Paused the Workspace app {{app}}: its owner left the workspace",
+        owner_away: "Paused the Workspace app {{app}}: its owner cannot use the workspace",
+      },
+      /** What a Workspace app did by itself, after its name. */
+      workspaceAppNotified_one: "Notified {{count}} person",
+      workspaceAppNotified_other: "Notified {{count}} people",
+      workspaceAppPost: {
+        posted: "Posted a message",
+        post_edited: "Edited a message of its own",
+        post_deleted: "Deleted a message of its own",
+      },
+      /** Messages of the channels an app reads and answers to its posts, which its code is told of. */
+      workspaceAppMessages: {
+        paused: "Stopped telling the Workspace app {{app}} of messages: it kept failing",
+        resumed: "Had the Workspace app {{app}} told again of what its code failed on",
+      },
+      /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
+      workspaceAppReach: {
+        everyone: "everyone in the workspace",
+        requested: "Asked to open the Workspace app {{app}} to {{who}}",
+        approved: "Opened the Workspace app {{app}} to {{who}}",
+        approvedEdit: "Let {{who}} use and change the Workspace app {{app}}",
+        declined: "Did not open the Workspace app {{app}} to {{who}}",
+        takenBack: "Closed the Workspace app {{app}} to {{who}}",
+        lowered: "Stopped letting {{who}} change the Workspace app {{app}}",
+        toolRequested: "Asked to offer {{tool}} of the Workspace app {{app}} to agents",
+        toolDeclined: "Did not offer {{tool}} of the Workspace app {{app}} to agents",
+        /** An address on the internet the app calls. `host`: such as api.example.com, or `anySite`. */
+        anySite: "any public site",
+        hostRequested: "Asked to let the Workspace app {{app}} call {{host}}",
+        hostApproved: "Let the Workspace app {{app}} call {{host}}",
+        hostDeclined: "Did not let the Workspace app {{app}} call {{host}}",
+        hostTakenBack: "Stopped letting the Workspace app {{app}} call {{host}}",
+        /** An account of an outside service. `account`: its name in the app. */
+        accountRequested: "Asked to let the Workspace app {{app}} use the account {{account}}",
+        accountApproved: "Let the Workspace app {{app}} use the account {{account}}",
+        accountDeclined: "Did not let the Workspace app {{app}} use the account {{account}}",
+        accountTakenBack: "Stopped letting the Workspace app {{app}} use the account {{account}}",
+        webhookRequested: "Asked to let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookApproved: "Let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookDeclined: "Did not let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookTakenBack: "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}",
+        /** Code of the app that runs all the time, by its name in the app. */
+        listenerRequested: "Asked to let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerApproved: "Let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerDeclined: "Did not let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerTakenBack: "Stopped letting the Workspace app {{app}} keep the Listener {{listener}} running",
+        /** A place of the workspace it reads. `place`: a channel's or a folder's name, or `places` below. */
+        placeRequested: "Asked to let the Workspace app {{app}} read {{place}}",
+        placeApproved: "Let the Workspace app {{app}} read {{place}}",
+        placeHistory: "Let the Workspace app {{app}} read {{place}} with its history",
+        placeAgain: "Let the Workspace app {{app}} back into {{place}}, now that it is private",
+        placeDeclined: "Did not let the Workspace app {{app}} read {{place}}",
+        placeTakenBack: "Took {{place}} away from the Workspace app {{app}}",
+        /** The same where it posts: by itself, then beside reading. */
+        postRequested: "Asked to let the Workspace app {{app}} post in {{place}}",
+        postApproved: "Let the Workspace app {{app}} post in {{place}}",
+        postDeclined: "Did not let the Workspace app {{app}} post in {{place}}",
+        bothRequested: "Asked to let the Workspace app {{app}} read {{place}} and post in it",
+        bothApproved: "Let the Workspace app {{app}} read {{place}} and post in it",
+        bothHistory: "Let the Workspace app {{app}} read {{place}} with its history and post in it",
+        bothDeclined: "Did not let the Workspace app {{app}} read {{place}} and post in it",
+        /** `what`: `places.folder`, `pages` or `tasks` below. */
+        makesRequested: "Asked to let the Workspace app {{app}} create {{what}}",
+        makesApproved: "Let the Workspace app {{app}} create {{what}}",
+        makesDeclined: "Did not let the Workspace app {{app}} create {{what}}",
+        makesTakenBack: "Stopped letting the Workspace app {{app}} create {{what}}",
+        places: {
+          channel: "a channel",
+          folder: "files of the Drive",
+          wiki: "the wiki",
+          directory: "the list of people",
+          emails: "people's email addresses",
+          /** Of each person who lets it, reading as them. */
+          view: "what people can see, in their name",
+          /** What it makes, beside `folder`. */
+          pages: "wiki pages",
+          tasks: "tasks",
+        },
+        notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
+        notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
+        notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
+        notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
+        /** Work the app gives an agent. `agent`: its name, or "an agent". */
+        agentRequested: "Asked to let the Workspace app {{app}} give work to {{agent}}",
+        agentApproved: "Let the Workspace app {{app}} give work to {{agent}}",
+        agentDeclined: "Did not let the Workspace app {{app}} give work to {{agent}}",
+        agentTakenBack: "Stopped letting the Workspace app {{app}} give work to {{agent}}",
+        /** `host`: the sites, or `*.` and a domain. */
+        browserRequested: "Asked to let the Workspace app {{app}} open {{host}} in a browser",
+        browserApproved: "Let the Workspace app {{app}} open {{host}} in a browser",
+        browserDeclined: "Did not let the Workspace app {{app}} open {{host}} in a browser",
+        browserTakenBack: "Stopped letting the Workspace app {{app}} open {{host}} in a browser",
+        /** `app`: a Workspace app, whose browser profiles somebody deleted from that computer. */
+        profilesDeleted: "Deleted browser profiles of {{app}} on {{computer}}",
+        browserOpened: "Opened a browser on {{computer}} for {{host}}",
+        /** A page of its browser that waits for a person (ADR 0411). `who`: their name, or "someone". */
+        personRequested: "Asked to let the Workspace app {{app}} call {{who}} to its browser",
+        personApproved: "Let the Workspace app {{app}} call {{who}} to its browser",
+        personDeclined: "Did not let the Workspace app {{app}} call {{who}} to its browser",
+        personTakenBack: "Stopped letting the Workspace app {{app}} call {{who}} to its browser",
+        browserTaken: "Took control of a browser of the Workspace app {{app}} on {{computer}}",
+      },
+      /** One file of the Drive that a person shared with an app. */
+      workspaceAppFile: {
+        shared: "Shared {{file}} with the Workspace app {{app}}",
+        taken: "Stopped sharing {{file}} with the Workspace app {{app}}",
+        /** One that whoever reads the entry can't open: it isn't named. */
+        sharedUnnamed: "Shared a file with the Workspace app {{app}}",
+        takenUnnamed: "Stopped sharing a file with the Workspace app {{app}}",
+      },
+      workspaceAppAccount: {
+        connected: "Connected the account {{account}} of the Workspace app {{app}}",
+        replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
+        disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
+        /** One of many of a kind. */
+        removed: "Removed one of the accounts {{account}} of the Workspace app {{app}}",
+        retried: "Had the Workspace app {{app}} told again what changed in its account {{account}}",
+        discarded: "Discarded what the Workspace app {{app}} couldn't handle of its account {{account}}",
+      },
+      /** An account of the person's own that a Workspace app uses. "Away": also while they aren't there. */
+      workspaceAppOwnAccount: {
+        lent: "Let the Workspace app {{app}} use their own account {{account}} while they use it",
+        lentAway: "Let the Workspace app {{app}} use their own account {{account}}, also when they're away",
+        signedIn: "Signed in to their own account {{account}} in the Workspace app {{app}}",
+        renewed: "Connected their own account {{account}} of the Workspace app {{app}} again",
+        inUse: "Let the Workspace app {{app}} use their own account {{account}} only while they use it",
+        away: "Let the Workspace app {{app}} use their own account {{account}} also when they're away",
+        hostAgreed: "Let the Workspace app {{app}} use their own account {{account}} at a new address",
+        fieldAgreed: "Let the Workspace app {{app}} read more of their own account {{account}}",
+        takenBack: "Took their own account {{account}} back from the Workspace app {{app}}",
+        /** Someone else's, by what ended it. */
+        left: "Removed a person's own account {{account}} from the Workspace app {{app}} as they left the workspace",
+        closed:
+          "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more",
+        reach:
+          "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more",
+        app: "Removed a person's own account {{account}} from the Workspace app {{app}}, as the app itself let go of it",
+      },
+      /** What a person can see of the workspace, for an app to read as them. "Away": also while they aren't there. */
+      workspaceAppOwnView: {
+        inUse: "Let the Workspace app {{app}} read in their name while they use it",
+        away: "Let the Workspace app {{app}} read in their name, also when they're away",
+        takenBack: "Stopped the Workspace app {{app}} reading in their name",
+        ended: "Stopped the Workspace app {{app}} reading in a person's name",
+      },
+      /** Work a Workspace app gives an agent: the agent's manager's word on it, and that it gave some. */
+      workspaceAppAgent: {
+        gave: "Gave work to {{agent}}",
+        on: "Let {{agent}} take work from the Workspace app {{app}}, up to {{share}}% of the budget",
+        off: "Stopped {{agent}} taking work from the Workspace app {{app}}",
+      },
+      /** What an outside service knows the workspace by ("Cliente de login" in Portuguese). `host`: that service. */
+      workspaceAppSignInClient: {
+        saved: "Saved the Sign-in client for {{host}}",
+        replaced: "Replaced the Sign-in client for {{host}}",
+        removed: "Removed the Sign-in client for {{host}}",
+      },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Changed who can {{short}}",
@@ -23295,6 +23745,7 @@ export const en = {
         items_deleted_other: "Deleted {{count}} Vault items",
         item_moved: "Moved a Vault item between Personal and Team",
         item_used: "Used a Vault item",
+        app_removed: "Stopped a Workspace app from using a Vault item",
         imported: "Imported passwords into the Vault",
         keys_imported: "Imported keys into the Vault",
         connection_added: "Connected a password manager to the Vault",
@@ -23459,6 +23910,8 @@ export const en = {
       /** Your account's tab with the outside apps linked to the account (a chat app, a social network). */
       links: "Linked accounts",
       download: "agentes.chat apps",
+      /** Your account's tab with what each Workspace app holds of the person's. */
+      lent: "Workspace apps",
       general: "General",
       right_hand: "Right hand",
       members: "Members",
@@ -23505,6 +23958,7 @@ export const en = {
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
       links: "Your accounts on other apps that reach your assistant.",
       download: "The same workspace on your computer and your phone, with your account.",
+      lent: "What each app made in this workspace holds of yours, and taking it back.",
       general: "Name, time zone and what every agent knows about the workspace.",
       right_hand: "Each person's own assistant.",
       members: "Who is in the workspace.",
@@ -23742,6 +24196,39 @@ export const en = {
       toTeam: "Switch to team",
       toPersonal: "Switch to personal",
     },
+    /** Whether this server runs Workspace apps, for whoever installed it. "App sandbox" is the service that runs them. */
+    workspaceApps: {
+      title: "Workspace apps",
+      sandbox: "App sandbox",
+      database: "Database",
+      state: { off: "Off", on: "On", unreachable: "Not answering", unsupported: "Can't run here" },
+      line: {
+        off: "Workspace apps are off until whoever runs this server starts the App sandbox (see `SELF_HOSTING.md`).",
+        on: "The code of Workspace apps runs in the App sandbox, apart from this server.",
+        unreachable:
+          "Workspace apps don't run while the App sandbox isn't answering, and come back by themselves when it does.",
+        unsupported:
+          "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}.",
+      },
+      /** Why this server's database can't keep apps' data, by the reason the server gives. */
+      databaseLine: {
+        built_in:
+          "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it.",
+        version: "Workspace apps are off: this server's database is older than PostgreSQL 17.",
+        roles: "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`).",
+        open: "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`).",
+        pooler:
+          "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`).",
+        pooler_small:
+          "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool.",
+        unreachable:
+          "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute.",
+        unsafe:
+          "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does.",
+        /** Apps do run. */
+        unbounded: "One query of an app may fill the database's disk: no limit is set (see `SELF_HOSTING.md`).",
+      },
+    },
     telemetry: {
       title: "Usage statistics",
       label: "Send anonymous usage statistics to agentes.chat",
@@ -23767,6 +24254,19 @@ export const en = {
       /** In a text file inside the exported zip, above the list of the files. */
       missingFiles: "These files couldn't be read from storage, so they aren't in this .zip:",
       whatsIn: "What's in the file",
+      /** An app's data taken out (ADR 0404): `date` with its time; `size` as "3 MB". */
+      apps: {
+        title: "Workspace apps' data",
+        line: "Zip files of what an app keeps, its tables and its files, each here for a day.",
+        /** Heads a row for one app's tables, then for its files. `app`: its name. */
+        tables: "{{app}}: tables",
+        files: "{{app}}: files",
+        prepare: "Prepare the file",
+        preparing: "Preparing the file",
+        ready: "Ready, {{size}}. It stays here until {{date}}.",
+        failed: "The file couldn't be prepared.",
+        again: "Prepare a new file",
+      },
     },
     readOnly: "Only admins change settings.",
     default: "Workspace default",
@@ -24226,6 +24726,8 @@ export const en = {
     export: "Export CSV",
     limitsHint: "Set a limit per person in Limits",
     empty: "When someone talks to an agent, this month's usage shows up here.",
+    /** In place of the rows when the filters leave nobody. */
+    none: "Nobody matches these filters.",
     emptyTitle: "See what each person does with the agents",
     owner: "Owner",
     member: "Member",
@@ -25110,6 +25612,11 @@ export const en = {
         findingAgent: "Looked up a teammate",
         writingWiki: "Wrote in the wiki",
         readingWiki: "Read the wiki",
+        buildingApp: "Built a Workspace app",
+        sharingApp: "Asked to share a Workspace app",
+        publishingApp: "Worked on making a Version live",
+        testingApp: "Tried a Workspace app",
+        readingApp: "Looked at a Workspace app",
         linkingWiki: "Linked a wiki page",
         creatingChannel: "Created a channel",
         offeringConnectAi: "Offered to connect an AI",
@@ -25268,6 +25775,11 @@ export const en = {
       findingAgent: "looking up a teammate",
       writingWiki: "writing in the wiki",
       readingWiki: "reading the wiki",
+      buildingApp: "building a Workspace app",
+      sharingApp: "asking to share a Workspace app",
+      publishingApp: "making a Version live",
+      testingApp: "trying a Workspace app",
+      readingApp: "looking at a Workspace app",
       linkingWiki: "linking a wiki page",
       creatingChannel: "creating a channel",
       offeringConnectAi: "getting an AI ready to connect",
@@ -25371,6 +25883,64 @@ export const en = {
       general2: "Summarize what happened today",
       general3: "Help me plan the week?",
     },
+    /**
+     * A Workspace app an agent worked on, as a card under its reply (ADR 0412): its name as the title, its state as a
+     * chip, then a sentence or two. "Version" takes a capital, a Draft is an app only its owner can use.
+     */
+    workspaceApp: {
+      label: "Workspace app {{name}}",
+      open: "Open",
+      /** The same button, for a screen reader. */
+      openName: "Open {{name}}",
+      live: "Version {{version}}, live",
+      waiting: "Version {{version}}, not live yet",
+      notBuilt: "Didn't build",
+      /** It was built, and didn't become the Version people use. */
+      notLive: "Didn't go live",
+      notMade: "Not made",
+      onlyYou: "Only you can use it.",
+      onlyThem: "Only {{name}} can use it.",
+      /** It is no Draft: others use it too. */
+      shared: "Everyone it is shared with has this Version.",
+      /** This Version reaches something outside, which a person has to approve. */
+      needsApproval: "It asks for something that has to be approved before it goes live.",
+      codeErrors: "There are errors in its code.",
+      /** A new Version was to change the app's tables, and that failed. */
+      dataUnchanged: "The change to its data failed, so nothing was changed.",
+      /** The same, for a reason that passes: a button beside it tries again. */
+      dataLater: "The change to its data didn't get through, so nothing was changed. It can be tried again.",
+      ready: "Version {{version}}, ready",
+      readyMine: "Nothing changes for the others until you make it live.",
+      readyTheirs: "It goes live when its owner or someone who manages apps says so.",
+      /** Built for its agent to try it. */
+      held: "It is kept to be tried first.",
+      /** `limit`: one of `limits` below, in the middle of the sentence. */
+      stopped: "The build stopped: {{limit}}.",
+      stillLive: "Version {{version}} stays live.",
+      drafts: "You have {{max}} Drafts. Share, archive or delete one to start another.",
+      draftsOf: "{{name}} has {{max}} Drafts, the most one person can have.",
+      limits: {
+        tools: "it has too many tools",
+        sourceFiles: "it has too many files",
+        sourceBytes: "its files are too large together",
+        fileBytes: "one of its files is too large",
+        typescriptBytes: "it has too much TypeScript",
+        packages: "it uses too many npm packages",
+        packagesBytes: "its npm packages are too large",
+        bundleBytes: "its code is too large once built",
+        pageBytes: "its page is too large once built",
+        memory: "it needed too much memory",
+        time: "it took too long",
+        skills: "it has too many App skills",
+        skillChars: "one of its App skills is too long",
+        hosts: "it calls too many outside addresses",
+        accounts: "it uses too many accounts",
+        accountFields: "one of its accounts has too many fields",
+        accountHosts: "one of its accounts has too many addresses",
+        /** A limit this app doesn't know the name of. */
+        other: "it met a limit",
+      },
+    },
     /** "Ask Ada to implement": the card at the root of the work thread in the DM, and the line where the issue came from. */
     issueWork: {
       label: "Requested task",
@@ -25389,6 +25959,13 @@ export const en = {
         install: "Nobody asked for this directly. May I install these packages?",
         long: "This is taking many steps, and nobody asked for it directly. May I keep going?",
       },
+      /** In place of a message that the app of the workspace that posted it took back, whose answers stay. */
+      post_deleted: "This message was deleted.",
+      /** Posted by "Ask the builder to fix it", as the person who pressed it, to an agent. `function`: a name in the app's code. */
+      app_fix_page: "The page of Version {{version}} failed. Find out why and fix it.",
+      app_fix_page_any: "The app's page failed. Find out why and fix it.",
+      app_fix_rebuild: "The rebuild of Version {{version}} failed. Find out why and fix it.",
+      app_fix_halted: "An execution of {{function}} halted. Find out why and fix it.",
       autonomy_digest_one: "{{count}} alert looked known or harmless, so I didn't work on it:",
       autonomy_digest_other: "{{count}} alerts looked known or harmless, so I didn't work on them:",
       team_week: "How the team's week went, {{from}} to {{to}}",
@@ -25940,6 +26517,55 @@ export const en = {
       label: "Load skill",
       description: "Loads a skill's instructions.",
     },
+    create_app: {
+      label: "Start a Workspace app",
+      description: "Makes an empty Draft for the person who asked.",
+    },
+    read_app: {
+      label: "Read a Workspace app",
+      description: "Reads the code of an app the person who asked owns or may have changed.",
+    },
+    change_app: {
+      label: "Change a Workspace app",
+      description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+    },
+    fetch_app: {
+      label: "Put an app's code on its computer",
+      description: "Lays the code of an app in a folder there, for an agent that edits files itself.",
+    },
+    submit_app: {
+      label: "Send in an app's code from its computer",
+      description: "Builds what the agent changed in that folder. The rest is as when it changes an app.",
+    },
+    import_app: {
+      label: "Bring a Workspace app in from a file",
+      description: "Builds an App package sent in the conversation, as a Draft of the person who asked.",
+    },
+    publish_app: {
+      label: "Make a Workspace app's Version live",
+      description: "At once where only its owner uses the app. Where others do, its owner makes it live.",
+    },
+    share_app: {
+      label: "Ask to share a Workspace app",
+      description: "Prepares the request to open an app to others. Someone who manages apps approves it.",
+    },
+    test_app: {
+      label: "Try a Workspace app",
+      description: "Runs a piece of a Version on data of its own. Calls to approved outside services are real.",
+    },
+    query_app_test_data: {
+      label: "Look into a test's data",
+      description: "Reads and fills the tables a Version is tried on, never the app's own.",
+    },
+    read_app_activity: {
+      label: "Read what a Workspace app did",
+      description: "Reads how an app's calls, executions and Listeners went, with what its code logged.",
+    },
+    look_at_app: {
+      label: "Look at a Workspace app's page",
+      description:
+        "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app.",
+    },
     read_skill_file: {
       label: "Read skill file",
       description: "Reads a reference file of a skill.",
@@ -26284,6 +26910,13 @@ export const en = {
       deleteText_other: "The accounts signed in there leave this computer and {{count}} agents lose access.",
       deleteTextNone: "The accounts signed in there leave this computer.",
       deleted: "Profile {{name}} deleted.",
+      /** The ones a Workspace app keeps on the computer, one for each client of its own. `name`: the app. */
+      kept_one: "{{count}} profile",
+      kept_other: "{{count}} profiles",
+      keptBy: "Browser profiles of {{name}}",
+      deleteAll: "Delete all",
+      deleteAllTitle: "Delete all the browser profiles of {{name}}?",
+      deleteLater: "{{computer}} is offline. The profiles are deleted once it is back.",
       sameUser:
         "On this computer the agents run as the same user, so any agent with a terminal can reach the profiles.",
       outdated: "Update this computer to use browser profiles.",
@@ -27548,7 +28181,6 @@ export const en = {
     sections: {
       asked: "Asked by people",
       delegated: "Asked by agents",
-      background: "Routines in the background",
       returns: "Follow-ups",
     },
     state: {
@@ -28534,6 +29166,10 @@ export const en = {
     addAllSearch: "Search people, roles and agents",
     addAllSearchPersonal: "Search people and agents",
     groupAgents: "Agents",
+    /** The Workspace apps a file can be shared with, and the line under one: whose it is. */
+    groupApps: "Apps",
+    app: "App",
+    appOf: "App, by {{name}}",
     /** On the phone, beside a row while everyone edits: a tap adds them (and limits it). */
     addRow: "Add",
     saved: "Access saved.",
@@ -31640,6 +32276,2135 @@ export const en = {
     /** A transcript row: the speaker raised a hand to speak, or lowered it (no words of theirs). */
     handUp: "(raised a hand)",
     handDown: "(lowered their hand)",
+  },
+  /** A Workspace app's page, and what stands in its place when there is none to show (ADR 0410). */
+  workspaceApps: {
+    /** An app moved as a file (ADR 0403 §11). `message`: what its first Version here says of itself. */
+    package: {
+      message: "Brought in from an App package, where it was Version {{version}}",
+      import: "Import an App package",
+      /** `step`: one of the three below. */
+      stepOf: "Step {{n}} of {{total}} · {{step}}",
+      steps: { file: "The file", declares: "What it declares", where: "Where it goes" },
+      drop: "Drop an App package here",
+      dropLine: "The .zip file an app was exported as",
+      choose: "Choose a file",
+      another: "Choose another file",
+      /** The file they chose. `name`: the app's name, as the file has it. */
+      says: "It says it is {{name}}, Version {{version}}.",
+      building: "Building it to read what it declares",
+      buildingLine: "This can take a few minutes. Nothing is kept yet.",
+      importing: "Building it to keep it",
+      opened: "The file is whole",
+      /** `files`: "398 files", `size`: such as "212 KB". */
+      openedLine: "{{files}}, {{size}}",
+      built: "It was built here",
+      withPackages_one: "With {{count}} npm package",
+      withPackages_other: "With {{count}} npm packages",
+      noPackages: "It uses no npm package.",
+      /** Over the list of all the app is made of and asks for. */
+      found: "The build found all of this in its source. What the file says of itself isn't shown here.",
+      unsigned: "An App package isn't signed. If you don't know who made it, read its source.",
+      groups: {
+        /** Code of the app that runs with nobody using it. */
+        itself: "Runs by itself",
+        tools: "Tools and App skills",
+        app: "The app",
+      },
+      /** Changes to the app's tables, which start empty. */
+      tables_one: "{{count}} change makes its tables, which start empty",
+      tables_other: "{{count}} changes make its tables, which start empty",
+      /** Heads what it asks for that apps can't be given yet. */
+      cantLive: "It can't go live yet",
+      /** `things`: a list, such as "Browser: The insurer's site". */
+      cantLiveLine: "It arrives all the same and waits for what apps can't be given yet: {{things}}.",
+      readSource: "Read its source",
+      /** Heads the list of the App package's files. */
+      allFiles: "All its files",
+      newVersion: "A new Version of {{name}}",
+      newVersionLine: "It becomes Version {{version}} and keeps the app's data.",
+      copy: "A separate copy",
+      copyLine: "A new app with no data",
+      /** Its name in lowercase letters and hyphens, such as clinic-inbox. */
+      handle: "Name in addresses and tools",
+      handleExample: "Such as {{example}}",
+      arrivesDraft: "It arrives as a Draft that only you use. Nothing is approved and no account is connected.",
+      arrivesVersion: "What it asks for beyond what {{name}} already has waits for approval.",
+      refused: "It wasn't imported",
+      next: "Next",
+      importIt: "Import",
+      imported: "{{name}} arrived as a Draft",
+      importedVersion: "Version {{version}} of {{name}} is built",
+      export: "Export an App package",
+      /** Heads the list of an app's Versions, beside that button. */
+      everyVersion: "Every Version",
+      exportTitle: "Export {{name}} as an App package",
+      exportLead: "One .zip file that another workspace can import",
+      liveOne: "Version {{version}}, the live one",
+      version: "Version",
+      holds: "It holds",
+      holdsSource: "The app's source as it is",
+      holdsName: "Its name and what it declares",
+      leaves: "It leaves here",
+      leavesData: "Its data and its files",
+      leavesAccounts: "Its accounts and every secret",
+      leavesReach: "Who uses it and what was approved",
+      exportUnsigned: "An App package isn't signed. Whoever imports it approves everything again.",
+      download: "Download",
+    },
+    /** The page's frame, for a screen reader. */
+    page: "Page of {{name}}",
+    /** Beside the app's name: only its owner can use it. */
+    draft: "Draft",
+    draftLine: "Only you can use this app while it is a Draft.",
+    onHold: "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed.",
+    /** Beside its name, in the sidebar and in lists. */
+    paused: "Paused",
+    archived: "Archived",
+    /**
+     * Over an app's page and on its own page in Settings: why it is Paused, or that it is Archived. "Paused by
+     * agentes.chat": the product did it, no person. `name`: a person's.
+     */
+    standing: {
+      person: "Paused by {{name}}. People can read it. Nothing can be changed and it does nothing by itself.",
+      /** The account of whoever paused it is gone. */
+      personGone: "Paused. People can read it. Nothing can be changed and it does nothing by itself.",
+      /** agentes.chat stopped it and shows nothing of it to anyone. */
+      held: "Paused by agentes.chat.",
+      /** The same, where its owner was told. `name`: the owner's. */
+      heldTold: "Paused by agentes.chat. Its owner, {{name}}, was told.",
+      computing: "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit.",
+      killed: "Paused by agentes.chat. Its code kept being ended for using too much memory or computing.",
+      outdated:
+        "Paused by agentes.chat. It needs an update. It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it.",
+      ownerLeft:
+        "Paused by agentes.chat. The person who owned it left the workspace. It is now {{name}}'s, who can resume it.",
+      ownerLeftNobody: "Paused by agentes.chat. The person who owned it left the workspace.",
+      ownerAway: "Paused by agentes.chat. Its owner cannot use this workspace right now.",
+      database: "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does.",
+      files:
+        "Paused by agentes.chat. Some of its files are missing from the storage. It comes back by itself once they are restored.",
+      archived: "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
+      archivedGone: "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
+    },
+    /** What its owner and whoever manages apps do to one, as buttons and in its menu. */
+    act: { pause: "Pause", resume: "Resume", archive: "Archive", restore: "Restore", delete: "Delete" },
+    /** The dialog before one is archived, whose button is `act.archive`. */
+    archiving: {
+      title: "Archive {{name}}?",
+      line: "It stops for everyone, agents too. Its data is kept, and you can restore it.",
+    },
+    /**
+     * The dialog before one is deleted, a line for each, whose button is `act.delete`. `services`: the addresses of the
+     * outside services where the app signed in, listed.
+     */
+    deleting: {
+      title: "Delete {{name}}?",
+      goes: "Its data, files, Versions and accounts are deleted now and for good. Its posts stay, marked as from a deleted app.",
+      signIns: "Sign-ins it holds at {{services}} may stay listed there. Remove them at the service.",
+      backups: "The server's backups may keep a copy for some days.",
+      /** A toast once it is deleted, `name`: the app's. The next one takes its place. */
+      done: "{{name}} was deleted.",
+      notLoggedOut: "It could not log out of {{services}}. It is deleted all the same.",
+    },
+    /**
+     * agentes.chat built an app again, for a newer version of what apps are built with, and a person decides whether it goes
+     * live. `name`: the app's. In the inbox, and over the app's Versions.
+     */
+    update: {
+      ready: "{{name}} has an update ready to go live",
+      failed: "{{name}} needs a fix before it can be updated",
+      /** After either. */
+      until: "The live Version works until {{date}}.",
+      /** Of a Version, in the place of who made it. */
+      by: "Rebuilt by agentes.chat",
+    },
+    /** In the inbox and in a push. `name`: the app's. */
+    pausedNotice: {
+      killed: "{{name}} was paused because its code kept being ended",
+      outdated: "{{name}} is paused until it is rebuilt",
+      database: "{{name}} was paused because its data did not pass a safety check",
+      files: "{{name}} was paused because some of its files are missing from the storage",
+      ownerLeft: "{{name}} was paused because its owner left",
+      /** One of its webhooks (addresses that outside services call), not the whole app. */
+      webhook: "The webhook {{webhook}} of {{name}} was paused because its calls kept failing",
+      /** One of its schedules (code of it that runs by itself at set times), not the whole app. */
+      schedule: "The schedule {{schedule}} of {{name}} was paused because it kept failing",
+      /** Messages were posted where the app reads, and its code failed on them. */
+      messages: "{{name}} no longer hears messages, because its code kept failing on them",
+      computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
+      /** {{by}}: the person who did it. {{name}}: the app, which is the reader's. */
+      person: "{{by}} paused {{name}}",
+      archived: "{{by}} archived {{name}}",
+      other: "{{name}} was paused",
+    },
+    /** In the inbox of whoever looks after an app. `what`: one of `limits` below. */
+    limitNotice: "{{app}} reached a limit: {{what}}",
+    /** In the inbox of whoever manages the workspace's apps, before `usage.most`. */
+    nearNotice: "The workspace's apps used {{percent}}% of today's computing limit",
+    /** Its owner left the workspace, and the app is the reader's now. */
+    passedNotice: "{{name}} is now yours to look after",
+    /** Executions (work of an app that lasts days) that stopped until a person tries them again or cancels them. */
+    halted: {
+      waits_one: "{{count}} halted execution of {{app}} waits for your decision",
+      waits_other: "{{count}} halted executions of {{app}} wait for your decision",
+      /** `why`: one of the reasons below. */
+      because_one: "{{count}} halted execution of {{app}} waits for your decision: {{why}}",
+      because_other: "{{count}} halted executions of {{app}} wait for your decision: {{why}}",
+      /** After a colon, and about one execution or many. `step`: the app's own name for one part of the work. */
+      why: {
+        step_failed: "the step “{{step}}” failed",
+        another_path: "the code no longer fits the steps already done",
+        body_failed: "the code failed",
+        too_many_steps: "the limit of steps was reached",
+        too_old: "the time limit was reached",
+        restored: "the app was archived meanwhile",
+        not_declared: "the live Version has no such webhook",
+        taken_back: "the webhook was taken back",
+        files_lost: "the code is missing from the storage",
+      },
+      /** Calls of outside services to the app's webhooks. The first two are of one webhook. */
+      calls_one: "{{count}} halted call to {{webhook}} of {{app}} waits for your decision",
+      calls_other: "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision",
+      callsBecause_one: "{{count}} halted call to {{webhook}} of {{app}} waits for your decision: {{why}}",
+      callsBecause_other: "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision: {{why}}",
+      callsOver_one: "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
+      callsOver_other: "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days",
+      /** A schedule that failed, then one that failed several times in a row. Nothing waits for a decision. */
+      scheduleOnce: "The schedule {{schedule}} of {{app}} failed",
+      schedule_one: "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
+      schedule_other: "The schedule {{schedule}} of {{app}} failed {{count}} times in a row",
+      /** Messages posted where the app reads, which its code failed on. The app is never told of them again. */
+      messages_one: "{{app}} skipped {{count}} message, because its code failed on it",
+      messages_other: "{{app}} skipped {{count}} messages in a row, because its code failed on them",
+      /** A person took a channel or a folder back from the app, and its code failed as it was told to delete its copies. */
+      takenBack: "{{app}} may still keep copies of a place taken back from it, because its code failed",
+      /** Work of the app waits for the computer its browsers open on, and goes on by itself once that is back. */
+      computer: "{{app}} is waiting for {{computer}}, which is offline",
+      /** Code of the app that kept ending by itself (`listener`: its name), then all of it at once at a limit. */
+      listener_one: "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
+      listener_other: "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row",
+      listenersMemory: "The Listeners of {{app}} are halted. Its code used too much memory {{times}} times in a row.",
+      listenersComputing:
+        "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row.",
+      /** The app's code failed as it was told an account was connected or disconnected, so it may still be signed in. */
+      changes_one: "{{app}} couldn't handle {{count}} change to the account {{account}}",
+      changes_other: "{{app}} couldn't handle {{count}} changes to the account {{account}}",
+      changesOver_one: "{{count}} change to an account of {{app}} was discarded, for nobody decided on it in 30 days",
+      changesOver_other:
+        "{{count}} changes to accounts of {{app}} were discarded, for nobody decided on them in 30 days",
+      over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
+      over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
+    },
+    /**
+     * What an app tells people itself, in its own words. `app`: its name. Past a day's limit one line stands for the
+     * rest, which are not listed.
+     */
+    notices: {
+      more_one: "{{count}} more from {{app}}",
+      more_other: "{{count}} more from {{app}}",
+      moreToday_one: "{{count}} more from {{app}} today",
+      moreToday_other: "{{count}} more from {{app}} today",
+      /** After the app's name, under the newest of several: "Orders · and 3 more". */
+      others_one: "and {{count}} more",
+      others_other: "and {{count}} more",
+      /** For whoever looks after the app. `name`: a person's. */
+      noisy: "{{app}} sent {{name}} more than {{limit}} notifications today. The rest became one.",
+      noisyYou: "{{app}} sent you more than {{limit}} notifications today. The rest became one.",
+      /** In an app's menu: its notifications stop reaching the person's devices, or reach them again. */
+      mute: "Mute",
+      unmute: "Unmute",
+      /** Beside its name in the list of all apps. */
+      muted: "Muted",
+      /** After it was muted. */
+      mutedLine: "{{app}} is muted. What it sends stays in your inbox.",
+    },
+    /** What a result of Go to… is. */
+    one: "Workspace app",
+    /** Under the apps in sight in the sidebar: the rest of them. */
+    more: "More apps",
+    /** The page that lists every app the person can use, hidden ones too. */
+    all: "All apps",
+    ask: "Ask an agent for an app",
+    /** Already in the box where the person writes to the agent, who goes on typing. */
+    askDraft: "I'd like an app. What it should do:",
+    /** Where an app shows in one's own sidebar: the menu on it, and the page's parts. */
+    places: {
+      show: "Show in the sidebar",
+      toMore: "Move to More apps",
+      hide: "Hide from the sidebar",
+      shown: "In the sidebar",
+      hidden: "Hidden from the sidebar",
+    },
+    none: {
+      title: "No apps yet",
+      line: "The apps you can use show up here.",
+      ask: "Say what you need and an agent builds a small app for it. It starts as a Draft that only you can use.",
+      /** `area`: a group of an agent's tools, "Workspace apps". */
+      noBuilder:
+        "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use.",
+    },
+    /** Over a page that is open, when its app was updated meanwhile: a line, and its button. */
+    newVersion: {
+      line: "This app has a new Version. Opening it clears what you haven't saved here.",
+      open: "Open new Version",
+    },
+    /** In place of the page: a title and the line under it. */
+    states: {
+      /** Under `errors.workspaceApps.off`. */
+      off: { line: "Nobody can open an app until they are turned on." },
+      gone: { title: "This app isn't here", line: "It was deleted, or the address is wrong." },
+      /** Over `standing.archived`. */
+      archived: { title: "{{name}} is archived" },
+      notOpen: {
+        title: "{{name}} isn't open to you",
+        line: "Ask {{owner}} to share it with you.",
+        noOwner: "Ask someone who manages apps to share it with you.",
+      },
+      nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },
+      noPage: { title: "{{name}} has no page", line: "It is used through its tools." },
+      /** Over `standing.files`. */
+      filesLost: { title: "{{name}} can't open right now" },
+      needsUpdate: {
+        title: "{{name}} needs an update",
+        line: "It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it.",
+      },
+      failed: {
+        title: "{{name}} didn't open",
+        line: "Its page met a problem as it started. Whoever builds the app can read what went wrong.",
+      },
+    },
+    /** The dialog in which a person adds files to an app, once its page asked for some. */
+    files: {
+      title: "Add files to {{name}}",
+      tooLarge: "{{name}} is larger than {{max}}.",
+      thisTooLarge: "This file is larger than {{max}}.",
+      /** More were chosen than the app takes at a time. */
+      atMost_one: "Choose only one file.",
+      atMost_other: "Choose at most {{count}} files.",
+    },
+    /** The product's own recorder, over a page whose app asked for a recording. */
+    recorder: {
+      title: "Record for {{name}}",
+      who: "{{name}} gets the recording only when you add it.",
+      add: "Add recording",
+      /** It stopped by itself, at the longest there is. */
+      longest: "This is as long as a recording can be. Listen to it, then add it.",
+      /** Unplugged, or taken by a phone call. */
+      lost: "The microphone stopped. What you said until then is kept.",
+      inCall: "You're in a call. You can record once it ends.",
+    },
+    /** Why an app refused what was asked of it. */
+    refusals: {
+      unknownTool: "This app has no such tool.",
+      invalidInput: "What was sent is not what this tool takes.",
+      /** A "read" is a tool that only reads, asked again by itself while the page is open. */
+      notARead: "Only a read can be kept fresh.",
+      /** The app's own code allows no such call, by this person or right now. */
+      denied: "The app doesn't allow this.",
+      tooManyWatches: "A page can keep at most 20 reads fresh.",
+      messageTooLarge: "This is larger than the app takes at once.",
+      answerTooLarge: "The answer was too large to show.",
+      paused: "This app is paused. Nothing can be changed until it is resumed.",
+      updating: "This app is being updated. Try again in a moment.",
+      unreachable: "The app did not answer. Try again.",
+      timedOut: "This took too long and was stopped.",
+      failed: "The app's code failed.",
+      /** `host`: an address on the internet, such as api.example.com. */
+      hostNotApproved: "The app is not approved to call {{host}}.",
+      /** Nobody has connected it, or picked what it stands for. `what`: an account's name in the app. */
+      notBound: "{{what}} is not bound to anything yet.",
+      needsReconnect: "The account {{what}} needs reconnecting.",
+      /** `what`: the name in the app of an account of the person's own. */
+      notLentAccount: "You have not let this app use your account {{what}}.",
+      notLentView: "You have not let this app read the workspace in your name.",
+      /** `what`: a person's name, or the name of what a person has to approve first. */
+      needsApproval: "{{what}} is not approved yet.",
+      stopping: "The app is stopping and takes nothing new.",
+      /** An app sent something to work of its own that has ended, or to a connection it holds that is down. */
+      notRunning: "What this was sent to isn't running.",
+      /** Connections that the app opens to outside services and keeps open. */
+      tooManySockets: "The app has too many connections open.",
+      /** `status`: the number of the service's answer, such as 302. */
+      redirected: "{{host}} sent the call elsewhere ({{status}}), and it was not followed.",
+      handshakeFailed: "The connection to {{host}} could not be opened.",
+      navigationStalled: "{{host}} did not finish loading.",
+      /** Said after navigationStalled, of a browser that shows a certificate. */
+      certificateStalled: "The page may be asking for a certificate from outside the account's addresses.",
+      /** A Visit is one use of a browser by an app's code, always with a capital, as Version. */
+      insecureAddress: "A Visit opens only https addresses.",
+      elementNotFound: "Not there after {{seconds}} s.",
+      /** A field of a page, where agentes.chat typed a password for the app. */
+      fieldMasked: "That field holds a typed secret and can't be read.",
+      visitExpired: "The Visit's browser was closed.",
+      noBrowser: "No browser was free in time.",
+      /** A digital certificate, asked by an app to sign something. */
+      schemeRefused: "This certificate cannot sign that way.",
+      readOnly: "This call may only read.",
+      /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
+      sqlRefused: "The app's data refused a statement: {{what}}.",
+      /** "Statement": a command to a database. */
+      sqlError: "A statement on the app's data failed.",
+      /** Columns of a table. */
+      ambiguousColumns: "Two columns of an answer have the same name.",
+      workspaceFull: "The workspace's storage is full.",
+      appFull: "This app's data is full.",
+      rateLimited: "Too many at once. Try again in {{seconds}} s.",
+      /** `what`: one of `limits` below. */
+      limitReached: "The app reached a limit: {{what}}.",
+    },
+    limits: {
+      calls: "too many calls at the same time",
+      bytes: "too much data on its way at the same time",
+      requests: "too many calls to outside addresses at the same time",
+      /** The bytes of all the files that were written since the day began. */
+      uploads: "how much can be stored in a day",
+      /** The channels, files, pages and tasks it was given to read. */
+      reads: "how often it can read the workspace in a day",
+      /** Code of the app that keeps running all the time ("Listener" in every language). */
+      listeners: "how many Listeners may run",
+      /** To outside services, of the kind that stays open. */
+      sockets: "how many connections it may have open",
+      input: "how large what it is sent may be",
+      answer: "how large an answer may be",
+      time: "how long one call may take",
+      rate: "too much in a short time",
+      posts: "how often it can post in a day",
+      makes: "how much it can create in a day",
+      executions: "how many executions may go on at the same time",
+      /** Work it gave an agent of the workspace and that stands in line. */
+      assignments: "how much work may wait for an agent",
+      /** "Statement": a command to a database. */
+      statement: "how large a statement on its data may be",
+      data: "how much data it may keep",
+      other: "what one app may use",
+    },
+    /** One of the apps people and agents make here, where others are near. */
+    oneOf: "Workspace app",
+    /** Heads the list of them in Settings › Apps. */
+    made: "Made in this workspace",
+    /** On an app of that list: nobody owns it, or no Version of it is live yet. */
+    noOwner: "No owner",
+    nothingLive: "Nothing live yet",
+    /** On its own page there: a button that opens the app itself. */
+    openApp: "Open the app",
+    /** Heads whether it runs, with its buttons. */
+    running: "State",
+    live: "It runs for whoever can use it.",
+    tools: {
+      /** The list of an app's tools, for whoever says which of them agents may be given. */
+      title: "Tools for agents",
+      hint: "Whoever manages an agent can give it the tools offered here.",
+      /** Both are numbers of tools. */
+      offeredOf: "Offered to agents: {{offered}} of {{total}}",
+      /** A switch's name for a screen reader. `tool`: the tool's title, in the app's own words. */
+      offer: "Offer {{tool}} to agents",
+      /** In place of the choice, on the phone. */
+      off: "Not offered",
+      agents_one: "{{count}} agent has it",
+      agents_other: "{{count}} agents have it",
+      /** Under the agents that have it, in their list. */
+      moreAgents_one: "{{count}} more that isn't shown to you",
+      moreAgents_other: "{{count}} more that aren't shown to you",
+      none: "No tools for agents yet",
+      /** Heads the tools the app keeps for its own page: no agent can be given them. */
+      pageOnly: "Only for its page",
+      /** Under the list, for the app's owner, who may only take a tool back. */
+      ask: "You can stop offering a tool. To offer one, ask someone who manages apps.",
+      /** While no agent is told of the App skills it brings: what is so, then one line of what to do about it. */
+      skills: {
+        unread: "No agent has this app, so none reads its App skills.",
+        /** All its tools are for its own page. */
+        noTools: "They come with a tool, and it has none for agents.",
+        offer: "Offer one of its tools first.",
+        give: "Whoever manages an agent gives it the app, on the agent's page.",
+      },
+      /** What a tool may do. */
+      kind: {
+        read: "Only reads",
+        internal: "Changes the app's own data",
+        external: "Acts outside the workspace",
+      },
+      /** Whether a person is asked before an agent's call. */
+      choice: {
+        /** The choice's name for a screen reader. */
+        label: "Before an agent uses {{tool}}",
+        ask: "Ask every time",
+        /** Its code decides at each call. */
+        app: "The app decides",
+        never: "Never ask",
+      },
+    },
+    /** The addresses on the internet an app may call, in Settings › Apps, under `reach.groups.outside`. */
+    outside: {
+      hint: "Services on the internet that a person let this app call. It reaches no other.",
+      web: "Any public site",
+      unused: "The live Version doesn't call it",
+      takeBack: "Take back",
+      /** The same button, for a screen reader. */
+      takeBackName: "Take back {{host}}",
+      /** The dialog before that. `name`: the app's. */
+      asking: "Stop {{name}} calling {{host}}?",
+      askingLine: "Its calls there end at once. Calling it again takes a new approval.",
+    },
+    /**
+     * The accounts of outside services an app uses ("conta" in Portuguese), under `reach.groups.account`, and the dialog
+     * a person connects one in. An account's name comes from the app and is never translated.
+     */
+    accounts: {
+      hint: "Accounts at outside services that this app uses. Their secrets go to that service alone.",
+      connected: "Connected",
+      as: "Connected as {{name}}",
+      by: "Connected by {{name}}",
+      not: "Not connected",
+      needs: "Needs reconnecting",
+      /** In the inbox and in a push. `name`: the app's. */
+      notice: "An account of {{name}} needs reconnecting",
+      /** `hosts`: addresses on the internet, such as api.example.com. */
+      goesTo: "Its secrets go only to {{hosts}}.",
+      waits: "Waiting for approval",
+      unused: "The live Version doesn't use it",
+      missing: "Taken back. The live Version still uses it and is refused.",
+      why: {
+        app: "The app says it stopped working.",
+        /** `said`: the app's own words. */
+        said: "The app says: {{said}}",
+        vaultGone: "The Vault item it used was deleted.",
+        vaultUnshared: "The Vault item it used is no longer shared with whoever picked it.",
+        vaultRemoved: "The app was taken off the Vault item it used.",
+        vaultEmpty: "The Vault item it used has nothing in it any more.",
+        unreadable: "What was saved for it can't be opened any more.",
+        fields: "The app asks for something else now.",
+        signIn: "The app needs a new sign-in, for it asks for something else at the service now.",
+        /** The service didn't renew the sign-in, as "Sign in with …" ends. `said`: the service's own words. */
+        refused: "The service ended the sign-in.",
+        refusedSaid: "The service ended the sign-in: {{said}}",
+        ended: "Its sign-in ran out and nothing renews it.",
+        expired: "Its certificate expired.",
+        clientRefused: "The service doesn't accept the Sign-in client any more.",
+        clientGone: "The Sign-in client it used was removed or replaced.",
+        /** The person let the app hold a sign-in of theirs, which is made on a page of the app. */
+        unpaired: "You haven't signed in on the app's page yet.",
+      },
+      act: { connect: "Connect", reconnect: "Reconnect", replace: "Replace", disconnect: "Disconnect" },
+      /** The dialog's title, by what it does. */
+      title: {
+        connect: "Connect {{account}}",
+        reconnect: "Reconnect {{account}}",
+        replace: "Replace {{account}}",
+        /** One more of many of a kind, such as a company's clients at a portal. */
+        add: "Add an account to {{account}}",
+      },
+      /** Under that title. `app`: the app's name. */
+      line: "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address.",
+      fill: "Fill from a Vault item",
+      /** Beside a field: picks a Vault item in place of typing. */
+      use: "Use the Vault",
+      typeIt: "Type it",
+      /** Beside a field's name: the app's code gets the value itself. */
+      readable: "The app can read this",
+      readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** After a field's name, in lower case: it may stay empty. */
+      optional: "optional",
+      /** On a button of a field that holds something: what it holds goes, and nothing takes its place. */
+      clear: "Leave empty",
+      /** Under a field that takes a digital certificate, a file such as company.pfx, and its password. */
+      signs: "The app calls and signs with this certificate, and never gets its key.",
+      filePassword: "File password, if it has one",
+      issuedBy: "Issued by {{name}}",
+      validUntil: "Valid until {{date}}",
+      /** In its place in the last 30 days, and of many: `date` is the first's. */
+      ends_one: "Its certificate ends on {{date}}",
+      ends_other: "{{count}} certificates end soon, the first on {{date}}",
+      /** What a field holds, in the dialog that fills one in again. */
+      kept: "Saved",
+      new: "New value",
+      empty: "Nothing yet",
+      fromVault: "From the Vault: {{title}}",
+      vaultOf: "A Vault item picked by {{name}}",
+      vaultSome: "A Vault item",
+      change: "Change",
+      keep: "Keep the saved one",
+      set: "{{count}} of {{total}} filled in",
+      /** The app tried what was filled in and it didn't pass. Under it, what the service answered. */
+      check: {
+        failed: "It isn't connected. The check answered:",
+        silent: "It isn't connected. The check didn't pass.",
+        timed_out: "It isn't connected. The check took too long.",
+        unavailable: "It isn't connected. The app can't run its check right now.",
+      },
+      without: "Connect without the check",
+      disconnecting: "Disconnect {{account}}?",
+      disconnectingLine: "What was filled in is deleted, and {{app}} can't use it until someone connects it again.",
+      /** Before the app's use of it is taken back. */
+      asking: "Stop {{app}} using {{account}}?",
+      askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
+      /** Of an account someone signs in to at the service. `host`: the service's address, such as login.example.com. */
+      disconnectingSignIn: "The service keeps the permission it gave until someone removes it at {{host}}.",
+      /** The same two, of an account the app signs in to by itself: it is the app that signs out, or can't any more. */
+      disconnectingHeld:
+        "{{app}} stops using it now and signs out at {{hosts}} by itself. If that fails, the sign-in may stay listed there.",
+      askingHeld:
+        "{{app}} can't reach {{hosts}} any more, not even to sign out, so its sign-in may stay listed there. Disconnect it first to have the app sign out.",
+      /** Where someone signs in to an account the app holds itself, and the button that opens it. */
+      onPage: "Someone signs in on a page of the app.",
+      openPage: "Open the app's page",
+      /** Many accounts of one kind, such as the team's phones: how many work, how many don't, and their list. */
+      many_one: "{{count}} connected",
+      many_other: "{{count}} connected",
+      manyBroken_one: "{{count}} needs reconnecting",
+      manyBroken_other: "{{count}} need reconnecting",
+      seeMany: "See them",
+      /** While there are none: opens the list, to add the first ones. */
+      addFirst: "Add accounts",
+      addOne: "Add one",
+      /** What the app calls one of many, such as a client's number: the first field of its dialog. */
+      name: "Name in the app",
+      nameHint: "What tells this account from the others, such as the client's number. It can't be changed later.",
+      /** Many at once, from a CSV file (a spreadsheet saved as text) with an account on each row. */
+      several: {
+        open: "Add several",
+        title: "Add several to {{account}}",
+        line: "They come from a CSV file, an account on each row. No app and no agent sees the files, and they aren't kept.",
+        /** Over the names of the columns, as they are in the file. `key` is one of them, and is never translated. */
+        columns: "The file's columns",
+        columnsHint: "Under key goes what the app calls each account, such as the client's number.",
+        /** Of an account that uses certificates (files such as company.pfx). */
+        columnsFiles: "Under a certificate goes the name of its file, such as company.pfx.",
+        empty: "Download the empty file",
+        file: "CSV file",
+        certificates: "Certificate files",
+        certificatesHint: "All those the CSV file names, picked together.",
+        files_one: "{{count}} file",
+        files_other: "{{count}} files",
+        add: "Add them",
+        reading: "Reading the file",
+        /** How many of the file's accounts were gone through. */
+        done: "{{done}} of {{total}}",
+        stays: "Closing this page stops it. What is connected by then stays.",
+        had_one: "{{count}} was there already and was left as it was",
+        had_other: "{{count}} were there already and were left as they were",
+        failed_one: "{{count}} wasn't connected",
+        failed_other: "{{count}} weren't connected",
+        left_one: "{{count}} wasn't tried",
+        left_other: "{{count}} weren't tried",
+        unchecked_one: "{{count}} was connected without the app's check, which can't run right now",
+        unchecked_other: "{{count}} were connected without the app's check, which can't run right now",
+        unnamed_one: "{{count}} certificate is named by no row",
+        unnamed_other: "{{count}} certificates are named by no row",
+        /** A row of the file, by its number in a spreadsheet. */
+        row: "Row {{row}}",
+        noName: "No name",
+        /** Under the rows that weren't connected. */
+        mend: "Mend those rows and add the same file again. The ones that are connected are left as they are.",
+        again: "Add a file again",
+        /** After why the app is paused or archived ("Paused by agentes.chat. ..."). */
+        waits:
+          "Once it runs again, several can be added from a file. The same file again adds only the ones that are missing.",
+        /** On the phone. */
+        onWeb: "Several at once are added on the web.",
+      },
+      findMany: "Search by name",
+      noneFound: "None has that name.",
+      /** In the inbox. `count`: how many of an app's accounts, `app`: its name. */
+      noticeMany_one: "{{count}} account of {{app}} needs reconnecting",
+      noticeMany_other: "{{count}} accounts of {{app}} need reconnecting",
+      noticeEnds_one: "A certificate in {{app}} ends on {{date}}",
+      noticeEnds_other: "{{count}} certificates in {{app}} end soon, the first on {{date}}",
+    },
+    /**
+     * What a person lends an app of their own: an account of an outside service (such as their mailbox) that they connect
+     * for themselves, on a card before the app's page, and take back in their settings.
+     */
+    lending: {
+      /** Over the card, one line an account. */
+      title_one: "Let {{app}} use your account?",
+      title_other: "Let {{app}} use your accounts?",
+      own: "Your own account. The app never sees the sign-in.",
+      /** `fields`: the names of what a person fills in, such as "Server". */
+      ownReads: "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in.",
+      /** When the app may use it, chosen beside it. `when`: that choice's name for a screen reader. */
+      when: "When {{app}} may use {{account}}",
+      inUse: "While I use it",
+      away: "Also when I'm away",
+      /** Under the account, what that choice means. */
+      inUseLine: "Only in what you do with the app, on its page or through an agent.",
+      awayLine: "Also in work the app does while you aren't there, such as something that takes days.",
+      /** `hosts`: addresses on the internet the app would send the account to, which the person hasn't agreed to. */
+      newHost: "It asks to use it at a new address too: {{hosts}}.",
+      /** `fields`: the names of what a person filled in, such as "Server", which the app would read by now. */
+      newField: "It asks to read {{fields}} too. Until you allow it, it doesn't use your account.",
+      allow: "Allow",
+      /** Over the app's page, before a button "Review". */
+      strip: {
+        notLent: "{{app}} doesn't use your account {{account}}. Some of this page stays empty.",
+        needsReconnect: "Your account {{account}} needs reconnecting.",
+        newHost: "{{app}} asks to use your account {{account}} at a new address.",
+        newField:
+          "{{app}} asks to read more of your account {{account}}. Until you allow it, it doesn't use the account.",
+      },
+      /** In the inbox and in a push. `name`: the app's. */
+      notice: "Your account in {{name}} needs reconnecting",
+      noticeHost: "{{name}} asks to use your account at a new address",
+      noticeField: "{{name}} asks to read more of your account",
+      noticeNew: "{{name}} asks to use another account of yours",
+      /** Opens what an app holds of the person's, from its menu and its page. */
+      open: "What it holds of yours",
+      /** The list of apps in one's own settings: under an app's name. `accounts`: the accounts' names in the app. */
+      holds_one: "Uses your account {{accounts}}",
+      holds_other: "Uses your accounts {{accounts}}",
+      holdsNothing: "Holds nothing of yours",
+      needs: "An account needs reconnecting",
+      search: "Search apps",
+      /** A filter of that list, beside "Muted". */
+      holding: "Holding something",
+      /** No app is left by the filters. */
+      none: "No app here. Turn a filter off to see the others.",
+      /** On the page of one app. */
+      accounts: "Your accounts",
+      asksNothing: "This app asks for nothing of yours.",
+      notLent: "You don't lend it. The app asks for it on its page.",
+      /** `when`: "2 hours ago". */
+      takenBack: "You took it back {{when}}. The app asks for it again on its page.",
+      notices: "Notifications",
+      muteLine: "They stay in your inbox and stop reaching your devices.",
+      takeBack: "Take it back",
+      keep: "Keep it",
+      /** Before it is taken back. */
+      taking: "Take {{account}} back from {{app}}?",
+      takingLine:
+        "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them.",
+      /** What the app reads of the workspace in the person's own name: what that person can see there. */
+      view: {
+        title: "Let {{app}} read in your name?",
+        /** Over a card that asks for this and for accounts. */
+        both: "What {{app}} asks of you",
+        /** Names it, on the card and in the settings. */
+        name: "What you can see",
+        line: "It reads what you yourself can see, short of your direct conversations. It only reads, and you can take this back.",
+        strip: "{{app}} reads nothing of the workspace in your name. Some of this page stays empty.",
+        notice: "{{name}} asks to read in your name",
+        /** Under an app's name in the list of apps, and on its page once the person lets it. */
+        holds: "Reads in your name",
+        taking: "Stop {{app}} reading in your name?",
+        takingLine: "It stops reading at once. Copies it already made may remain in its data.",
+        closed: "This app isn't open to you any more.",
+        /** A list by place and day, on the app's page in one's own settings. */
+        reads: "What it read in your name",
+        readsHint: "The last 90 days. Only you can see this.",
+        readsNone: "It read nothing in your name in the last 90 days.",
+        /** Under a filter by kind, such as "Files". */
+        readsNoneLike: "It read nothing like this in your name.",
+        find: "Search by channel or by what started it",
+        /** In place of a channel's name: the app read which channels the person is in; one they left since. */
+        channels: "The list of your channels",
+        left: "A channel you are no longer in",
+        /** Both are numbers: how many messages, files, pages or tasks, and how often. */
+        amount: "Items: {{items}}. Reads: {{reads}}.",
+        /** What had it read. `by`: what of the app or which agent, such as "The schedule digest". */
+        using: "While you used it",
+        away: "While you were away: {{by}}",
+        message: "A new message",
+        /** Heads each fact of one line of that list. */
+        last: "Last read",
+        ended: "How it ended",
+        amounts: "How much",
+      },
+    },
+    /**
+     * An account a person connects by signing in at its service, as with "Sign in with …". A "Sign-in client" ("Cliente
+     * de login" in Portuguese) is what that service knows the workspace by: an ID and a secret someone creates there.
+     */
+    signIn: {
+      /** The button that leaves for the service. `host`: its address, such as login.example.com. */
+      go: "Sign in at {{host}}",
+      /** Over the list of what is asked of the service, each a word of the service's own. */
+      scopes: "What it asks for there",
+      noScopes: "It asks for nothing in particular.",
+      /** With which Sign-in client. `client`: its ID. */
+      with: "Uses the workspace's Sign-in client {{client}}.",
+      withOwn: "Uses this app's own Sign-in client {{client}}.",
+      withItself: "Uses the Sign-in client the app got from the service by itself.",
+      itself: "The app asks {{host}} for a Sign-in client by itself as you sign in.",
+      none: "This workspace has no Sign-in client for {{host}} yet.",
+      /** Under it, for whoever manages apps. */
+      noneAdd: "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it.",
+      /** Under it, for anyone else. */
+      noneAsk: "Someone who manages apps has to add one first.",
+      /** Under it, on the phone. */
+      noneWeb: "Add one in agentes.chat on the web, in Settings\u00a0›\u00a0Apps.",
+      refusedClient: "{{host}} didn't give the app a Sign-in client.",
+      add: "Add a Sign-in client",
+      /** How it ended, once the person is back. */
+      ended: {
+        denied: "{{host}} says the sign-in was cancelled. Nothing was changed.",
+        wrong_service: "Another service answered in place of {{host}}. Nothing was changed.",
+        refused: "{{host}} didn't accept the sign-in.",
+        client_refused: "{{host}} didn't accept the Sign-in client. Check its ID and its secret.",
+        unreachable: "{{host}} didn't answer. Try again in a moment.",
+        changed: "Someone connected this account meanwhile, or the app changed. Nothing was changed.",
+        not_allowed: "You can't connect this account any more.",
+      },
+      over: "This sign-in is over. Sign in again.",
+    },
+    /** The workspace's Sign-in clients: the list in Settings › Apps, and the form one is pasted in. */
+    clients: {
+      title: "Sign-in clients",
+      hint: "What an outside service knows this workspace by when someone signs in there to connect an app's account.",
+      /** The form's title. `host`: the service's address. */
+      for: "Sign-in client for {{host}}",
+      line: "Create it at {{host}}, where an administrator may have to approve it.",
+      returnUrl: "Return address",
+      returnHint: "Paste it at {{host}} exactly as it is. People come back to it after they sign in.",
+      id: "Client ID",
+      idMissing: "Paste the client ID.",
+      secret: "Client secret",
+      secretHint: "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none.",
+      secretSaved: "Saved. Leave it empty to keep it.",
+      /** The secret goes to another address than the one people sign in at. `host`: that one, `tokenHost`: the other. */
+      elsewhere:
+        "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service.",
+      scopes: "Scopes",
+      scopesHint: "What this workspace's apps ask for there. Allow them if the service wants a list.",
+      whose: "Who uses it",
+      all: "Every app of the workspace",
+      /** `app`: the app's name. */
+      only: "Only {{app}}",
+      hasSecret: "Client ID {{client}}, with a secret",
+      noSecret: "Client ID {{client}}, without a secret",
+      registered: "{{app}} got it from the service by itself",
+      /** The name the service gave the client. */
+      named: "Its name there is {{name}}",
+      saved: "Added by {{name}} {{when}}",
+      accounts_one: "{{count}} account of {{apps}} uses it",
+      accounts_other: "{{count}} accounts of {{apps}} use it",
+      unused: "No account uses it",
+      /** A service an app signs in at, with no client yet. */
+      wanted: "{{app}} signs in there and has no Sign-in client yet",
+      wantedItself: "{{app}} asks the service for one by itself as someone signs in",
+      add: "Add",
+      change: "Change",
+      remove: "Remove",
+      removing: "Remove the Sign-in client for {{host}}?",
+      /** `apps`: the names of the apps the accounts are of. */
+      removingLine_one: "{{count}} account of {{apps}} stops working.",
+      removingLine_other: "{{count}} accounts of {{apps}} stop working.",
+      removingUnused: "No account uses it.",
+      /** After it: what stays at the service. The second: of a client the app got by itself, which nobody can delete there. */
+      removingThere: "Delete the client at {{host}} as well, and remove the grant there.",
+      removingItself: "The client stays at {{host}}, unused.",
+      /** Another client ID is about to take the place of the saved one. */
+      replacing_one:
+        "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
+      replacing_other:
+        "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again.",
+      replace: "Replace it",
+    },
+    /**
+     * An app's schedules: when code of its own runs by itself, such as every day at 9:00. The page of one, and its row in a
+     * list. A schedule's name comes from the app and is never translated. For people a schedule "ran".
+     */
+    schedules: {
+      title: "Schedules",
+      hint: "When this app's code runs by itself. Nobody has to approve it, for it reaches nothing more that way.",
+      of: "Schedule of {{app}}",
+      /** In place of words such as "Every day at 9:00", where no words fit. `cron`: five fields, such as 0 9 1 1,7 *. */
+      cron: "By the cron {{cron}}",
+      /** Beside its name, once someone switched it off. */
+      off: "Off",
+      next: "Next {{when}}",
+      last: "Last ran {{when}}",
+      lastFailed: "Failed {{when}}",
+      never: "Not run yet",
+      gone: "The live Version doesn't have it, so it doesn't run.",
+      /** Heads how often it runs and its switch. */
+      times: "Times",
+      often: "How often",
+      nextTime: "Next time",
+      switch: "Runs by itself",
+      switchHint: "Switched off, it skips its times until someone switches it on.",
+      /** Over its page, why it doesn't run. */
+      stands: {
+        appPaused: "{{app}} is paused. Once it goes on, this schedule runs once for all it missed.",
+        appArchived: "{{app}} is archived. This schedule doesn't run.",
+        paused: "Paused by agentes.chat, for it kept failing. Once resumed, it runs once for all it missed.",
+        off: "Switched off {{when}}. It skips its times until someone switches it on.",
+      },
+      /** After one of those: how many times came and went. */
+      missed_one: "It has missed {{count}} time.",
+      missed_other: "It has missed {{count}} times.",
+      goesOn: "{{schedule}} runs again",
+      switchedOff: "{{schedule}} is off",
+      /** The record of the times it ran. */
+      ran: {
+        title: "When it ran",
+        older: "Show older ones",
+        state: {
+          going: "Running",
+          retrying: "Failed, tries again",
+          /** The work it started isn't over. */
+          started: "Under way",
+          done: "Done",
+          failed: "Failed",
+          /** The work it started stopped until a person decides. */
+          halted: "Halted",
+          left: "Given up",
+        },
+        /** `count`: earlier times it made up for by this one run, then times that came as it ran and were passed over. */
+        missed_one: "Also for {{count}} it missed",
+        missed_other: "Also for {{count}} it missed",
+        skipped_one: "{{count}} time skipped as it ran",
+        skipped_other: "{{count}} times skipped as it ran",
+        /** Before the titles of the first few of them. */
+        started_one: "Started {{count}} execution:",
+        started_other: "Started {{count}} executions:",
+        why: {
+          off: "Someone switched it off",
+          not_declared: "The live Version no longer had it",
+          restored: "The app was archived meanwhile",
+        },
+      },
+    },
+    /**
+     * An app's Listeners ("Listener" in every language): code of its own that agentes.chat keeps running all the time, such
+     * as to hold a connection open to a service. An app may run one for each of many things, such as its phone numbers, and
+     * each is a Listener to people. `listener`: its name, which comes from the app and is never translated.
+     */
+    listeners: {
+      title: "Listeners",
+      hint: "Code of this app that keeps running all the time, even when nobody uses the app.",
+      of: "Listener of {{app}}",
+      /** One of several that the app runs of `listener`. */
+      oneOf: "Listener {{listener}} of {{app}}",
+      /** How many of one the app started. */
+      keys_one: "The app started {{count}}",
+      keys_other: "The app started {{count}}",
+      noKeys: "The app hasn't started it",
+      unused: "The live Version doesn't have it, so it doesn't run.",
+      missing: "Taken back. The live Version still has it, and it doesn't run.",
+      /** For a screen reader. */
+      takeBackName: "Take back {{listener}}",
+      /** The dialog before that. `name`: the app's. */
+      asking: "Stop {{name}} keeping {{listener}} running?",
+      askingLine: "It is told to end at once, and stays stopped. Running it again takes a new approval.",
+      state: {
+        starting: "Starting",
+        running: "Running",
+        waiting: "Waiting to start again",
+        stopped: "Stopped",
+        halted: "Halted",
+        /** Its app is paused. */
+        paused: "Paused with the app",
+      },
+      /** `when`: such as "today 10:44" or "now". */
+      since: "Since {{when}}",
+      next: "Starts again {{when}}",
+      restarts_one: "Ended {{count, number}} time in 24 hours",
+      restarts_other: "Ended {{count, number}} times in 24 hours",
+      /** `why`: one of the reasons in `ended`. */
+      lastEnded: "Last ended {{when}}: {{why}}",
+      /** Why one ended, after a colon or by itself with a capital. */
+      ended: {
+        returned: "its code came to an end",
+        threw: "its code failed",
+        memory: "the app used too much memory",
+        computing: "the app computed for too long",
+        crashed: "the app's code stopped running",
+        person: "a person stopped it",
+        app: "the app stopped it",
+        new_version: "another Version went live",
+        new_process: "agentes.chat restarted",
+        paused: "the app was paused",
+        workspace_hold: "the workspace was put on hold",
+        platform: "apps couldn't run",
+        /** For a reason this app doesn't know yet. */
+        other: "it ended",
+      },
+      halted: {
+        endings_one: "Ended {{count}} time in a row",
+        endings_other: "Ended {{count}} times in a row",
+        memory_one: "The app's code was ended {{count}} time in a row, for using too much memory",
+        memory_other: "The app's code was ended {{count}} times in a row, for using too much memory",
+        computing_one: "The app's code was ended {{count}} time in a row, for computing too long",
+        computing_other: "The app's code was ended {{count}} times in a row, for computing too long",
+      },
+      stoppedBy: {
+        person: "A person stopped it",
+        app: "The app stopped it",
+        approval: "Nobody lets it keep running any more",
+      },
+      /** Over its page, why it doesn't run. */
+      stands: {
+        appPaused: "{{app}} is paused. This Listener starts again once the app goes on.",
+        appArchived: "{{app}} is archived. This Listener doesn't run.",
+        halted: "Halted {{when}}. It runs again once someone starts it.",
+        person: "A person stopped it {{when}}. The app can't start it, only a person can.",
+        app: "The app stopped it {{when}}. It runs again once the app or a person starts it.",
+        approval: "Nobody lets it keep running any more. It runs again once someone who manages apps approves it.",
+      },
+      /** After it halted. `count`: the others, which halted at the same moment. */
+      together_one: "Starting it starts {{count}} more that halted with it.",
+      together_other: "Starting it starts {{count}} more that halted with it.",
+      fact: {
+        /** What the app itself says it is doing. */
+        status: "Doing now",
+        since: "Since",
+        next: "Starts again",
+        restarts: "Ended",
+        last: "Last ended",
+      },
+      inADay_one: "{{count, number}} time in 24 hours",
+      inADay_other: "{{count, number}} times in 24 hours",
+      act: { start: "Start", stop: "Stop", restart: "Restart" },
+      done: {
+        start: "{{listener}} starts",
+        stop: "{{listener}} stops, and stays stopped until a person starts it",
+        restart: "{{listener}} starts again",
+      },
+      /** The record of how it ended. */
+      endings: "How it ended",
+      never: "It hasn't ended yet",
+      older: "Show older ones",
+      ran: "Ran {{time}}",
+      noLog: "Nothing in the last 30 days",
+      olderLog: "Show older lines",
+      /** In place of one's name, where every one the app has halted together. */
+      all: "All its Listeners",
+    },
+    /**
+     * A page of an app's browser that waits for a person: on its card in a channel, in the notification and on a page of its
+     * own. `name`: the app's in `title`, else who had control.
+     */
+    handOff: {
+      title: "{{name}} needs a person in its browser",
+      done: "{{name}} did it at {{time}}",
+      gaveUp: "{{name}} gave up at {{time}}",
+      missed: "Nobody did it in time.",
+      closed: "The browser closed, so nobody is needed.",
+      since: "In the hands of {{name}} since {{time}}",
+      typed: "What the app typed stays hidden, and nobody can change it.",
+    },
+    /**
+     * The connections that the app's code opens to outside services and keeps open, on what the app does, on one of its
+     * Listeners and on a step of its work. What went over one is never said, only how much.
+     */
+    sockets: {
+      open: "Open connections",
+      closed: "Closed connections",
+      hint: "Connections of this app to outside services that stay open, for messages both ways.",
+      /** `name`: of the app's code, never translated. */
+      openedBy: "Opened by {{name}}",
+      /** How long it is or was open. `time`: such as "3 h". */
+      lasted: "Open for {{time}}",
+      /** By the app, from the service. `size`: such as "1.2 MB". */
+      received_one: "{{count, number}} message received ({{size}})",
+      received_other: "{{count, number}} messages received ({{size}})",
+      sent_one: "{{count, number}} message sent ({{size}})",
+      sent_other: "{{count, number}} messages sent ({{size}})",
+      /** `why`: one of `why` below. `code`: the number a connection is closed with, such as 1001. */
+      code: "{{why}} (code {{code}})",
+      why: {
+        app: "The app closed it",
+        service: "The service ended it",
+        host: "A person took back the address it was open to",
+        account: "The account it used was taken away",
+        large: "A message was too large",
+        slow: "One side took too long to read its messages",
+        restarted: "agentes.chat restarted",
+        /** The call, the step or the Listener. */
+        ended: "What opened it came to an end",
+        unreadable: "The service sent something that can't be read",
+        crashed: "The app's code stopped running",
+        other: "agentes.chat closed it",
+      },
+    },
+    /**
+     * An app's webhooks: addresses of its own that outside services call. The page of one, under `reach.groups.webhook`.
+     * A webhook's name comes from the app and is never translated. A "call" is what a service sends to the address.
+     */
+    webhooks: {
+      hint: "Addresses of this app that outside services call. Each answers once a person approved it.",
+      none: "No outside service can call it.",
+      of: "Webhook of {{app}}",
+      paused: "Paused",
+      /** `methods`: how a service may call, such as "GET and POST", never translated. */
+      methods: "Called with {{methods}}.",
+      unused: "The live Version doesn't have it, so it answers nobody.",
+      missing: "Taken back. The live Version still has it, and it answers nobody.",
+      gone: "Taken back. It answers nobody.",
+      /** Calls that stopped until a person tries them again or discards them. */
+      halted_one: "{{count}} halted call waits for a decision.",
+      halted_other: "{{count}} halted calls wait for a decision.",
+      /** The dialog before it is taken back. `name`: the app's. */
+      asking: "Stop outside services calling {{name}} at {{webhook}}?",
+      askingLine:
+        "Its address answers nobody from then on, and calls still to be handled halt. Opening it again takes a new approval.",
+      /** Over its page, why its calls are kept or turned away. */
+      stands: {
+        appPaused: "{{app}} is paused. Calls are kept and handled once it runs again, the oldest first.",
+        appArchived: "{{app}} is archived. This webhook answers nobody.",
+        paused: "Paused by agentes.chat, for its calls kept failing. New ones are kept until someone resumes it.",
+      },
+      waiting_one: "{{count}} call is kept and not handled yet",
+      waiting_other: "{{count}} calls are kept and not handled yet",
+      resumed: "{{webhook}} takes calls again",
+      address: {
+        title: "Its address",
+        hint: "Give it to the service that calls. It stays the same for every Version of the app. Whoever has it can call it, so show it only to those who need it.",
+        /** In its place until the person asks to see it. */
+        hidden: "Hidden",
+        show: "Show the address",
+        copied: "Address copied",
+        renew: "Make a new address",
+        asking: "Make a new address for {{webhook}}?",
+        askingLine: "The one it has now stops at once. No call gets in until the service has the new one.",
+        renewed: "The new address is ready. The one before answers nobody.",
+      },
+      check: {
+        /** Heads the address and how a call is checked. */
+        title: "Address and checks",
+        /** Beside it, what it is called with. */
+        takes: "Called with",
+        size: "Up to",
+        signed: "Who calls",
+        /** `header`: a part of a call that carries its signature, such as X-Hub-Signature-256. */
+        hmac: "By a signature in {{header}}",
+        standard: "By a signature, as Standard Webhooks has it",
+        none: "Nobody checks who calls. Whoever has the address can send anything.",
+        get: "A GET carries no signature, so it runs the app's code for whoever has the address.",
+        secret: "Its secret",
+        /** `field` and `account`: names of the app's. */
+        account: "{{field}} of the account {{account}}",
+        made: "Made {{when}}",
+        notMade: "None yet. Until there is one, signed calls are turned away.",
+        make: "Make the secret",
+        replace: "Replace the secret",
+        asking: "Replace the secret of {{webhook}}?",
+        askingLine: "Calls signed with the one it has now are turned away at once, until the service has the new one.",
+        once: "Copy it now and give it to the service. It isn't shown again.",
+        copied: "Secret copied",
+        repeats: "Repeats",
+        repeatsBy: "Known by {{header}}, for a day",
+        repeatsNone: "The app tells them apart itself",
+      },
+      waits: {
+        title: "Waiting for a decision",
+        hint: "Calls that couldn't be handled. The service was told they arrived, so it won't send them again.",
+        count_one: "{{count}} call",
+        count_other: "{{count}} calls",
+        /** When the first and the last of a group arrived. */
+        between: "{{first}} to {{last}}",
+        why: {
+          failed: "The app's code failed",
+          not_declared: "The live Version has no such webhook",
+          restored: "The app was archived meanwhile",
+          taken_back: "The webhook was taken back",
+        },
+        retry: "Try again",
+        retryAll: "Try all again",
+        discard: "Discard",
+        discardAll: "Discard all",
+        /** `count`: how many. After the button was pressed. */
+        retried_one: "{{count}} call is handled again",
+        retried_other: "{{count}} calls are handled again",
+        discarded_one: "{{count}} call was discarded",
+        discarded_other: "{{count}} calls were discarded",
+        asking_one: "Discard {{count}} call?",
+        asking_other: "Discard {{count}} calls?",
+        askingLine: "What the service sent is deleted, and the app never handles it.",
+        /** Under the groups, where there are more of them. */
+        more: "The rest fall under trying or discarding all.",
+      },
+      calls: {
+        title: "Calls",
+        none: "No call yet",
+        older: "Show older calls",
+        state: {
+          kept: "Kept",
+          answering: "Being answered",
+          handled: "Handled",
+          answered: "Answered",
+          unanswered: "Not answered",
+          halted: "Halted",
+          discarded: "Discarded",
+          refused: "Turned away",
+          repeat: "Repeat",
+        },
+        /** `status`: the number the service was answered with, such as 200. */
+        said: "Answered {{status}}",
+        times_one: "{{count}} within a minute",
+        times_other: "{{count}} within a minute",
+        attempts_one: "{{count}} try failed",
+        attempts_other: "{{count}} tries failed",
+        next: "Next try {{when}}",
+        /** Why a call was turned away before the app's code ran. */
+        why: {
+          method: "It isn't called with this",
+          too_large: "Larger than it takes",
+          rate: "More in a minute than it takes",
+          signature: "The signature is missing or wrong",
+          no_secret: "There is no secret to check it with",
+          full: "No room is left for more kept calls",
+          busy: "Too many at once",
+          paused: "It was paused",
+          away: "Apps couldn't run",
+        },
+      },
+    },
+    /**
+     * What an app does and did: the "Activity" tab of the page where it is looked after. An execution is work of the app's
+     * code that may last days, made of steps. A halted one stopped until a person tries it again or cancels it.
+     */
+    activity: {
+      /** For whoever manages the workspace's apps and may not open this one. */
+      outside:
+        "You aren't in this app's audience, so the titles, inputs, results, logs and errors its code wrote are hidden.",
+      /** Over every app's in one list, some of which I may not open. */
+      outsideSome: "Apps you aren't in the audience of show without the titles their code wrote.",
+      join: "Add me to its audience",
+      joined: "You're in the app's audience now",
+      none: "Nothing yet. Work the app does by itself shows here.",
+      needs: {
+        title: "Needs a person",
+        hint: "Work that stopped. It never goes on by itself.",
+        none: "Nothing waits for a person",
+        since: "since {{when}}",
+        /** `count`: executions, or calls of an outside service, that stopped. */
+        halted_one: "{{count}} halted",
+        halted_other: "{{count}} halted",
+        paused: "Paused, for its calls kept failing",
+        /** A schedule (code of the app that runs by itself at set times). */
+        failing: "Paused, for it kept failing",
+        /** What is posted where the app reads, that its code is told of. `skipped`: what it never was. */
+        messages: "Messages it hears",
+        /** Of a channel or a folder that a person took back from the app, whose code failed as it was told. */
+        takenBack: "Taken back, but it may still keep copies",
+        skipped_one: "{{count}} skipped",
+        skipped_other: "{{count}} skipped",
+        /** An account was connected or disconnected, and the app's code failed as it was told. */
+        changes_one: "The app couldn't handle {{count}} change to this account",
+        changes_other: "The app couldn't handle {{count}} changes to this account",
+        /** Before those are let go of. */
+        askingChanges: "Discard what changed in {{account}}?",
+        askingChangesLine:
+          "The app is never told. If it was to sign out at the service, the sign-in may stay listed there.",
+        more: "The rest shows once these are decided.",
+      },
+      executions: "Executions",
+      /** The tab of one app, then every app's in one list, opened from Settings. */
+      all: "See all executions",
+      allApps: "See the executions of every app",
+      everyApp: "Executions of every app",
+      /** Heads the list of an app's schedules and its webhooks: what starts its code by itself. */
+      startsItself: "Schedules and webhooks",
+      /** The workspace was suspended, which ended what the app's code ran. A cut execution goes on by itself, or halted. */
+      cut: {
+        /** `when`: a span, as "today 10:02 – 11:20". */
+        tab_one: "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+        tab_other: "{{count}} executions were cut off while the workspace was unavailable ({{when}}).",
+        /** What became of one, after its other facts. */
+        wentOn: "Cut off while the workspace was unavailable, then went on",
+        waits: "Cut off while the workspace was unavailable, now waits for a person",
+        only: "Cut off while the workspace was unavailable",
+      },
+      noCall: "No call yet",
+      lastCall: "Last call {{when}}",
+      list: {
+        search: "Search titles",
+        state: "State",
+        anyState: "Any state",
+        app: "App",
+        anyApp: "Any app",
+        none: "No execution yet",
+        noneLike: "No execution like this",
+        /** A search looks through the newest ones first. */
+        noneYet: "None among the newest ones",
+        further: "Look further back",
+        older: "Show older executions",
+        /** Beside a time: "Started today 10:44". */
+        started: "Started {{when}}",
+        took: "Took {{time}}",
+      },
+      execution: {
+        one: "Execution",
+        of: "Execution of {{app}}",
+        gone: "This app has no such execution.",
+        halted: "Halted {{when}}. It never goes on by itself: someone tries it again or cancels it.",
+        onlyCancel: "Halted {{when}}. Trying again would halt it at once, so it can only be cancelled.",
+        retry: "Try again",
+        /** `version`: a number. The code it goes on with. */
+        retryOn: "Try again on Version {{version}}",
+        retryAll: "Try all again",
+        retryAllOn: "Try all again on Version {{version}}",
+        cancel: "Cancel execution",
+        cancelAll: "Cancel all",
+        asking_one: "Cancel {{count}} execution?",
+        asking_other: "Cancel {{count}} executions?",
+        askingLine: "No other step starts, and one that runs now is told to stop. What was done stays done.",
+        retried_one: "{{count}} execution goes on",
+        retried_other: "{{count}} executions go on",
+        cancelled_one: "{{count}} execution was cancelled",
+        cancelled_other: "{{count}} executions were cancelled",
+        /** Someone else decided first. */
+        decided: "Nothing was left to decide",
+        startedBy: "Started by",
+        via: {
+          page: "The app's page",
+          agent: "An agent",
+          webhook: "The webhook {{name}}",
+          schedule: "The schedule {{name}}",
+          listener: "A Listener of the app",
+          execution: "Another execution",
+          other: "The app",
+        },
+        started: "Started",
+        starts: "Starts",
+        ended: "Ended",
+        version: "Version",
+        movesTo: "{{version}}, then {{next}} from its next step",
+        function: "Function",
+        link: "In the app",
+        input: "Input",
+        result: "Result",
+        log: "What its code logged",
+        cut: "There is more than is shown here.",
+        gone30: "It ended over 30 days ago, so its input, result, steps and log are gone.",
+        seeRest: "Show all of it",
+        seeLess: "Show less",
+      },
+      step: {
+        title: "Steps",
+        filter: "Show steps",
+        all: "All",
+        notDone: "Worth a look",
+        none: "No step yet",
+        noneLeft: "Every step was done on its first try",
+        more: "Show more steps",
+        gone: "This execution has no such step.",
+        /** `nth`: the third of one name reads "asks (3)". */
+        nth: "{{name}} ({{nth}})",
+        waitsFor: "The end of another execution",
+        /** In place of a wait's name: what it waits for. */
+        waitsForAgent: "An agent's answer",
+        waitsForPerson: "A person in its browser",
+        /** How work the app gave an agent stands, beside the agent's name, where a Step's own words don't say it. */
+        work: {
+          unfit: "Its answer didn't fit what the app asked for",
+          confidential: "It read something confidential, so the app gets nothing",
+          outOfBudget: "The app's share of the agent's budget ran out",
+          unavailable: "The agent takes no work from the app",
+        },
+        cleanup: "Clean-up",
+        state: {
+          running: "Running",
+          queued: "Waits its turn",
+          again: "Next try {{when}}",
+          browser: "Waiting for its browser",
+          sleeping: "Sleeping",
+          sleepingUntil: "Sleeping until {{when}}",
+          waiting: "Waiting",
+          waitingUntil: "Waiting until {{when}} at the latest",
+          done: "Done",
+          failed: "Failed",
+          left: "Not finished",
+          aside: "Set aside by a retry",
+        },
+        tries_one: "{{count}} try",
+        tries_other: "{{count}} tries",
+        tried: "Tries",
+        /** `n`: which try. */
+        try: "Try {{n}}",
+        cutOff: "Cut off, and doesn't count",
+        going: "Going on",
+        limits_one: "Tried again up to {{count}} time, {{time}} each try",
+        limits_other: "Tried again up to {{count}} times, {{time}} each try",
+        changed: "Changed in its data",
+        /** `table`: a name in the app's data. */
+        rows_one: "{{table}}: {{count}} row",
+        rows_other: "{{table}}: {{count}} rows",
+        rowsUncounted: "{{table}}: some rows",
+        noLog: "Its code logged nothing.",
+        outside: "Outside calls",
+        noAnswer: "No answer",
+        moreCalls: "Only the newest calls are listed.",
+      },
+      /** Why something failed, in agentes.chat's words, beside what the app's code said of it. */
+      cause: {
+        threw: "The app's code failed",
+        refused: "The app's code refused",
+        outside_call: "An outside call failed",
+        account: "An account isn't connected",
+        not_allowed: "The app isn't allowed to do it",
+        database: "The app's data refused a statement",
+        limit: "The app reached a limit",
+        timed_out: "It took too long",
+        ended: "It was cut off",
+        platform: "agentes.chat couldn't run it",
+      },
+    },
+    /**
+     * The places of the workspace a person let an app read, under `reach.groups.place`. A place is a channel, a folder of
+     * the Drive or the wiki.
+     */
+    reads: {
+      hint: "Places of the workspace that a person let this app read or post in. It never reads direct conversations.",
+      none: "Nobody gave it a place of the workspace.",
+      wiki: "The wiki",
+      /** In place of the name of a private channel the reader isn't in, and of a channel or folder that was deleted. */
+      hidden: "A private channel you aren't in",
+      gone: "A place that is gone",
+      /** `label`: what the app reads it for, in its own words and in quotation marks. */
+      for: "For {{label}}",
+      unused: "The live Version doesn't use it",
+      /** Both are numbers written for the language: how often the app read there. */
+      counts: "Reads today: {{today}}. Last 7 days: {{week}}.",
+      /** The small bars beside that, for a screen reader: one a day. */
+      days: "Reads a day in the last 14 days",
+      /** Heads the count of its searches, which cover all of its places at once. */
+      searches: "Searches of these places",
+      /** Under a channel the app posts in: beside how much of it is read, and by itself where it reads nothing else. */
+      posts: "Posts",
+      onlyPosts: "Posts and reads the answers",
+      /** Beside how much of a channel is read: the app's code runs on every message there. */
+      hears: "Hears each new message",
+      private: "The channel turned private, so the app is out of it. A member who manages apps can let it back in.",
+      goneLine: "The app does nothing there any more.",
+      again: "Let it back in",
+      /** The dialog before that. `name`: the app's. */
+      againAsk: "Let {{name}} back into {{place}}?",
+      /** In that dialog, after `reach.privateLine`. */
+      againLine: "It also reads what it missed there meanwhile.",
+      /** The dialog before a place is taken back, and what it says. `askingPosts` comes after it for a channel it posts in. */
+      asking: "Take {{place}} away from {{name}}?",
+      askingLine: "That ends at once. Copies it already made may remain in its data.",
+      askingPosts: "Its earlier posts stay, and it can no longer edit or delete them.",
+      /** Under a place the app still needs, that nobody gave it or that was taken back. */
+      missing: "The live Version needs it and nobody lets it.",
+      /** Under the email addresses of a list of people, where nobody gives them. */
+      emailsMissing: "The live Version asks for them and runs without them.",
+      /** In a channel's details, above its members: the apps that read the channel or post in it, and how much of it. */
+      here: "Apps here",
+      hereNow: "Reads new messages",
+      hereHistory: "Reads the whole history",
+      /** `names`: people who let the app read there as themselves. */
+      hereLent: "In the name of {{names}}",
+      /** The app may ask people to let it read as themselves. `total`: how many do. */
+      lent: "People who let it: {{total}}",
+      lentAsk: "Stop {{name}} reading in people's names?",
+      /** The dialog before one of `reach.makesFiles` to `makesTasks` is taken back. `name`: the app's. */
+      makesAsk: "Take this away from {{name}}?",
+      makesLine: "What it created stays, and it can no longer edit or delete it.",
+    },
+    /**
+     * What an agent's manager lets an app that gives it work do: a card in the agent's settings, with a switch for each app.
+     * "It": the agent.
+     */
+    work: {
+      hint: "Apps that may give this agent work and get one answer back. Switch one off and what it works on for that app stops.",
+      /** On an app nobody switched on or off yet. */
+      waits: "Waits for whoever manages the agent to switch it on",
+      share: "Share of the monthly budget",
+      /** The same as a line of its own. */
+      upTo: "Up to {{share}}% of the agent's monthly budget",
+      /** Beside a bar. `percent`: such as 42%. */
+      used: "{{percent}} of that share used this month",
+      onPlan: "The agent thinks on a plan, so the plan's own limits hold.",
+      /** A choice of the two below it. */
+      level: "What the agent may do",
+      look: "Only look and tell",
+      act: "May act",
+      actLine: "A change in a connected app and anything sensitive still ask a person every time.",
+    },
+    /** A message that an app of the workspace posted in a channel by itself. `name`: the app's. */
+    posts: {
+      /** The tag beside its name, and what stands on it: of an app, and of one that is archived. */
+      badge: "App",
+      tip: "{{name}} is an app of this workspace. It posts as itself, never as a person.",
+      tipArchived: "{{name}} is an app of this workspace that was archived.",
+      /** In place of its name and the tag, once the app was deleted. */
+      gone: "{{name}}, a deleted app",
+      open: "Open {{name}}",
+      /** A button under it, to a page of the app. */
+      openPage: "Open in {{name}}",
+    },
+    /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
+    manage: {
+      /** A button on the app's own page. */
+      open: "Manage",
+      /** "Reach": who can use the app, and what it may call outside. "Data": the tables it keeps. */
+      tabs: { reach: "Reach", tools: "Tools", activity: "Activity", data: "Data", usage: "Usage" },
+      /** The dialog before one of those who can use it is taken away. `app`: the app's name. */
+      removing: "Take back access to {{app}}?",
+      removeName: "Take back access: {{who}}",
+      seeAll: "See all {{count}}",
+      /** `who`: a person's name, "Everyone in the workspace" or "Everyone in the role …". */
+      removingLine: "{{who}}: what this gives ends at once, also in a page that is open.",
+      /** Under an address on the internet that a person took back while the app still needs it. */
+      missing: "Taken back. The live Version still calls it and is refused.",
+      noHosts: "It calls no address outside the workspace.",
+      noNotifies: "It notifies only people who can open it.",
+      /** Tables of a database, each with its name, how many rows it has and its size. */
+      tables: "Tables",
+      noTables: "It keeps no data in tables yet.",
+      unread: "Its data did not pass a safety check, so nobody can read it until it does.",
+      /** `rows`: the number, written for the language. */
+      rows_one: "{{rows}} row",
+      rows_other: "{{rows}} rows",
+      moreRows: "More than {{rows}} rows",
+      /** Heads how many files it keeps, and their size. */
+      files: "Files",
+      /** `files`: the number, written for the language. */
+      fileCount_one: "{{files}} file",
+      fileCount_other: "{{files}} files",
+      /** The row with the button that prepares a zip of all its tables. */
+      takeOut: "All tables in a zip file",
+      /** Its files, all of them or one folder's, taken out in a zip that is prepared first. */
+      takeFiles: {
+        all: "Download all files",
+        /** Opens the dialog below. */
+        one: "Choose a folder",
+        title: "Download a folder",
+        this: "Download this folder",
+        /** The first level of its folders, and what a zip is of when it isn't of one folder. */
+        root: "All files",
+        up: "Back to {{folder}}",
+        none: "There are no folders in this one.",
+        /** `files`: the number, written for the language. */
+        leftOut_one: "{{files}} file isn't in it, because the storage lost it.",
+        leftOut_other: "{{files}} files aren't in it, because the storage lost them.",
+      },
+      /** Files its code deleted, for as long as a person can restore them. */
+      deleted: {
+        title: "Deleted files",
+        about: "What the app deletes stays here for 7 days. A file it replaced with another one doesn't.",
+        none: "It deleted no file in the last 7 days.",
+        find: "Search by name or folder",
+        notFound: "No deleted file has that in its name.",
+        restore: "Restore",
+        all: "Restore all",
+        found: "Restore what was found",
+        days_one: "Gone in {{count}} day",
+        days_other: "Gone in {{count}} days",
+        today: "Gone today",
+        ask_one: "Restore {{files}} file?",
+        ask_other: "Restore {{files}} files?",
+        askLine: "Each one goes back to its folder. Where another file has its name by now, it gets a number.",
+        done_one: "{{files}} file restored.",
+        done_other: "{{files}} files restored.",
+        as: "Restored as {{path}}.",
+        numbered_one: "{{files}} got a number, because another file has its name.",
+        numbered_other: "{{files}} got a number, because other files have their names.",
+      },
+    },
+    /**
+     * What one app used, on its manage page, and what all of a workspace's used, in Settings › Apps. "Computing" is the
+     * time a processor worked for their code. `days`: a number.
+     */
+    usage: {
+      computing: "Computing",
+      computingHint:
+        "How long a processor worked for its code, without the time it waited. A day ends at midnight UTC.",
+      today: "Today",
+      total: "Last {{days}} days",
+      /** The small columns under that, for a screen reader: one a day. */
+      perDay: "Computing a day in the last {{days}} days",
+      /** `today` and `total`: numbers written for the language. */
+      counts: "Today: {{today}}. Last {{days}} days: {{total}}.",
+      none: "It did nothing in the last {{days}} days.",
+      /** Heads the rows below, each with how often it happened. "It", "its": the app. */
+      did: "What it did",
+      page: "Calls from its page",
+      agent: "Calls from agents",
+      schedule: "Calls from its schedules",
+      webhook: "Calls from its webhooks",
+      execution: "Steps of its executions",
+      listener: "Runs of its Listeners",
+      event: "Messages it heard",
+      outside: "Outside calls",
+      executions: "Executions started",
+      assignments: "Work given to agents",
+      visits: "Browsers opened",
+      recordings: "Recordings turned into text",
+      builds: "Builds",
+      starts: "Starts of its code",
+      /** Heads how often it was refused something or ended. Its rows are these, and the ones of `limits`. */
+      refused: "Refused or stopped",
+      host: "A call to an address nobody approved",
+      approval: "Something nobody approved yet",
+      unbound: "An account or a place nobody picked",
+      unlent: "An account its person doesn't lend",
+      reconnect: "An account that needs reconnecting",
+      readOnly: "A change in a call that may only read",
+      statement: "A statement its data doesn't allow",
+      unloaded: "A page that didn't finish loading",
+      unseen: "Something that wasn't on a page",
+      paused: "A call while it was paused",
+      /** Heads the size of its tables, its files and its source code. */
+      kept: "What it keeps",
+      source: "Source code",
+      /** Of the whole workspace: a row with a number, or "3 of 10". */
+      apps: "Number of apps",
+      appsHint: "Drafts and paused apps count. Archived ones don't.",
+      computingToday: "Computing today",
+      /** The apps that computed most today. */
+      most: "Most of it: {{apps}}.",
+    },
+    /** Who may use an app: the dialog its owner and whoever manages apps open from its page. */
+    share: {
+      open: "Share",
+      title: "Share {{name}}",
+      /** For whoever approves by themselves what they add, then for the app's owner, who asks. */
+      hint: "What you take away ends at once. You approve what you add next.",
+      hintAsk: "What you take away ends at once. What you add is asked for first.",
+      everyoneText: "Whoever joins later too",
+      level: { use: "Can use", edit: "Can change" },
+      /** On someone already asked for. */
+      waiting: "Waiting for approval",
+      tools_one: "Offer its tool to agents",
+      tools_other: "Offer its {{count}} tools to agents",
+      why: "Why they need it",
+      /** Heads the list on the phone and in Settings. */
+      who: "Who can use it",
+      nobody: "Only its owner",
+      nobodyYou: "Only you",
+      /** Heads the people the app isn't open to that it may notify all the same. */
+      notifies: "Notified without opening it",
+      /** The "Take back" beside one of them, for a screen reader. */
+      stopNotifying: "Stop notifying {{who}}",
+      /** The dialog before that. `name`: the app's. */
+      stopNotifyingAsk: "Stop {{name}} notifying {{who}}?",
+      stopNotifyingLine: "What it has open in their inbox goes away. Doing it again takes a new approval.",
+      /** Heads the dialog with what the app asks. */
+      what: "What it may reach",
+    },
+    /** What an app asks to reach, as a card with a box for each thing (a "piece"), and one button for what is ticked. */
+    reach: {
+      asks_one: "{{app}} asks for {{count}} thing",
+      asks_other: "{{app}} asks for {{count}} things",
+      /** The same two in the inbox and in a push. */
+      notice: "{{name}} asks for your approval",
+      noticeDecided: "The request for {{name}} was answered",
+      version: "Version {{version}}",
+      by: "Version {{version}}, asked by {{name}}",
+      byFor: "Version {{version}}, asked by {{agent}} for {{name}}",
+      /** `who`: a person's name, "Everyone in the workspace" or `role` below. */
+      use: "{{who}} can use it",
+      edit: "{{who}} can use and change it",
+      editToo: "{{who}} can change it too",
+      role: "Everyone in the role {{role}}",
+      /** `tool`: its title, in the app's own words. */
+      tool: "Agents can use “{{tool}}”",
+      /** `host`: an address on the internet, such as api.example.com. */
+      host: "It can call {{host}}",
+      web: "It can call any public site",
+      /** `account`: an account of an outside service, by its name in the app. */
+      account: "It can use the account {{account}}",
+      /** It uses the account already. */
+      accountMore: "It can do more with the account {{account}}",
+      accountHosts: "Its secrets go only to {{hosts}}.",
+      accountMoreHosts: "Its secrets go to {{hosts}} too.",
+      /** In place of the two above: the app's own code signs in, and nobody keeps the sign-in from it. */
+      accountHeld: "This app holds its own sign-in to {{hosts}}, and its code can read it.",
+      /** `fields`: the names of fields of the account. */
+      /** Someone connects it by signing in at the service. `scopes`: what is asked there, in the service's own words. */
+      accountSignIn: "To connect it, someone signs in at {{host}}.",
+      accountScopes: "It asks there for {{scopes}}.",
+      accountMoreScopes: "It asks {{host}} for more: {{scopes}}.",
+      accountReads_one: "The app's code can read {{fields}} itself.",
+      accountReads_other: "The app's code can read {{fields}} themselves.",
+      /** Of an account that isn't the workspace's: each person has their own, such as their mailbox. */
+      accountOwn: "Each person connects their own, and only if they want to.",
+      /** When the account is connected, chosen before the approval. `accountWhen`: that choice's name for a screen reader. */
+      accountWhen: "When to connect {{account}}",
+      accountNow: "Connect now",
+      accountLater: "Later",
+      /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
+      postReads: "What it sends there only asks for data, so its tools that only read may send too.",
+      /** `webhook`: an address of the app's that outside services call, by its name in the app. */
+      webhook: "Outside services can call it at the webhook {{webhook}}",
+      /** They can call it there already. */
+      webhookMore: "Outside services can do more at its webhook {{webhook}}",
+      /** `methods`: how a service may call, such as "GET and POST". */
+      webhookMethods: "They call it with {{methods}}.",
+      webhookMoreMethods: "They call it with {{methods}} too.",
+      /** agentes.chat checks who calls by a signature. */
+      webhookSigned: "Calls are checked by a signature, and the rest are turned away.",
+      /** Code of its own that never stops by itself. `listener`: its name in the app. */
+      listener: "It can keep the Listener {{listener}} running all the time",
+      listenerLine: "It runs even when nobody uses the app.",
+      listenerHosts: "It can hold a connection open to {{hosts}}.",
+      /** A place of the workspace it asks to read. `label`: what it is for, in the app's own words and in quotation marks. */
+      channel: "It can read a channel for {{label}}",
+      /** It reads the channel already, from when that was approved. */
+      channelMore: "It can read what was said before too, for {{label}}",
+      /** It posts there, by itself or beside reading the channel. The last two: it has the channel already. */
+      channelPosts: "It can post in a channel for {{label}}",
+      channelBoth: "It can read a channel and post in it for {{label}}",
+      postMore: "It can post in the channel too, for {{label}}",
+      readMore: "It can read the channel too, for {{label}}",
+      folder: "It can read files of the Drive for {{label}}",
+      wiki: "It can read the wiki for {{label}}",
+      directory: "It can read the list of people for {{label}}",
+      channelLine: "Its messages, their files and its tasks.",
+      postLine: "Its posts carry its own name and notify nobody. It reads the answers to them.",
+      folderLine: "The files everyone in the workspace can open, in its subfolders too.",
+      wikiLine: "The pages everyone in the workspace can open.",
+      /** `@`: the name each person goes by in the chat. */
+      directoryLine: "Everyone's name, @, roles and time zone.",
+      /** The email addresses of the people in that list, a thing of its own. `label`: as with the list. */
+      emails: "It can read everyone's email address for {{label}}",
+      emailsLine: "It can keep a copy of each address.",
+      /** `hosts`: the outside addresses the app calls, or "any public site". */
+      emailsHosts: "It could send them to {{hosts}}.",
+      view: "It can ask people to let it read in their name",
+      viewLine: "What each of them can see, short of their direct conversations. Each person decides for themselves.",
+      /** An agent of the workspace it gives work to. `label`: what the work is, in the app's own words and in quotation marks. */
+      agent: "It can give work to an agent for {{label}}",
+      /** Under that. The agent's manager has the last word, in the agent's settings. */
+      agentLine:
+        "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on.",
+      pickAgent: "Pick an agent",
+      /** A person it may ask to do something in a browser it drives. `label`: what, in its own words and in quotation marks. */
+      person: "It can call a person to its browser for {{label}}",
+      personLine: "They see the page and use it until they are done. What the app typed stays hidden.",
+      pickPerson: "Pick a person",
+      /** A browser it drives on a connected computer, which whoever approves it picks (ADR 0411). `hosts`: its sites. */
+      browser: "It can open {{hosts}} in a browser on a computer",
+      browserLine: "It is a full browser. Only the page's own address is checked.",
+      /** `accounts`: the names an app gave its accounts. The key: the certificate's private key. */
+      browserCertificate:
+        "It shows the certificate of {{accounts}}, only at the account's addresses. The key is on that computer while the browser is open, and is removed after.",
+      /** Why a computer can't be picked, and why no browser opened there. */
+      browserOff: "The computer's owner lets no app open a browser there.",
+      /** "User": the account of the operating system. */
+      noCertificates: "A certificate may only go to a computer where each app works as its own user (system mode).",
+      /** What it may make in the workspace, in a request, on its manage page and among what a Version changes. */
+      makesFiles: "It can create files in the Drive",
+      makesPages: "It can create wiki pages",
+      makesTasks: "It can create tasks",
+      makesLine:
+        "Whoever may use the app sees them, and they carry its name. It can only edit and delete what it created.",
+      pickChannel: "Pick a channel",
+      pickFolder: "Pick a folder",
+      everyoneFiles: "Files shared with everyone",
+      /** How much of a channel it reads, a choice for a screen reader, and its two answers. */
+      howFar: "How far back it reads for {{label}}",
+      fromNow: "From now on",
+      history: "With its history",
+      /** Under a private channel that a person picked for it. */
+      privateLine:
+        "Everyone who uses the app may see what it shows from there. Whoever manages apps can download its data. Copies may remain after you take it back.",
+      /** Under those the app would open to. `places`: names of channels, or `aPrivate`. */
+      privately_one:
+        "The app reads private channels ({{places}}). {{count}} more person may come to see what it shows from there.",
+      privately_other:
+        "The app reads private channels ({{places}}). {{count}} more people may come to see what it shows from there.",
+      /** Nobody holds that role yet. */
+      privatelyAny:
+        "The app reads private channels ({{places}}). Whoever this opens it to may come to see what it shows from there.",
+      /** One of them, whose name the reader may not know. */
+      aPrivate: "one you aren't in",
+      privateMember: "Only a member of those channels who manages apps can approve this.",
+      /** `who`: a person the app isn't open to. */
+      notify: "It can notify {{who}}",
+      notifyLine: "They read its words and can't open the app.",
+      webLine:
+        "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds.",
+      /** Before the names of the App skills, each a button that opens it. */
+      skills: "What agents are told about it:",
+      /** On a thing that opens the app to any address, not one that is named. */
+      anywhere: "Reaches anywhere",
+      anywhereLine: "It can reach any address, so tick it only if you mean it.",
+      /** The headings of a long request. */
+      groups: {
+        account: "Accounts",
+        outside: "Outside addresses",
+        listener: "Keeps running",
+        webhook: "Webhooks",
+        place: "Places in the workspace",
+        audience: "In the workspace",
+        tool: "Agents",
+      },
+      tickAll: "Tick all",
+      untickAll: "Untick all",
+      ticked: "{{count}} of {{total}} ticked",
+      approve: "Approve",
+      approveCount: "Approve {{count}}",
+      ask: "Ask {{name}}",
+      askManager: "Ask someone who manages apps",
+      withdraw: "Take the request back",
+      see: "See the request",
+      waitsForYou: "Waiting for you",
+      notSent: "Not sent yet",
+      sentTo: "Sent to {{name}}",
+      sent: "Sent to whoever manages apps",
+      approved: "Approved",
+      approvedYou: "Approved by you",
+      approvedBy: "Approved by {{name}}",
+      some: "{{count}} of {{total}} approved",
+      declined: "Not approved",
+      withdrawn: "Taken back",
+      outOfDate: "Out of date",
+      stale: "This request was for Version {{version}}. Version {{next}} asks for something else.",
+      staleSame: "The app asks for something else now.",
+      /** On an open request, about the Version it names. */
+      newer: "There is a newer Version, {{version}}. This is about Version {{of}}.",
+      opens: "Version {{version}} is live by now, and it is the one this opens.",
+      next: "See the new request",
+      /** Beside the buttons, while something the Version needs isn't ticked. */
+      needsAll: "Version {{version}} goes live only once it has everything it needs.",
+      /** The same, with nothing picked yet for some of it: a channel, a folder, an agent. */
+      needsPicks:
+        "Choose something in each list, and its box is ticked. Version {{version}} goes live only once it has everything it needs.",
+      /** Opens the list of it on a request that is over. */
+      asked: "What it asked for",
+    },
+    talk: {
+      /** An app's own conversation, beside the app: whoever can change the app asks the agent that builds it there. */
+      title: "App conversation",
+      placeholder: "Say what should change · use @ to call an agent",
+      ask: "Ask for a change",
+      /** Over the messages. `names`: the others who read it. */
+      readers: "Read by {{names}} and by you, who can change this app.",
+      onlyYou: "Only you read this. Nobody else can change this app.",
+      /** Where a message that names no agent goes. */
+      builder: "What names nobody goes to {{name}}, who builds the app.",
+      noBuilder: "No agent builds this app now. Call one with @.",
+      /** Under the app's page: a press then marks an element of it to comment on, instead of using the page. */
+      mark: "Mark an element",
+      marking: "Press the element you want changed",
+      stop: "Stop marking",
+      /** Comments on elements that the page doesn't show right now. */
+      outOfSight_one: "{{count}} comment out of sight",
+      outOfSight_other: "{{count}} comments out of sight",
+      /** Of a pin that stands for several comments on one element, for a screen reader. */
+      stacked_one: "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      stacked_other: "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      /** The × of each thing the next message is about: the app's page, its Version, the element marked. */
+      dropPage: "Don't send the page",
+      dropVersion: "Don't send the Version",
+      dropMark: "Don't send the element",
+      /** The line over a message, to what it is about. `what`: "Element 3", or the address of a page. */
+      show: "Show {{what}} in the app",
+      /** Heads the error, in the words of the app's own code, under a message that a button sent. */
+      failed: "What the app failed with",
+    },
+    /**
+     * A Version of an app that a person opens to try it, on data of its own and none of the app's: its page, what
+     * agentes.chat says over it, and what its runs did.
+     */
+    test: {
+      open: "Open as a test",
+      /** Of the browser's tab, and beside the app's name. */
+      title: "Test of Version {{version}}",
+      /** Over the page, from before any of the app's code runs. */
+      line: "This is a test of Version {{version}}, on test data. Calls to outside services are real.",
+      seeRuns: "See its test runs",
+      /** Opens the choices below, over how the page is shown. */
+      shown: "How it is shown",
+      who: "Who is looking",
+      width: "Width",
+      /** Of the page: as wide as the window has room for, beside 1280 and 390. */
+      fits: "Fit",
+      languageHint: "Changes the words and dates that agentes.chat gives the page. What the app wrote stays as it is.",
+      state: "State",
+      /** `not_lent`: whoever looks lent the app nothing of theirs. */
+      states: {
+        as_is: "As it is",
+        paused: "Paused",
+        not_lent: "Nothing lent to it",
+        slow_reads: "Slow reads",
+        failing_reads: "Reads fail",
+        failing_writes: "Changes fail",
+      },
+      stateHint: "agentes.chat answers the page this way by itself. Nothing happens to the app or to the test data.",
+      /** Empties the test: the button, and the question before it. */
+      anew: "Start over",
+      anewAsking: "Start this test over?",
+      anewLine: "Its test data and files are deleted, and whatever was paired in it is disconnected.",
+      /** The test ended while its page was open. `ended` is a chip. */
+      over: {
+        ended: "Ended",
+        /** Over the page, where its line was. */
+        said: "The test of Version {{version}} ended.",
+        /** Where the page was. */
+        title: "Nothing is left to show",
+        line: "This test ended. Its test data is gone, or its Version went live.",
+        open: "Open a new test",
+      },
+      /** Where a person pairs a phone number with the app. `count`: minutes. */
+      pairing: {
+        only: "A number paired here is for this test only.",
+        left_one: "A number paired here is for this test only. It stays connected for {{count}} more minute.",
+        left_other: "A number paired here is for this test only. It stays connected for {{count}} more minutes.",
+        ended: "A number paired here is for this test only. It isn't connected now.",
+        stop: "End it now",
+        start_one: "Start it for {{count}} minute",
+        start_other: "Start it for {{count}} minutes",
+      },
+      /** The page's code failed before it drew anything. `name`: the agent that builds the app. */
+      askBuilder: "Ask {{name}} to fix it",
+      runs: {
+        /** The two sides of an app's activity, to switch between: what the app itself does, and the tests of its Versions. */
+        live: "Live",
+        title: "Test runs",
+        switch: "Which activity",
+        ofVersion: "Test runs of Version {{version}}",
+        none: "No test run yet",
+        noneLine: "What is tried of a Version before it goes live shows here.",
+        older: "Show older test runs",
+        one: "Test run",
+        gone: "This app has no such test run.",
+        /** What was tried. `name`: as the app's code calls it. */
+        does: {
+          page: "Opened its page",
+          tool: "Called {{name}}",
+          schedule: "Ran the schedule {{name}}",
+          webhook: "Called the webhook {{name}}",
+          message: "Sent it a message",
+          listener: "Used the Listener {{name}}",
+          execution: "Moved an execution on",
+        },
+        failed: "Failed",
+        /** Posts, notifications, files and tasks that nobody got, for it was a test. */
+        notDelivered: "Not delivered",
+        notDeliveredHint: "What this would have posted, told people or made. Nobody got any of it.",
+        nothingToDeliver: "It would have reached nobody.",
+        notDeliveredCount_one: "{{count}} not delivered",
+        notDeliveredCount_other: "{{count}} not delivered",
+        /** Heads the calls that did go out. */
+        real: "What really happened",
+        noCalls: "It called no outside service.",
+        realCount_one: "{{count}} real outside call",
+        realCount_other: "{{count}} real outside calls",
+        /** Each thing that wasn't delivered. `place`: as the app calls the channel or the folder. */
+        what: {
+          post: "Message",
+          postIn: "Message in {{place}}",
+          post_edit: "Edited message",
+          post_delete: "Deleted message",
+          notice: "Notification",
+          notice_resolve: "Settled notification",
+          /** A page of the app's browser that would have been left to a person. `place`: the channel it would have asked in. */
+          hand_off: "Browser that needs a person",
+          handOffIn: "Browser that needs a person, asked in {{place}}",
+          files: { make: "New file", make_change: "Changed file", make_delete: "Deleted file" },
+          pages: { make: "New wiki page", make_change: "Changed wiki page", make_delete: "Deleted wiki page" },
+          tasks: { make: "New task", make_change: "Changed task", make_delete: "Deleted task" },
+        },
+        to: {
+          audience: "To everyone who can use the app",
+          use: "To those who can use the app",
+          edit: "To those who can change the app",
+          /** `names`: people. */
+          people: "To {{names}}",
+        },
+        waits: "Waits for them",
+      },
+    },
+    /** An app's Versions ("Versão" in Portuguese, always with a capital): their list, the page of each, and going live. */
+    versions: {
+      title: "Versions",
+      of: "Versions of {{name}}",
+      one: "Version {{version}}",
+      /** Beside its number. Built for its agent to try: `held`. */
+      state: { live: "Live", ready: "Ready", held: "Being tried", waits: "Waits for approval" },
+      by: "By {{name}}",
+      /** An agent made it, for the person who asked. */
+      byFor: "By {{agent}} for {{name}}",
+      older: "Show older Versions",
+      none: "No Version of it is built yet.",
+      alone: "New Versions go live by themselves",
+      aloneHint:
+        "One that asks to reach more still waits for approval. This changes nothing about those already built.",
+      /** Over the app's page, before the button that makes it live or leads to what changes. */
+      ready: "Version {{version}} is ready",
+      see: "See what changes",
+      makeLive: "Make it live",
+      goBack: "Go back to it",
+      confirm: "Make Version {{version}} live?",
+      /** Under that title. `live`: the number of the one that is live. */
+      takes: "It takes the place of Version {{live}} for everyone who uses {{app}}.",
+      back: "Everyone who uses {{app}} goes back to it from Version {{live}}.",
+      first: "It is the first one people can open.",
+      /** Heads what the Versions between the two said of themselves, going forward and going back. */
+      brings: "Comes with it",
+      goesWith: "Leaves with going back",
+      said: "Version {{version}}: {{message}}",
+      moreVersions_one: "{{count}} more Version",
+      moreVersions_other: "{{count}} more Versions",
+      new: "New",
+      changed: "Changed",
+      gone: "Taken away",
+      /** One thing under those headings. `kind`: one of the list below. */
+      item: "{{kind}}: {{name}}",
+      kind: {
+        tool: "Tool",
+        skill: "App skill",
+        /** When code of the app runs by itself. */
+        schedule: "Schedule",
+        /** Code of the app that keeps running ("Listener" in every language). */
+        listener: "Listener",
+        /** A Durable function: work of the app that lasts days. */
+        durable: "Long work",
+        page: "Its page",
+        /** Places of the workspace it reads. */
+        channel: "Channel",
+        folder: "Folder",
+        wiki: "Wiki",
+        directory: "List of people",
+        /** Of the people in that list, asked for apart. */
+        emails: "Email addresses",
+        view: "Reads in people's names",
+        agent: "Agent",
+        name: "Name",
+        description: "Description",
+        language: "Language",
+      },
+      offered: "Can be offered to agents",
+      notOffered: "Only for its page",
+      toldOf: "What agents are told of it",
+      /** Under an address it calls already. */
+      postStops: "Its tools that only read no longer send anything there.",
+      /** Under an account. */
+      accountLessHosts: "Its secrets no longer go to {{hosts}}.",
+      endsForAgents: "Agents lose it until this is approved",
+      same: "Only its code. What it is called, offers and tells agents stays the same.",
+      nothing: "Nothing. Its files are the same.",
+      /** Heads what has to be approved before it can go live. */
+      waitsFirst: "To approve first",
+      waitsFor: {
+        account: "Account",
+        host: "Address",
+        need: "Needs",
+        webhook: "Webhook",
+        listener: "Listener",
+      },
+      /** Heads the schedules (code of the app that runs by itself at set times) that start with it, or change. */
+      starts: "Runs by itself once live",
+      /** Under a schedule, after its new times. `timing`: such as "Every day at 9:00". */
+      scheduleWas: "Until now: {{timing}}",
+      scheduleOff: "Someone switched it off, and it stays off.",
+      scheduleEnds: "It no longer runs by itself.",
+      /** Under a thing the app needs that no approval can give it on this server yet. */
+      notServed: "Apps can't be given this yet.",
+      /** Heads the Listeners (code of the app that keeps running) that end or start as it goes live. */
+      listens: "Keeps running once live",
+      /** Under one: it ends, and starts with this Version's code. The second: several that the app runs of it. */
+      listenerRestarts_one: "It stops for a moment and starts again.",
+      listenerRestarts_other: "{{count}} of them stop for a moment and start again.",
+      listenerStarts: "It starts, and runs all the time.",
+      listenerStops: "It stops for good.",
+      listenerKeyed: "The app can now run several of it.",
+      listenerOne: "The app now runs only one of it.",
+      /** Heads the webhooks that outside services may call once it is live. */
+      opens: "Webhooks that go live",
+      methodsMore: "It can be called with {{methods}} too.",
+      methodsLess: "It can no longer be called with {{methods}}.",
+      nowSigned: "Calls are checked by a signature from now on.",
+      webhookEnds: "Its address answers nobody then, and calls still to be handled halt.",
+      data: "The app's data",
+      dataRuns_one: "{{count}} change to its tables runs first. Going back later doesn't undo it.",
+      dataRuns_other: "{{count}} changes to its tables run first. Going back later doesn't undo them.",
+      dataStays_one: "{{count}} later change to its tables stays as it is.",
+      dataStays_other: "{{count}} later changes to its tables stay as they are.",
+      dataKept: "Going back undoes nothing in the data. What people wrote since stays.",
+      /** What becomes of the executions (work of the app that lasts days) that are under way as a Version goes live. */
+      flight: {
+        title: "Executions in progress",
+        /** `name`: the app's own name for that work. */
+        count_one: "{{name}}: {{count}} execution",
+        count_other: "{{name}}: {{count}} executions",
+        /** Beside a checkbox, about all of them. */
+        move: "Move to Version {{version}} at the next step",
+        stay: "Finish on the Version they are on",
+        gone: "They finish on the Version they are on. Version {{version}} no longer does this work.",
+        halted_one: "{{count}} halted execution stays as it is until someone decides on it.",
+        halted_other: "{{count}} halted executions stay as they are until someone decides on them.",
+        /** Where the tables change as it goes live. */
+        behind_one:
+          "The tables change and {{count}} execution stays on older code. If a step no longer fits the tables, it halts.",
+        behind_other:
+          "The tables change and {{count}} executions stay on older code. If a step no longer fits the tables, its execution halts.",
+        moveAll: "Move them all",
+      },
+      dataBlocked:
+        "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version.",
+      rebuild: "It is built again first, which takes a minute or so.",
+      /** In place of the button that makes it live: an address it calls was taken back since it was live. */
+      ask: "Ask for approval",
+      askNote: "It goes live once everything to approve first is approved.",
+      asked: "Asked for. Version {{version}} goes live once that is approved.",
+      /** In the dialog, when someone else was faster. */
+      changedMeanwhile: "Version {{live}} went live since you opened this. Below is what changes now.",
+      failed: {
+        file: "The change to its data in `{{file}}` failed. Nothing was changed, and what was live still is.",
+        source: "The change to its data failed. Nothing was changed, and what was live still is.",
+        server: "The change to its data didn't get through. Nothing was changed. Try again in a moment.",
+        full: "There is no room left for its data. Nothing was changed. Delete some data, then try again.",
+      },
+      /** In the inbox and over the Version itself, whose line under it says why. `name`: the app's. */
+      notLive: "Version {{version}} of {{name}} didn't go live",
+      done: "Version {{version}} is live",
+      going: "Version {{version}} is going live. The change to its data takes a while.",
+      alreadyLive: "Version {{version}} is live.",
+      ownerDoes: "Its owner or someone who manages apps makes it live.",
+      compare: "Compared with",
+      against: "Against Version {{version}}",
+      asItIs: "As it is",
+      whatChanged: "What changed",
+      told: "What agents are told",
+      packages: "npm packages",
+      packagesMore_one: "{{count}} more that these bring along",
+      packagesMore_other: "{{count}} more that these bring along",
+      source: "Source",
+      readSource: "Read its source",
+      find: "Find a file",
+      all: "All files",
+      changedOnly: "Changed only",
+      noFiles: "No file matches.",
+      noChanged: "No file changed.",
+      showAll: "Show all {{count}}",
+      showMore: "Show more lines",
+      /** Heads the files that lie in no folder. */
+      root: "In no folder",
+      notText: "This file isn't text.",
+      cut: "This file goes on. Only its beginning shows here.",
+      wasNot: "This Version doesn't have the file.",
+      sameFile: "The file is the same in both.",
+      sameShown: "What shows here is the same in both.",
+    },
+  },
+  /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */
+  appKit: {
+    /** A field nothing was picked in yet. */
+    choose: "Choose",
+    /** A read that takes more than two seconds. */
+    stillLoading: "Still loading",
+    /** In place of something the viewer didn't lend the app a view of. */
+    notShown: "Not shown",
+    /** Beside it: opens the card where the viewer lends it. */
+    review: "Review",
+    /** Over a locked button, and for a change refused while the app is Paused. */
+    paused: "This app is paused. Nothing can be changed until it is resumed.",
+    /** In place of a page whose own code threw. */
+    crashed: "The app's code failed.",
+    /** The button that lets a person add files to an app. */
+    chooseFiles: "Choose files",
+    /** In place of the name of something the app may not read. */
+    aChannel: "A channel",
+    aFile: "A file",
+    aWikiPage: "A wiki page",
+    aTask: "A task",
+    /** Where a Durable execution stands. Halted: a Step kept failing, and it waits for a person. */
+    execution: {
+      running: "Running",
+      sleeping: "Sleeping",
+      waiting: "Waiting",
+      halted: "Halted",
+      done: "Done",
+      cancelled: "Cancelled",
+    },
   },
 };
 

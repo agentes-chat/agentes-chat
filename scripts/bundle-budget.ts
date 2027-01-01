@@ -22,30 +22,34 @@ export const BUDGET = {
    * the card of a widget taken off it, ADR 0135, three lines on code that already filled 798; 801: the
    * English words of the tool servers a person's right hand uses, ADR 0137, over a KiB on code that already filled 799;
    * 802: the English words of a paid plan that outlives its workspace, ADR 0079, about fifteen lines on code that
-   * already filled 801).
+   * already filled 801; 805: Workspace apps' section of the sidebar, its rows and the count of what waits in one, ADR
+   * 0401 §8, and the sealed frame every page that isn't ours is drawn in, ADR 0410 §1, on code that already filled 802).
    */
-  startJs: 802,
+  startJs: 805,
   /**
    * The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135; 120: the dark
-   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer; 121:
-   * the dark theme's three tones, ADR 0339: the grounds of the other two and what each adds to a fill that is a share
-   * of the ink, a quarter of a KiB on styles that already filled 120, and a list of who has access told in sections, a
-   * text with its changes marked in place, and a settings row whose control goes under its words from their edge; 122:
-   * an offer taken keeps its card as one line, ADR 0061, about 200 bytes, and words 8 from the plate of the button
-   * beside them, about ten short rules, on styles that already filled 121).
+   * fields' soft rim, its top highlight and short shadow, shared by every field, search, filter and the composer;
+   * 121: what changed in an edited message, read in one flow, ADR 0336, beside a Workspace app's page and its row in the
+   * sidebar, ADR 0410; 122: the dark theme's three tones, ADR 0339, a list of who has access told in sections, a text
+   * with its changes marked in place, a settings row whose control goes under its words from their edge, and an offer
+   * taken that keeps its card as one line, ADR 0061; 123: those and a Workspace app's own parts together).
    */
-  startCss: 122,
+  startCss: 123,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
    * lines on code that already filled 238; 240: older messages read again after a lost connection, ADR 0268, and
-   * "Continue all" saying how many went on, a few lines on code that already filled 239; 241: the way to Meta Ads' ad
-   * accounts and Pages, ADR 0170, a few lines on code that already filled 240; their page loads on its own;
-   * and a face before every name a line says does something; 242: how a colleague's folded result starts, about three
-   * lines and never a link cut in two, ADR 0034, a few lines on code that already filled 241).
+   * "Continue all" saying how many went on, a few lines on code that already filled 239. What only a Workspace app's
+   * management, requests and accounts ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their
+   * screens load; 245: the chat's page, now the biggest: a message reported and a person blocked, ADR 0347, and a quote
+   * drawn in the message box as the card it is once sent, beside an app's posts, its cards and what a comment on its page
+   * is about, ADR 0409 §10 and 0412 §12; 246: what others changed while the connection was lost, in the older pages of a
+   * conversation too, and its place kept on WebKit, a few lines on code that already filled 245;
+   * 248: the way to Meta Ads' ad accounts and Pages, ADR 0170, a face before every name a line says does something, and
+   * how a colleague's folded result starts, ADR 0034, on code that already filled 246).
    */
-  chunk: 242,
+  chunk: 248,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -66,26 +70,59 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298; 396: a GIF that is gone, stickers with no agents yet, an account sign-in's refusal that says why, and what an
-   * agent does in that meeting and who was there, ADR 0298; 398: people brought into a direct call as its guests, what
-   * marks them and what they are refused, and how fast an agent speaks in calls, ADR 0298, and a computer where agents
-   * can't run anything, its line, its page's notice and what to do, ADR 0096; 400: the agents' own email, its page,
-   * settings, notices and a domain's records with each way they can fail, ADR 0333; 401: what an app's connection, a
-   * long read and a file say when they stop, four sentences on words that already filled 400; 402: a coding session in
-   * the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320; 403: the folders of an agent's
-   * email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 410: the questions before a
-   * run stops, who sees a new dashboard, and the choices the message box and the Vault gained, on words that already
-   * filled 403; 412: the signature under an agent's emails, its kinds, backgrounds and what each is refused for, ADR
-   * 0333, and choosing which steps of a call's recap become tasks, ADR 0298, on words that already filled 410; 413:
-   * two-step sign-in, setting it up, its recovery codes and its way out, ADR 0352, on words that already filled 412;
-   * 414: the wiki's folders, its one access, each folder's own Git repository and the page that holds, ADR 0023 and
-   * 0319; 417: who sees and edits a skill, what its evaluation found and the way of a change to it, a sync's preview
-   * and what it can't settle by itself, and who may use each app, ADR 0348, 0319 and 0350; 418: whose notifications a
-   * person gets, by name, on words that already filled 417; 419: the phone's widget with the agents at work, on words
-   * that already filled 418; 420: the tool servers a person's right hand uses, ADR 0137, on words that already
-   * filled 419.
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, an account sign-in's refusal that says why, and
+   * what an agent does in that meeting and who was there, ADR 0298; 398:
+   * people brought into a direct call as its guests, what marks them and what they are refused, and how fast an agent
+   * speaks in calls, ADR 0298, and a computer where agents can't run anything, its line, its page's notice and what to
+   * do, ADR 0096; 399: a Workspace app's card in the chat with every way its build can end, and why a server has no
+   * apps, ADR 0412 and 0402; 400: an app's page, what stands in its place, why a call of it was refused, and the App
+   * kit's own words, ADR 0410 and 0416; 402: what a Workspace app's tools do, which of them agents can be given and
+   * whether a call asks, with its lines in the audit, ADR 0409; 403: a person's Workspace apps, the sidebar's section,
+   * their places and the page that lists them, ADR 0401 §8; 404: who may use a Workspace app and the request on which
+   * what it reaches is approved, ADR 0401 §3 and §4; 407: an app's Versions, what changes as one goes live or back and
+   * why it didn't, and every reason an app is Paused, its files missing from the storage the last of them, ADR 0403 §6
+   * and 0401 §7; 408: an app's own manage page, and what an app notifies people of: its row in the inbox, its mute and
+   * whom it may notify beyond its audience, ADR 0401 §5 and 0409 §11; 409: the accounts an app uses, the dialog that
+   * connects one and why one needs reconnecting, ADR 0408 §7; 410: signing in at an account's service, how it ended, and
+   * the workspace's Sign-in clients, ADR 0408 §6; 413: a Workspace app's webhooks, their
+   * page, what waits there for a decision and why a call was turned away, ADR 0406 §10, beside the Google account a
+   * person is known by in meetings, ADR 0298; 414: a person's own
+   * account for an app, on the card before its page, its strip, their settings and the audit, ADR 0408 §7 and 0409 §8;
+   * 418: the agents' own email, its page, settings, notices and a domain's records with each way they can fail, ADR 0333;
+   * 420: what a Workspace app does, each execution and its Steps in words, and the list across every app, ADR 0405 §10
+   * and §11;
+   * 421: what an app's connection, a long read and a file say when they stop; 422: a coding
+   * session in the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320, beside an app's
+   * schedules, their page and what becomes of a time they missed, ADR 0406 §10; 423: the places of the workspace an app
+   * reads, who may come to see a private one, "Apps here" and a file shared with an app, ADR 0409 §6; 424: an app's posts
+   * in a channel, whose they are and what asks to make them, ADR 0409 §10; 426: what an app keeps
+   * running, how each stands, why each ended and what starts it again, ADR 0407 §10; 427: what apps use, the
+   * workspace's two limits for them and what is said as one is met, ADR 0413 §3 and §6; 428: an app's files taken out, all
+   * of them or one folder, and the ones it deleted with how each is restored, ADR 0415 §10 and §11,
+   * and the connections an app holds open to outside services, with every reason one closes, ADR 0408 §10; 429: what goes
+   * and what stays as an app is deleted, and where its sign-ins may stay listed, ADR 0414 §6, and an app that agentes.chat
+   * paused itself, who was told, and what of an app was read, in the audit, ADR 0414 §10 and §11; 430: an account an app
+   * signs in to by itself, what its code can read, its list by key and what became of one, ADR 0408 §8; 431: the folders
+   * of an agent's email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 433: what a
+   * person sees, lent to an app: the card, what it read in their name and how each is taken back, ADR 0409 §7 and §8, beside
+   * the questions before a run stops, who sees a new dashboard, and the choices the message box and the Vault gained;
+   * 434: the work an app gives an agent, and what an app makes in the Drive, the wiki and the tasks, ADR 0409 §9 and §12;
+   * 435: a browser an app drives on a person's computer: who allows it, where it opens, what it did there and why none
+   * opened, ADR 0411; 439: a Version's page opened as a test, its switches, what an app has nobody to ask for in one, and
+   * what each of its runs did, ADR 0412 §9 and §10, beside an account for each of a company's clients, hundreds of them
+   * from one file, and why a row of it or the whole file was refused, ADR 0408 §7; 440: an app taken out as a file and
+   * brought in from one, what it declares and why a file was refused, ADR 0403 §11; 442: a public link of a file that was
+   * ended and why, ADR 0302, beside what an agent may see of the app it builds, ADR 0412 §11;
+   * 443: how wide a conversation gets on a large screen; 444: the list of the workspace's people that an app asks to
+   * read, ADR 0409 §6, and a database with no limit on what one query of an app writes, ADR 0404 §10; 445: a message
+   * reported and a person blocked, ADR 0347, and a phone's question before it sends to AI, ADR 0346; 455:
+   * the signature under an agent's emails, its kinds, backgrounds and what each is refused for, ADR 0333, choosing which
+   * steps of a call's recap become tasks, ADR 0298, two-step sign-in, ADR 0352, the wiki's folders with their access and
+   * their own Git repositories, ADR 0023 and 0319, who sees and edits a skill and the way of a change to it, ADR 0348,
+   * who may use each connected app, ADR 0350, whose notifications a person gets, the phone's widget with the agents at
+   * work, and the tool servers a person's right hand uses, ADR 0137; 457: all of those beside Workspace apps' words.
    */
-  locale: 420,
+  locale: 457,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

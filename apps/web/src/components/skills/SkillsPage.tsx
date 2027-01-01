@@ -1,5 +1,5 @@
 import type { Skill, SkillChange } from "@agenteschat/client";
-import { useAgentSkills, useSkillAction, useSkillSettings, useSkills } from "@agenteschat/client";
+import { useAgentSkills, useBuildingGuide, useSkillAction, useSkillSettings, useSkills } from "@agenteschat/client";
 import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-cards";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -12,6 +12,7 @@ import {
   skillViewer,
 } from "@agenteschat/client/lib/skill-changes";
 import {
+  BUILDING_GUIDE_PATH,
   bySkillUse,
   searchSkills,
   skillRemovalText,
@@ -36,6 +37,7 @@ import {
   Select,
   Toolbar,
 } from "@agenteschat/ui";
+import { matchesWords } from "@agenteschat/ui/search";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -86,6 +88,7 @@ export function SkillsPage({
   usePageTitle([t("skills.title")]);
   const dir = useDirectory(org.id);
   const skills = useSkills(org.id);
+  const guide = useBuildingGuide(org.id);
   const settings = useSkillSettings(org.id, admin);
   const action = useSkillAction(org.id);
   const look = useRightHandLook();
@@ -120,6 +123,9 @@ export function SkillsPage({
   }, [install, navigate]);
 
   const everything = skills.data ?? [];
+  // Both at once: the guide coming after the skills would push the page's last lines down.
+  const loading = skills.isLoading || guide.isLoading;
+  const nothing = skills.isSuccess && everything.length === 0 && !guide.data;
   const scopes = skillScopes(everything, me.user.id);
   const split = skillsSplit(dir.members.length, everything);
   // Who may add: the team's library is who manages agents'; anyone keeps skills of their own where skills split.
@@ -137,6 +143,14 @@ export function SkillsPage({
   const mine = listed.filter((s) => (s.ownerUserId ?? s.responsibleUserId) === me.user.id);
   const waiting = skillsToDecide(everything);
   const shown = filter === "agents" ? learned : filter === "mine" ? mine : listed;
+
+  // The skill that comes with the server, last (ADR 0409): for one agent, only where it may build apps.
+  const guideShown =
+    guide.data &&
+    (!forAgent || guide.data.agentIds.includes(forAgent.id)) &&
+    matchesWords([t("skills.guide.title"), t("skills.guide.line")].join("\n"), q.trim())
+      ? guide.data
+      : null;
 
   const teach = (s: Skill) => {
     if (!forAgent) return;
@@ -366,8 +380,36 @@ export function SkillsPage({
     });
   };
 
-  const list = (items: Skill[]) =>
-    items.length === 0 ? (
+  const guideRow = guideShown && (
+    <li className="sk-row" data-for={forAgent ? true : undefined}>
+      <SkillMark skill={{ icon: "code" }} />
+      <span className="sk-row__text">
+        <span className="sk-row__name ac-captop">
+          <Link
+            className="sk-row__link"
+            to="/org/$orgId/skills/$skillId"
+            params={{ orgId: org.id, skillId: BUILDING_GUIDE_PATH }}
+          >
+            {t("skills.guide.title")}
+          </Link>
+          <span className="sk-by">· {t("skills.guide.builtIn")}</span>
+        </span>
+        <small>{t("skills.guide.line")}</small>
+      </span>
+      <SkillFaces ids={guideShown.agentIds} nameOf={nameOf} />
+      {!forAgent && <span className="sk-num" />}
+      <span className="sk-row__end">
+        {forAgent && (
+          <span className="sk-state" data-s="ok">
+            {t("skills.page.knows")}
+          </span>
+        )}
+      </span>
+    </li>
+  );
+
+  const list = (items: Skill[], withGuide: boolean) =>
+    items.length === 0 && !(withGuide && guideRow) ? (
       <EmptyState
         size="panel"
         title={q ? t("common.noMatch", { q }) : t("skills.page.noneHere")}
@@ -382,6 +424,7 @@ export function SkillsPage({
           <span />
         </li>
         {rows(items)}
+        {withGuide && guideRow}
       </ul>
     );
 
@@ -391,7 +434,7 @@ export function SkillsPage({
     </Button>
   );
   const views: SegmentedOption<Filter>[] = [
-    { value: "all", label: t("skills.page.all"), hint: listed.length },
+    { value: "all", label: t("skills.page.all"), hint: listed.length + (guideShown ? 1 : 0) },
     { value: "mine", label: t("skills.page.responsible"), hint: mine.length },
     ...(learned.length > 0 || filter === "agents"
       ? [{ value: "agents" as const, label: t("skills.page.learned"), hint: learned.length }]
@@ -416,7 +459,7 @@ export function SkillsPage({
         actions={
           <>
             {/* Empty, the page's own Teach is the one way in. */}
-            {!(skills.isSuccess && everything.length === 0) && teachButton}
+            {!nothing && teachButton}
             {!forAgent && (admin || mayTeach) && (
               <MoreMenu label={t("agent.moreActions")} plain>
                 {admin && settings.data && (
@@ -452,7 +495,7 @@ export function SkillsPage({
           <ul>{waiting.map(waitRow)}</ul>
         </section>
       )}
-      {everything.length > 0 && (
+      {!loading && skills.isSuccess && !nothing && (
         <Toolbar
           search={
             <SearchField
@@ -487,14 +530,17 @@ export function SkillsPage({
       )}
 
       {forLock && <RightHandLock text={forLock} />}
-      {skills.isLoading && <LoadingList count={5} avatar={false} />}
+      {loading && <LoadingList count={5} avatar={false} />}
       {skills.isError && !skills.data && <ErrorState error={skills.error} onRetry={() => void skills.refetch()} />}
-      {skills.isSuccess && everything.length === 0 && (
+      {!loading && nothing && (
         <EmptyState size="page" agent={look} title={t("skills.emptyTitle")} actions={teachButton}>
           {t("skills.emptyText")}
         </EmptyState>
       )}
-      {skills.isSuccess && everything.length > 0 && list(forAgent ? listed : shown)}
+      {!loading &&
+        skills.isSuccess &&
+        !nothing &&
+        list(forAgent ? listed : shown, Boolean(forAgent) || filter === "all")}
 
       <TeachSkillDialog
         open={teaching}

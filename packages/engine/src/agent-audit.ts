@@ -14,7 +14,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { recordAudit } from "./audit";
-import type { RunAuthority } from "./authority";
+import { assignedTo, type RunAuthority } from "./authority";
 import { readableChannelIds } from "./channels";
 import { othersLabel } from "./connectors/personal";
 import { serverUrlShown } from "./connectors/presets";
@@ -131,6 +131,8 @@ export async function recordToolCall(
     /** `toolKind`'s kind (`external`, `internal`, `computer`…). */
     kind: string;
     connector?: string | null;
+    /** The Workspace app whose tool it is: the operator is told no name of one (`operator-app-tools.ts`). */
+    workspaceAppId?: string | null;
     /** `callTitle`, or an approval's title. */
     title?: string | null;
     input: Record<string, unknown>;
@@ -169,6 +171,7 @@ export async function recordToolCall(
       ? shownInput(call.tool, call.input)
       : (JSON.parse(unnamed(JSON.stringify(rest))) as Record<string, unknown>);
   const reason = call.confidential ? null : call.reason && unnamed(call.reason);
+  const assigned = assignedTo(call.authority);
   await recordAudit(db, {
     orgId: call.orgId,
     actor: { type: "agent", id: call.agentId },
@@ -177,12 +180,14 @@ export async function recordToolCall(
     details: {
       kind: call.kind,
       ...(call.connector ? { connector: call.connector } : {}),
+      ...(call.workspaceAppId ? { workspaceAppId: call.workspaceAppId } : {}),
       ...(call.title && !call.confidential ? { title: cutText(masked(call.title), MAX_TITLE) } : {}),
       ...(call.confidential ? { confidential: true } : {}),
       behind: call.authority?.kind ?? null,
       ...(call.authority?.kind === "routine" && call.authority.brief
         ? { routine: { id: call.authority.brief.routineId, name: call.authority.brief.name } }
         : {}),
+      ...(assigned ? { assignment: { id: assigned.id, appId: assigned.appId } } : {}),
       input: auditInput(input),
       ...(reason ? { reason: cutText(masked(reason), MAX_STRING) } : {}),
       ...(call.refusal ? { refusal: call.refusal } : {}),
@@ -196,7 +201,7 @@ export async function recordToolCall(
     },
     runId: call.runId,
     channelId: call.channelId,
-    onBehalfOfUserId: call.authority?.personId ?? null,
+    onBehalfOfUserId: call.authority?.personId ?? assigned?.personId ?? null,
     outcome: call.outcome,
   }).catch(() => {});
 }
@@ -300,7 +305,7 @@ const TOOL_CALL_ECHOES = [
 /** A mailbox tool's own rows (`mail.sent`, `mail.archive`…), echoes too. */
 const MAIL_ECHO = "mail.%";
 
-export type AuditActorType = "person" | "agent" | "system";
+export type AuditActorType = "person" | "agent" | "system" | "app";
 
 export interface AuditFilter {
   actorType?: AuditActorType;
@@ -347,7 +352,7 @@ const unmeasured = ({ measured: _, ...details }: Record<string, unknown>) => det
 /** Tools whose input names a task or a wiki page. */
 const CONTENT_TOOLS = /^(create_issue|update_issue|comment_issue|create_wiki_page|update_wiki_page|link_to_wiki)$/;
 
-type AuditLogRow = typeof auditLog.$inferSelect;
+export type AuditLogRow = typeof auditLog.$inferSelect;
 
 /** The task or wiki page a row is about, when it says. */
 function subjectOf(r: AuditLogRow): ToolCallSubject | null {
@@ -495,7 +500,25 @@ export async function listAudit(
     if (r.action === TOOL_CALL && typeof r.details.personalOf === "string" && r.details.personalOf !== actorId)
       hidden.add(r.id);
   const undetailed = can(membership, "configure") ? new Set<string>() : await othersComputers(db, orgId, actorId, page);
+  return { rows: await auditRowsOf(db, orgId, actorId, page, hidden, undetailed), next: nextOf(found, page) };
+}
 
+/** The page after this one, of rows read one past it. */
+export const nextOf = (found: AuditLogRow[], page: AuditLogRow[]) =>
+  found.length > page.length ? (page.at(-1)?.id ?? null) : null;
+
+/**
+ * Rows as a person reads them, with the names they have now. Of those in `hidden`, only that they
+ * happened; of those in `undetailed`, all but what they say of a computer.
+ */
+export async function auditRowsOf(
+  db: Database,
+  orgId: string,
+  readerId: string,
+  page: AuditLogRow[],
+  hidden: ReadonlySet<string>,
+  undetailed: ReadonlySet<string> = new Set(),
+): Promise<AuditRow[]> {
   const approvalOf = (r: (typeof page)[number]) =>
     typeof r.details.approvalId === "string" ? r.details.approvalId : null;
   const secretOf = (r: (typeof page)[number]) =>
@@ -557,57 +580,62 @@ export async function listAudit(
   const nameOf = (type: string, id: string | null) =>
     id ? ((type === "agent" ? agentName.get(id) : type === "person" ? userName.get(id) : undefined) ?? null) : null;
 
-  return {
-    rows: page.map((r) => ({
-      id: r.id,
-      at: r.createdAt.toISOString(),
-      actor: { type: r.actorType as AuditActorType, id: r.actorId, name: nameOf(r.actorType, r.actorId) },
-      action: r.action,
-      target: { type: r.targetType, id: r.targetId },
-      // A tool call's input was cleaned when it was written; the rest (a server's address, a database's
-      // host…) is cleaned here, as it leaves.
-      details: hidden.has(r.id)
-        ? r.action === TOOL_CALL
-          ? { kind: r.details.kind, behind: r.details.behind, input: {} }
-          : {}
-        : r.action === TOOL_CALL
-          ? unmeasured(r.details)
-          : auditInput(
-              !CUSTOM_SERVER_ACTIONS.includes(r.action)
-                ? othersOwn(undetailed.has(r.id) ? withoutComputer(r.details) : r.details, actorId)
-                : r.details.personal === true && r.actorId !== actorId
-                  ? // Someone else's own server: its address and account stay theirs, as on the lists.
-                    {
-                      ...r.details,
-                      serverUrl: "",
-                      account: null,
-                      label: othersLabel(
-                        String(r.details.label ?? ""),
-                        typeof r.details.account === "string" ? r.details.account : null,
-                      ),
-                    }
-                  : typeof r.details.serverUrl === "string"
-                    ? { ...r.details, serverUrl: serverUrlShown(r.details.serverUrl) }
-                    : r.details,
-            ),
-      runId: r.runId,
-      channelId: r.channelId,
-      channel: (r.channelId && (channelById.get(r.channelId) as AuditRow["channel"])) || null,
-      onBehalfOf: r.onBehalfOfUserId
-        ? { id: r.onBehalfOfUserId, name: userName.get(r.onBehalfOfUserId) ?? null }
-        : null,
-      outcome: r.outcome ?? null,
-      approval: (() => {
-        const a = approvalById.get(approvalOf(r) ?? "");
-        if (!a) return null;
-        return {
-          id: a.id,
-          status: a.status,
-          decidedBy: a.decidedBy ? { id: a.decidedBy, name: userName.get(a.decidedBy) ?? null } : null,
-        };
-      })(),
-      secret: secretById.get(secretOf(r) ?? "") ?? null,
-    })),
-    next: found.length > limit ? (page.at(-1)?.id ?? null) : null,
-  };
+  return page.map((r) => ({
+    id: r.id,
+    at: r.createdAt.toISOString(),
+    actor: {
+      type: r.actorType as AuditActorType,
+      id: r.actorId,
+      // A Workspace app by the name it had then: it may be gone.
+      name:
+        r.actorType === "app"
+          ? typeof r.details.app === "string"
+            ? r.details.app
+            : null
+          : nameOf(r.actorType, r.actorId),
+    },
+    action: r.action,
+    target: { type: r.targetType, id: r.targetId },
+    // A tool call's input was cleaned when it was written; the rest (a server's address, a database's
+    // host…) is cleaned here, as it leaves.
+    details: hidden.has(r.id)
+      ? r.action === TOOL_CALL
+        ? { kind: r.details.kind, behind: r.details.behind, input: {} }
+        : {}
+      : r.action === TOOL_CALL
+        ? unmeasured(r.details)
+        : auditInput(
+            !CUSTOM_SERVER_ACTIONS.includes(r.action)
+              ? othersOwn(undetailed.has(r.id) ? withoutComputer(r.details) : r.details, readerId)
+              : r.details.personal === true && r.actorId !== readerId
+                ? // Someone else's own server: its address and account stay theirs, as on the lists.
+                  {
+                    ...r.details,
+                    serverUrl: "",
+                    account: null,
+                    label: othersLabel(
+                      String(r.details.label ?? ""),
+                      typeof r.details.account === "string" ? r.details.account : null,
+                    ),
+                  }
+                : typeof r.details.serverUrl === "string"
+                  ? { ...r.details, serverUrl: serverUrlShown(r.details.serverUrl) }
+                  : r.details,
+          ),
+    runId: r.runId,
+    channelId: r.channelId,
+    channel: (r.channelId && (channelById.get(r.channelId) as AuditRow["channel"])) || null,
+    onBehalfOf: r.onBehalfOfUserId ? { id: r.onBehalfOfUserId, name: userName.get(r.onBehalfOfUserId) ?? null } : null,
+    outcome: r.outcome ?? null,
+    approval: (() => {
+      const a = approvalById.get(approvalOf(r) ?? "");
+      if (!a) return null;
+      return {
+        id: a.id,
+        status: a.status,
+        decidedBy: a.decidedBy ? { id: a.decidedBy, name: userName.get(a.decidedBy) ?? null } : null,
+      };
+    })(),
+    secret: secretById.get(secretOf(r) ?? "") ?? null,
+  }));
 }

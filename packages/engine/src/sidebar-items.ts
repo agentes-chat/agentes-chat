@@ -134,24 +134,28 @@ export async function setMySidebarItems(
 
 /**
  * The sidebar's sections in the person's order (`order` in the same `sidebar_items` row, beside the tools' places):
- * the tools on top, the channels (with their categories), the agents (with their groups), the direct messages.
+ * the tools on top, the Workspace apps, the channels (with their categories), the agents (with their groups), the direct
+ * messages.
  * Mirrors `SIDEBAR_SECTIONS` in packages/client/src/lib/sidebar-items.ts.
  */
-export const SIDEBAR_SECTIONS = ["tools", "channels", "agents", "people"] as const;
+export const SIDEBAR_SECTIONS = ["tools", "apps", "channels", "agents", "people"] as const;
 export type SidebarSection = (typeof SIDEBAR_SECTIONS)[number];
 /**
- * The default order in a personal workspace (ADR 0159): the agents before the group conversations. Mirrors
+ * The default order in a personal workspace (ADR 0159): the agents before the group conversations, the Workspace apps
+ * after them (ADR 0260, addendum of 2026-12-29). Mirrors
  * `PERSONAL_SIDEBAR_SECTIONS` in packages/client/src/lib/sidebar-items.ts.
  */
-export const PERSONAL_SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "agents", "channels", "people"];
+export const PERSONAL_SIDEBAR_SECTIONS: readonly SidebarSection[] = ["tools", "agents", "channels", "apps", "people"];
 const ORDER_KEY = "order";
 
 /**
  * Every section exactly once, else `fallback` (the default of the workspace's mode): a stored order is never trusted
- * as is.
+ * as is. One saved before the apps could be moved, or by a screen that shows none, has them where they stood then, after
+ * the channels.
  */
 export function sidebarOrderOf(raw: unknown, fallback: readonly SidebarSection[] = SIDEBAR_SECTIONS): SidebarSection[] {
-  const list = Array.isArray(raw) ? raw : [];
+  const given = Array.isArray(raw) ? raw : [];
+  const list = given.includes("apps") ? given : given.flatMap((s) => (s === "channels" ? [s, "apps"] : [s]));
   const valid =
     list.length === SIDEBAR_SECTIONS.length && SIDEBAR_SECTIONS.every((s) => list.filter((x) => x === s).length === 1);
   return valid ? (list as SidebarSection[]) : [...fallback];
@@ -191,7 +195,8 @@ export async function setMySidebarOrder(
   order: readonly string[] | null,
 ): Promise<SidebarSection[]> {
   await requirePermission(db, userId, orgId, "read");
-  if (order !== null && sidebarOrderOf(order).join() !== order.join())
+  const whole = order && sidebarOrderOf(order);
+  if (order && whole?.filter((s) => s !== "apps" || order.includes(s)).join() !== order.join())
     throw new ValidationError("the order must list every section once");
   const items = organizationMembers.sidebarItems;
   const [row] = await db
@@ -200,7 +205,7 @@ export async function setMySidebarOrder(
       sidebarItems:
         order === null
           ? sql`${items} - ${ORDER_KEY}::text`
-          : sql`${items} || jsonb_build_object(${ORDER_KEY}::text, ${JSON.stringify(order)}::jsonb)`,
+          : sql`${items} || jsonb_build_object(${ORDER_KEY}::text, ${JSON.stringify(whole)}::jsonb)`,
     })
     .where(mine(orgId, userId))
     .returning({ items });

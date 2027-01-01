@@ -1,19 +1,30 @@
 import type { ReactNode } from "react";
 import { cx } from "../cx";
-import { type DiffLine, diffBlocks } from "../diff";
+import { type DiffFold, type DiffLine, diffBlocks } from "../diff";
 
-export { type DiffBlock, type DiffKind, type DiffLine, diffBlocks, diffLines, diffProse, diffWords } from "../diff";
+export {
+  type DiffBlock,
+  type DiffFold,
+  type DiffKind,
+  type DiffLine,
+  diffBlocks,
+  diffLines,
+  diffProse,
+  diffWords,
+  foldDiff,
+} from "../diff";
 
 /**
  * Before and after, as GitHub shows a change: added lines on green, removed ones on red, struck through (the tint
  * alone says which: no bar on the edge). `prose`: words in Markdown (an agent's instructions, a context), each run of
  * lines rendered as one block by `render`, with no mark column, and long unchanged runs folded to the line beside each
  * change (`folded` says how many; without it nothing is folded and there is no box: the whole text, as it reads, with its
- * changes marked where they are). `words`: a short text read in one flow (`diffWords`), its changes marked in place.
- * Labels are for screen readers.
+ * changes marked where they are). Code folds its own before it comes here (`foldDiff`), said by `folded`. `words`: a
+ * short text read in one flow (`diffWords`), its changes marked in place. Labels are for screen readers.
  */
 export function Diff({
   lines,
+  folded,
   addedLabel,
   removedLabel,
   code,
@@ -22,7 +33,9 @@ export function Diff({
   className,
   "aria-label": ariaLabel,
 }: {
-  lines: DiffLine[];
+  lines: readonly (DiffLine | DiffFold)[];
+  /** How many lines a fold among them stands for. */
+  folded?: (count: number) => string;
   addedLabel: string;
   removedLabel: string;
   /** Real code: monospace, whitespace kept. */
@@ -38,16 +51,18 @@ export function Diff({
     return (
       // biome-ignore lint/a11y/useSemanticElements: a figure-like group of words
       <div className={cx("ac-diffwords", className)} role="group" aria-label={ariaLabel}>
-        {lines.map((l, i) => {
-          const Tag = l.kind === "add" ? "ins" : l.kind === "del" ? "del" : "span";
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: runs can repeat; order is the identity
-            <Tag key={i}>
-              {said(l.kind)}
-              {l.text}
-            </Tag>
-          );
-        })}
+        {lines
+          .filter((line) => line.kind !== "fold")
+          .map((l, i) => {
+            const Tag = l.kind === "add" ? "ins" : l.kind === "del" ? "del" : "span";
+            return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: runs can repeat; order is the identity
+              <Tag key={i}>
+                {said(l.kind)}
+                {l.text}
+              </Tag>
+            );
+          })}
       </div>
     );
   }
@@ -59,7 +74,11 @@ export function Diff({
         role="group"
         aria-label={ariaLabel}
       >
-        {diffBlocks(lines, 1, prose.folded ? 3 : Number.POSITIVE_INFINITY).map((b, i) =>
+        {diffBlocks(
+          lines.filter((line) => line.kind !== "fold"),
+          1,
+          prose.folded ? 3 : Number.POSITIVE_INFINITY,
+        ).map((b, i) =>
           // Blank lines alone, in a whole text, are the room between blocks, which they have already.
           !prose.folded && b.kind !== "fold" && !b.text.trim() ? null : b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks can repeat; order is the identity
@@ -80,18 +99,25 @@ export function Diff({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a figure-like group of lines
     <div className={code ? "ac-diff ac-diff--code" : "ac-diff"} role="group" aria-label={ariaLabel}>
-      {lines.map((l, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
-        <div key={i} className={`ac-diff__line${l.kind === "same" ? "" : ` ac-diff__line--${l.kind}`}`}>
-          <span className="ac-diff__mark" aria-hidden="true">
-            {l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}
-          </span>
-          <span className="ac-diff__text">
-            {said(l.kind)}
-            {l.text}
-          </span>
-        </div>
-      ))}
+      {lines.map((l, i) =>
+        l.kind === "fold" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
+          <div key={i} className="ac-diff__fold">
+            {folded?.(l.count)}
+          </div>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
+          <div key={i} className={`ac-diff__line${l.kind === "same" ? "" : ` ac-diff__line--${l.kind}`}`}>
+            <span className="ac-diff__mark" aria-hidden="true">
+              {l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}
+            </span>
+            <span className="ac-diff__text">
+              {said(l.kind)}
+              {l.text}
+            </span>
+          </div>
+        ),
+      )}
     </div>
   );
 }

@@ -23,6 +23,8 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishVaultChanged } from "../events";
 import { cutMarked } from "../format";
 import { can, requireActiveMembership } from "../organizations";
+import { appsOfItem, takeAppOffItem } from "../workspace-apps/accounts/item-apps";
+import { settleOrgPointers } from "../workspace-apps/accounts/state";
 import {
   type AccessColumns,
   cleanAccess,
@@ -385,8 +387,23 @@ export async function getVaultItem(
   const { item, connection } = await visibleItem(deps.db, orgId, itemId, viewer);
   const view = await itemView(deps, item, connection, viewer, { contact: false });
   const { contact, unreadable } = await readContact(deps, item);
-  const uses = viewerManages(item.ownerUserId, viewer) ? await listUses(deps.db, orgId, item.id) : [];
-  return { ...view, contact, uses, unreadable };
+  const manages = viewerManages(item.ownerUserId, viewer);
+  const uses = manages ? await listUses(deps.db, orgId, item.id) : [];
+  const apps = manages ? await appsOfItem(deps.db, orgId, item.id) : [];
+  return { ...view, contact, uses, apps, unreadable };
+}
+
+/** "Remove" beside a Workspace app on an item's list, for whoever manages the item. */
+export async function removeVaultItemApp(
+  deps: VaultDeps,
+  userId: string,
+  orgId: string,
+  itemId: string,
+  appId: string,
+): Promise<void> {
+  const { item } = await managedItem(deps.db, orgId, itemId, await vaultViewer(deps.db, userId, orgId));
+  await takeAppOffItem(deps.db, { orgId, userId, itemId: item.id, appId });
+  await publishVaultChanged(deps.pubsub, orgId);
 }
 
 /** Saves a new built-in item: personal for anyone, team for who manages credentials. */
@@ -584,6 +601,7 @@ export async function updateVaultItem(
     if (!updated) throw new ConflictError("It changed meanwhile. Open it again.", "vault.changed_meanwhile");
     await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
     await auditItem(tx, orgId, userId, "vault.item_changed", updated, { fields: changed });
+    await settleOrgPointers(tx, orgId);
     return updated;
   });
   await publishVaultChanged(deps.pubsub, orgId);
@@ -656,6 +674,7 @@ export async function moveVaultItem(
     if (!updated) throw new ConflictError("It changed meanwhile. Open it again.", "vault.changed_meanwhile");
     await recordPersonUse(tx, { orgId, itemId: item.id, userId, action: "edit" });
     await auditItem(tx, orgId, userId, "vault.item_moved", updated, { from });
+    await settleOrgPointers(tx, orgId);
     return updated;
   });
   await publishVaultChanged(deps.pubsub, orgId);
@@ -677,6 +696,7 @@ export async function deleteVaultItem(deps: VaultDeps, userId: string, orgId: st
   await db.transaction(async (tx) => {
     await tx.delete(vaultItems).where(and(eq(vaultItems.orgId, orgId), eq(vaultItems.id, item.id)));
     await auditItem(tx, orgId, userId, "vault.item_deleted", item);
+    await settleOrgPointers(tx, orgId);
   });
   await publishVaultChanged(deps.pubsub, orgId);
 }
@@ -745,6 +765,7 @@ export async function setVaultItemsAccess(
       target: { type: "vault", id: null },
       details: { fields: ["access"], count: items.length, ids: items.slice(0, AUDIT_IDS).map((item) => item.id) },
     });
+    await settleOrgPointers(tx, orgId);
   });
   await publishVaultChanged(deps.pubsub, orgId);
   return { changed: items.length, kept: asked - items.length };
@@ -779,6 +800,7 @@ export async function deleteVaultItems(
       target: { type: "vault", id: null },
       details: { count: items.length, ids: gone.slice(0, AUDIT_IDS) },
     });
+    await settleOrgPointers(tx, orgId);
   });
   await publishVaultChanged(deps.pubsub, orgId);
   return { deleted: items.length, kept: asked - items.length };

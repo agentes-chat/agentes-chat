@@ -156,3 +156,29 @@ Each carries the workspace and the agent's id; nothing anyone wrote. A process r
 `plan_started` went under the workspace's first owner, while an admin can buy the plan too: the billing service now says
 who paid (`payer` on `PUT /orgs/{orgId}/billing-hold`), and the event goes under them when they are a member, else under
 the first owner as before.
+
+## Addendum (2026-12-21): the events of Workspace apps
+
+Proposed with ADR 0414, and built. A
+Workspace app (ADR 0401) is code a workspace's agents wrote that the
+workspace keeps and uses. Its events are the workspaces' own (§7), sent from the server, and carry ids, counts and
+choices only: never a name, a host or a description.
+
+- `app_created`, from an agent or from an App package
+- `app_live`, for the first Version or a later one
+- `app_reach_approved`, with the kind
+- `app_shared`, when the app stops being a Draft
+- `app_used`, once per person, app and day, with the surface
+- `app_archived` and `app_deleted`
+- `first_app_created`, `first_app_shared` and `first_app_used`, once per workspace
+
+Page views already come from the apps' tracker, by route template.
+
+How each is told (`packages/engine/src/workspace-apps/product-events.ts`): with the change itself, in its transaction, under
+the person who made it, or whose agent did. Whether it is the workspace's first is read from what lasts longer than
+the 90 days a sent event is remembered: the audit log for an app made and shared, the days' counts of calls from pages,
+kept 400 days, for one used. A workspace whose pages ask their apps nothing has no such count, and could say
+`first_app_used` again after those 90 days. `app_used` is told by the server as it gives a page, or as the person answers
+the card that stands before it, with the screen it came to first (`web` or `phone`). Nobody waits for it, and a process
+remembers who it told of that day, so opening a page again asks the database nothing. A page left open past midnight (UTC)
+counts for the day it was opened. An agent's call of an app's tool is no use by a person.

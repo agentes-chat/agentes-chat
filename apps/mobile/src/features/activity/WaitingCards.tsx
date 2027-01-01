@@ -1,7 +1,9 @@
-import type { Agent, AppNotification } from "@agenteschat/client";
+import { type Agent, type AppNotification, useNotificationAction } from "@agenteschat/client";
+import { appGroupOf, appOfNotice, isAppNotice } from "@agenteschat/client/lib/app-notices";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, DecisionRow, FacePile, PersonAvatar, Text, useFontScale } from "@/ui";
+import { AppMark, Button, DecisionRow, FacePile, PersonAvatar, Text, useFontScale } from "@/ui";
 import { os } from "@/ui/Text";
 import { RequestCard } from "../approvals/RequestCard";
 import { useRowDirectory } from "../chat/row-data";
@@ -10,7 +12,7 @@ import { isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeCard } from "../devices/notices";
 import type { CardMenu } from "../shared/CardDots";
 import { Face } from "../shared/Face";
-import { useColors, useSince } from "../shared/hooks";
+import { useColors, useErrorToast, useOrgId, useSince } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { Tile } from "../shared/parts";
 import { WAITING_FACE, WaitingCard } from "../shared/WaitingCard";
@@ -18,6 +20,7 @@ import { CUT_LINES, fitsStrip, STRIP_LINES } from "../shared/waiting-fit";
 import { useLimitDecision } from "../usage/people";
 import { joinRequestLine, noticeIcon } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
+import { useAppDone } from "./useAppDone";
 import { type WaitingOne, waitingVerb, waitingWords } from "./waiting-cards";
 
 /** Where the cards lead, as the screen that holds them knows it. */
@@ -61,6 +64,7 @@ export const WaitingOneCard = memo(function WaitingOneCard({
   const props = { n, width, onOpen: doors.leads(n) ? () => doors.open(n) : undefined };
   if (n.kind === "talk_request") return <TalkCard {...props} />;
   if (n.kind === "usage_limit") return <LimitCard {...props} />;
+  if (isAppNotice(n)) return <AppNoticeCard {...props} />;
   return <NoticeCard {...props} />;
 });
 
@@ -72,7 +76,7 @@ function NoticeCard({ n, width, onOpen, answer }: NoticeProps & { answer?: { key
   const dir = useRowDirectory();
   const actor = n.actors[0];
   const agentId = actor?.type === "agent" ? actor.id : null;
-  const name = actor ? dir.nameOf({ type: agentId ? "agent" : "person", id: actor.id }) : "";
+  const name = actor ? dir.nameOf({ type: agentId ? "agent" : "person", id: actor.id }) : (appOfNotice(n)?.name ?? "");
   const words = waitingWords(t, n, useNoticeTitle(n), name, i18n.language);
   const whole = !width || fitsStrip({ title: words.title, words: [words.why] }, width, scale, os);
   const decided = answer && whole;
@@ -98,10 +102,12 @@ function NoticeCard({ n, width, onOpen, answer }: NoticeProps & { answer?: { key
   );
 }
 
-/** Who asks, when it isn't an agent: a person's face, those who want to join by their initials, else a mark. */
+/** Who asks, when it isn't an agent: a Workspace app's mark, a person's face, those who want to join by their initials, else a mark. */
 function Asker({ n }: { n: AppNotification }) {
   const { t } = useTranslation();
   const c = useColors();
+  const app = appOfNotice(n);
+  if (app) return <AppMark color={workspaceAppColor(app.id)} name={app.name} size={WAITING_FACE} />;
   const person = n.actors.find((a) => a.type !== "agent");
   if (person) return <Face who={{ type: "person", id: person.id }} size={WAITING_FACE} live={false} />;
   if (n.kind === "join_request")
@@ -114,6 +120,34 @@ function Asker({ n }: { n: AppNotification }) {
       </FacePile>
     );
   return <Tile icon={noticeIcon(n)} size={WAITING_FACE} />;
+}
+
+/** What waits in a Workspace app ends there, or here by the person's own hand (ADR 0409 §11): all its card stands for. */
+function AppNoticeCard(props: NoticeProps) {
+  const { n, onOpen } = props;
+  const { t } = useTranslation();
+  const { mutateAsync: act, isPending } = useNotificationAction(useOrgId());
+  const allDone = useAppDone();
+  const refused = useErrorToast();
+  const done = () => {
+    const app = appGroupOf(n);
+    if (app) allDone(n, app);
+    else void act({ type: "done", item: n, done: true }).catch(refused);
+  };
+  const open = onOpen ? (
+    <Button variant="primary" size="ask" wide label={t("mobile.activityNow.open")} onPress={onOpen} />
+  ) : undefined;
+  const other = (
+    <Button
+      variant="secondary"
+      size="ask"
+      wide
+      label={t("notifications.keys.done")}
+      disabled={isPending}
+      onPress={done}
+    />
+  );
+  return <NoticeCard {...props} answer={{ keys: <DecisionRow main={open} other={other} /> }} />;
 }
 
 /** Someone wants to talk to an agent I look after: let this one through, not now, or always in its ⋯. */

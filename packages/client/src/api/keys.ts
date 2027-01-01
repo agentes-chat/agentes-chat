@@ -6,6 +6,7 @@ export const keys = {
   health: ["health"] as const,
   instance: ["instance"] as const,
   telemetry: ["telemetry"] as const,
+  workspaceApps: ["workspace-apps"] as const,
   serverId: ["server-id"] as const,
   serverIdCheck: ["server-id", "check"] as const,
   jev: ["jev"] as const,
@@ -29,6 +30,7 @@ export const keys = {
   invitation: (token: string) => ["invitation", token] as const,
   invitationState: (token: string) => ["invitation", token, "state"] as const,
   org: (orgId: string) => ["org", orgId] as const,
+  workspaceAppData: (orgId: string) => ["org", orgId, "workspace-app-data"] as const,
   twoStepPolicy: (orgId: string) => ["org", orgId, "two-step"] as const,
   conversationCoding: (orgId: string, channelId: string) => ["org", orgId, "conversation-coding", channelId] as const,
   codingTask: (orgId: string, id: string) => ["org", orgId, "coding-task", id] as const,
@@ -134,6 +136,8 @@ export const keys = {
   usageReport: (orgId: string) => ["org", orgId, "usage-report"] as const,
   composioUsage: (orgId: string) => ["org", orgId, "usage-composio"] as const,
   audit: (orgId: string, query: object) => ["org", orgId, "audit", query] as const,
+  /** Under `audit`: a row of it opens as any other of the log does. */
+  workspaceAppAudit: (orgId: string, app: string) => ["org", orgId, "audit", { app }] as const,
   /** The usage views; an agent's sits under it, so one invalidation refreshes both. */
   planUsage: (orgId: string) => ["org", orgId, "plan-usage"] as const,
   agentPlanUsage: (orgId: string, agentId: string) => ["org", orgId, "plan-usage", "agent", agentId] as const,
@@ -212,12 +216,86 @@ export const keys = {
   skillVersion: (orgId: string, id: string, version: number) =>
     ["org", orgId, "skills", "one", id, "version", version] as const,
   skillChange: (orgId: string, changeId: string) => ["org", orgId, "skills", "change", changeId] as const,
+  /** The apps I look after, and under it each one's tools. */
+  managedApps: (orgId: string) => ["org", orgId, "managed-apps"] as const,
+  /** Both under the list above: whatever changes an app reads them again too. */
+  appConnectors: (orgId: string) => ["org", orgId, "managed-apps", "connectors"] as const,
+  appOffers: (orgId: string) => ["org", orgId, "managed-apps", "offers"] as const,
+  workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "tools"] as const,
+  /** What one app used, then what all of them did. */
+  workspaceAppUsage: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "usage"] as const,
+  workspaceAppsUsage: (orgId: string) => ["org", orgId, "managed-apps", "usage"] as const,
+  workspaceAppTables: (orgId: string, app: string) => ["org", orgId, "workspace-app-tables", app] as const,
+  /** Its folders, and the files it deleted: a restore changes what each says. */
+  workspaceAppFiles: (orgId: string, app: string) => ["org", orgId, "workspace-app-files", app] as const,
+  /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
+  workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
+  workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
+  workspaceAppRequest: (orgId: string, id: string) => ["org", orgId, "workspace-app-reach", "request", id] as const,
+  /** The apps that read a channel, and those a file is shared with. */
+  channelApps: (orgId: string, channelId: string) =>
+    ["org", orgId, "workspace-app-reach", "channel", channelId] as const,
+  fileApps: (orgId: string, artifactId: string) => ["org", orgId, "workspace-app-reach", "file", artifactId] as const,
+  workspaceAppAccounts: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "accounts", app] as const,
+  /** Many of a kind that an app keeps, by what was looked for. `own`: mine alone. */
+  workspaceAppAccountKeys: (orgId: string, app: string, account: string, own: boolean, search: string) =>
+    ["org", orgId, "workspace-app-reach", "account-keys", app, account, own, search] as const,
+  /** One of them, by its key. */
+  workspaceAppAccountKey: (orgId: string, app: string, account: string, own: boolean, key: string) =>
+    ["org", orgId, "workspace-app-reach", "account-key", app, account, own, key] as const,
+  /** What each app holds of mine. */
+  workspaceAppsLent: (orgId: string) => ["org", orgId, "workspace-app-reach", "lent"] as const,
+  /** What I let an app read in my name, and under it what it read, by what was looked for. */
+  workspaceAppView: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "view", app] as const,
+  workspaceAppViewReads: (orgId: string, app: string, kind: string | null, search: string) =>
+    ["org", orgId, "workspace-app-reach", "view", app, "reads", kind, search] as const,
+  workspaceAppHandOff: (orgId: string, id: string) => ["org", orgId, "workspace-app-hand-off", id] as const,
+  workspaceAppComputers: (orgId: string) => ["org", orgId, "workspace-app-reach", "computers"] as const,
+  appsOnComputer: (orgId: string, machineId: string) =>
+    ["org", orgId, "workspace-app-reach", "computers", machineId] as const,
+  appBrowserProfiles: (orgId: string, machineId: string) =>
+    ["org", orgId, "workspace-app-reach", "computers", machineId, "profiles"] as const,
+  agentAppWork: (orgId: string, agentId: string) =>
+    ["org", orgId, "workspace-app-reach", "agent-work", agentId] as const,
+  workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,
+  workspaceAppSignIn: (orgId: string, id: string) => ["org", orgId, "workspace-app-sign-in", id] as const,
+  /** One of its webhooks, and under it the record of its calls. */
+  workspaceAppWebhook: (orgId: string, app: string, webhook: string) =>
+    ["org", orgId, "workspace-app-reach", "webhook", app, webhook] as const,
+  /** One of its schedules, and under it the record of its firings. */
+  workspaceAppSchedule: (orgId: string, app: string, schedule: string) =>
+    ["org", orgId, "workspace-app-reach", "schedule", app, schedule] as const,
+  /** One of its Listeners, and under it how it ended and what it logged. */
+  workspaceAppListener: (orgId: string, app: string, listener: string) =>
+    ["org", orgId, "workspace-app-reach", "listener", app, listener] as const,
+  /** Its connections to outside services: all of them, one Listener's or one Step's. */
+  workspaceAppSockets: (orgId: string, app: string, { listener, step }: { listener?: string; step?: string }) =>
+    ["org", orgId, "workspace-app-reach", "sockets", app, listener ?? null, step ?? null] as const,
+  /** What apps do: one's Activity tab, its executions and theirs across every app. */
+  workspaceAppActivity: (orgId: string) => ["org", orgId, "workspace-app-reach", "activity"] as const,
+  workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,
+  /** Every app's Versions, each read against the one that was live. */
+  workspaceAppVersions: (orgId: string, app?: string) =>
+    ["org", orgId, "workspace-app-versions", ...(app === undefined ? [] : [app])] as const,
+  /** Not under `workspace-apps`, whose keys are one app's. */
+  workspaceAppList: (orgId: string) => ["org", orgId, "workspace-app-list"] as const,
+  workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,
+  /** A Version's page opened as a test: none of the app's own pages, so what changes those leaves it be. */
+  workspaceAppTest: (orgId: string, app: string, version: number) =>
+    ["org", orgId, "workspace-app-tests", app, version] as const,
+  /** An app's own conversation, by the app's id, or every app's. */
+  appConversation: (orgId: string, app?: string) =>
+    ["org", orgId, "app-conversation", ...(app === undefined ? [] : [app])] as const,
+  /** Every one that is open. */
+  workspaceAppPages: (orgId: string) => ["org", orgId, "workspace-apps"] as const,
+  buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,
   skillSettings: (orgId: string) => ["org", orgId, "skills", "settings"] as const,
   agentSkills: (orgId: string, agentId: string) => ["org", orgId, "skills", "agent", agentId] as const,
   learnedSkills: (orgId: string, agentId: string) => ["org", orgId, "skills", "learned", agentId] as const,
   skillSuggestions: (orgId: string, agentId: string) => ["org", orgId, "skills", "suggest", agentId] as const,
   agentLearnsSkills: (orgId: string, agentId: string) => ["org", orgId, "skills", "learns", agentId] as const,
   access: (orgId: string) => ["org", orgId, "access"] as const,
+  agentAccesses: (orgId: string) => ["org", orgId, "access", "agent"] as const,
   agentAccess: (orgId: string, agentId: string) => ["org", orgId, "access", "agent", agentId] as const,
   issues: (orgId: string) => ["org", orgId, "issues"] as const,
   /** `project`: a project's id, `none`, or "" for every task. */
@@ -279,6 +357,8 @@ export const keys = {
   /** "Pedir para falar" in one conversation (`TalkAsk`). */
   talkAsks: (orgId: string, channelId: string) => ["org", orgId, "talk-asks", channelId] as const,
   notificationList: (orgId: string, filter: string) => ["org", orgId, "notifications", "list", filter] as const,
+  /** One Workspace app's, each by itself. */
+  appNotices: (orgId: string, app: string) => ["org", orgId, "notifications", "app", app] as const,
   notificationCount: (orgId: string) => ["org", orgId, "notifications", "count"] as const,
   /** "Esperando você": under the notifications prefix, so whatever refreshes the inbox refreshes it. */
   waiting: (orgId: string) => ["org", orgId, "notifications", "waiting"] as const,

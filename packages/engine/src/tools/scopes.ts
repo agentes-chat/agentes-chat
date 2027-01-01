@@ -23,6 +23,7 @@ import { fullToolScope } from "../connectors/catalog";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { requirePermission } from "../organizations";
 import { isRightHand, isRightHandId, RIGHT_HAND_GRANTS } from "../right-hand";
+import { APPS_BUILD_SCOPE, areAppsOn, setAppsOn } from "../workspace-apps/on";
 import type { ToolDefinition } from "./types";
 
 const { agentScopes, agents, connectorConnections, mailAccounts, dbConnections, users } = schema;
@@ -198,6 +199,11 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
     description:
       "Offer to connect an AI, an app or an MCP server, or to invite people, with a card a person clicks, and create channels for the person who asked, with Undo.",
   },
+  "apps:build": {
+    label: "Build Workspace apps",
+    description:
+      "Write and change Workspace apps for the person who asks. A new app starts as a Draft only that person can use.",
+  },
   "vault:read": {
     label: "See the Vault",
     description:
@@ -221,6 +227,10 @@ export const VAULT_LIST_TOOL = "vault_list";
 /** The tool whose grant stands for keeping things in the Vault: a password an agent makes checks it. */
 export const VAULT_SAVE_TOOL = "vault_save";
 
+export { APPS_BUILD_SCOPE, areAppsOn, setAppsOn };
+/** The built-in scopes that give something on this server, with what they say. */
+export const offeredScopes = () =>
+  Object.entries(BUILTIN_SCOPES).filter(([scope]) => areAppsOn() || scope !== APPS_BUILD_SCOPE);
 /** A built-in scope's area, as the Access tab groups them (client `builtinArea` in `lib/access-levels.ts`). */
 export const areaOf = (scope: string) => {
   const prefix = scope.split(":")[0] ?? "";
@@ -320,13 +330,14 @@ export function toolAccess(
   const writeScope = impliedByWrite(tool.scope);
   if (!conn && writeScope && granted.has(grantKey(null, writeScope))) return "inherited";
   // "All tools" never includes running code (ADR 0021), the agent's screens (ADR 0040), anyone's mailbox (ADR 0038)
-  // nor a database (ADR 0039):
+  // nor a database (ADR 0039), nor building Workspace apps (ADR 0401) or using one's tools (ADR 0409):
   // always separate, explicit grants.
   if (
     granted.has(grantKey(null, ALL_TOOLS)) &&
     !NOT_IN_ALL.has(tool.scope) &&
     !tool.scope.startsWith("mail:") &&
-    !tool.scope.startsWith("database:")
+    !tool.scope.startsWith("database:") &&
+    !tool.scope.startsWith("app:")
   )
     return "inherited";
   return "off";
@@ -339,8 +350,14 @@ export function impliedByWrite(scope: string) {
   return m ? `${m[1]}:write` : null;
 }
 
-/** Computer access always needs separate explicit grants. */
-export const NOT_IN_ALL: ReadonlySet<string> = new Set(["sandbox:run", "sandbox:files", "browser:use", "desktop:use"]);
+/** Computer access and building apps always need separate explicit grants. */
+export const NOT_IN_ALL: ReadonlySet<string> = new Set([
+  "sandbox:run",
+  "sandbox:files",
+  "browser:use",
+  "desktop:use",
+  APPS_BUILD_SCOPE,
+]);
 
 export const isAllowed = (state: AccessState) => state === "granted" || state === "inherited";
 

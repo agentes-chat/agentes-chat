@@ -1,4 +1,5 @@
 import type { AppNotification, Approval, NotificationKind } from "@agenteschat/client";
+import { appNoticeFrom, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { asOfNow } from "@agenteschat/client/lib/approval-card";
 import { briefQuestion } from "@agenteschat/client/lib/inbox-brief";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
@@ -162,7 +163,8 @@ export function waitingWords(
   const who = joins || does ? opener : name;
   const title = question?.title || does || (joins ? joins.text : sentence);
   const why = question ? question.detail : whyOf(t, n);
-  const place = placeOf(n);
+  // An app's own says how many more its card stands for (ADR 0409 §11): its name is at the head.
+  const place = isAppNotice(n) ? appNoticeFrom(t, { ...n, source: {} }) : placeOf(n);
   return { name: who, title, why, place: [who, title, why].some((part) => part.includes(place)) ? "" : place };
 }
 
@@ -195,6 +197,7 @@ const REVIEWED: ReadonlySet<NotificationKind> = new Set<NotificationKind>([
   "change_request",
   "talk_request",
   "dashboard_proposal",
+  "workspace_app_request",
 ]);
 
 /** The word on a waiting card's one key, by what it takes. */

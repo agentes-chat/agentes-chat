@@ -27,6 +27,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   or,
   type SQL,
   schema,
@@ -58,7 +59,7 @@ import {
 } from "./right-hand-seats";
 import { folderPickable, runByApp, runnerUpdateOf } from "./runner-update";
 
-const { machines, agents, organizations, users, organizationMembers } = schema;
+const { machines, revokedMachineTokens: revoked, agents, organizations, users, organizationMembers } = schema;
 
 /**
  * Connected computers (ADR 0025): the machine token, the list, pause and
@@ -85,8 +86,10 @@ export const MACHINE_LIMITS = { nameChars: 80, descriptionChars: 280, promptDesc
 
 /**
  * Server-side signals (never forwarded to clients), for whichever replica
- * holds the machine's socket: `machine.revoke` closes it; `machine.agents`
- * sends the org's machines their `agents` frame again.
+ * holds the machine's socket: `machine.revoke` closes it (`letGo`: the computer
+ * was removed or its workspace deleted, and its runner drops what apps kept
+ * there; without it, only its token changed); `machine.agents` sends the org's
+ * machines their `agents` frame again.
  */
 export const MACHINE_CONTROL_TOPIC = "machines:control";
 
@@ -526,9 +529,10 @@ export async function publishMachineStatus(
   await publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: "machine.status", machineId, online } });
 }
 
+const TOKEN_CHARS = 200;
 /** The machine a token belongs to; null for unknown, revoked (deleted) or outdated runners. */
 export async function authenticateMachine(db: Database, token: string): Promise<MachineRow | null> {
-  if (!token.startsWith(MACHINE_TOKEN_PREFIX) || token.length > 200) return null;
+  if (!token.startsWith(MACHINE_TOKEN_PREFIX) || token.length > TOKEN_CHARS) return null;
   const [row] = await db
     .select()
     .from(machines)
@@ -536,6 +540,33 @@ export async function authenticateMachine(db: Database, token: string): Promise<
   if (!row || row.protocol < MIN_RUNNER_PROTOCOL) return null;
   return row;
 }
+
+/**
+ * Whether a token that opens nothing was a computer's that was let go: removed by a person, or gone with its workspace
+ * (ADR 0088, addendum of 2026-12-21, 5). Any other is unknown, which a database restored from a backup makes of one that is still wanted.
+ */
+export async function wasLetGo(db: Database, token: string): Promise<boolean> {
+  if (token.length > TOKEN_CHARS) return false;
+  const hash = sha256Hex(token);
+  const removed = and(eq(machines.tokenHash, hash), isNotNull(machines.deletedAt));
+  const [row] = await db
+    .select({ hash: machines.tokenHash })
+    .from(machines)
+    .where(removed)
+    .union(db.select({ hash: revoked.tokenHash }).from(revoked).where(eq(revoked.tokenHash, hash)));
+  return row !== undefined;
+}
+
+/** What `wasLetGo` knows a workspace's computers by, once its deletion takes their rows. */
+export async function keepRevokedTokens(tx: Executor, orgId: string) {
+  await tx.execute(sql`insert into ${revoked} (token_hash) select ${machines.tokenHash} from ${machines}
+    where ${machines.orgId} = ${orgId}::uuid and ${machines.tokenHash} is not null on conflict do nothing`);
+}
+
+/** How long a computer may be off and still hear that it was let go. */
+const REVOKED_KEPT_DAYS = 365;
+export const pruneRevokedTokens = (db: Database) =>
+  db.delete(revoked).where(lt(revoked.revokedAt, sql`now() - ${REVOKED_KEPT_DAYS} * interval '1 day'`));
 
 export async function getMachine(db: Executor, orgId: string, machineId: string): Promise<MachineRow | null> {
   const [row] = await db
@@ -1612,7 +1643,7 @@ export async function announceRemovedMachine(
     details: { name: machine.name, agents: freed },
   });
   await deps.pubsub
-    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: machine.id })
+    ?.publish(MACHINE_CONTROL_TOPIC, { type: "machine.revoke", machineId: machine.id, letGo: true })
     .catch(() => undefined);
   await publishOrgEvent(deps.pubsub, {
     type: "org.broadcast",

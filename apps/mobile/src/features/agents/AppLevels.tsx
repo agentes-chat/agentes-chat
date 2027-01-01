@@ -3,12 +3,13 @@ import { type Level, type LevelState, levelOf, resourcesOf } from "@agenteschat/
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { addsConnectors } from "@agenteschat/client/lib/permissions";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { GROUPED_ROW, GroupedList, GroupedRow, type GroupedRowProps, SheetTitle, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { UsedAppIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { useConnectedById } from "../settings/hooks";
 import { useErrorToast, useOrgId } from "../shared/hooks";
@@ -94,7 +95,7 @@ export function useAppLevels(agent: Agent | undefined, access: AgentAccess | und
         .filter(Boolean)
         .join(" · ");
       return {
-        logo: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={label} size="row" />,
+        logo: <UsedAppIcon made={line.made} connectionId={line.connectionId} item={item} label={label} size="row" />,
         label,
         ...(said ? { sub: said, subLines: 0 } : {}),
         value: t(`mobile.intentAgents.uses.level.${line.level}`),
@@ -129,7 +130,15 @@ function AppSheet({ agentId, resourceId }: { agentId: string; resourceId: string
   return (
     <>
       <SheetTitle
-        leading={<ConnectorIcon def={item?.def ?? null} image={item?.image} label={r.label} size={GROUPED_ROW.lead} />}
+        leading={
+          <UsedAppIcon
+            made={r.connector === WORKSPACE_APP}
+            connectionId={r.connectionId}
+            item={item}
+            label={r.label}
+            size={GROUPED_ROW.lead}
+          />
+        }
         title={r.label}
         {...(r.personal ? { subtitle: t("connectors.personal.worksWhenAsked") } : {})}
       />

@@ -311,6 +311,7 @@ export interface MachineAccess {
     browser?: boolean;
     desktop?: boolean;
     terminal?: boolean;
+    apps?: boolean;
   };
 }
 
@@ -513,6 +514,17 @@ export const machines = pgTable(
     index("machines_moved_to").on(t.movedToMachineId).where(sql`${t.movedToMachineId} is not null`),
   ],
 );
+
+/**
+ * The tokens of the computers of workspaces that were deleted (ADR 0088, addendum of 2026-12-21, 5): their rows went with the workspace, and a
+ * computer that was off then is told by this that it was let go, not that its token is unknown. Only then does its runner
+ * delete what apps kept there (ADR 0411 §7). A hash names nobody and nothing, so no `org_id`. A year later it goes.
+ */
+export const revokedMachineTokens = pgTable("revoked_machine_tokens", {
+  /** As `machines.token_hash` was. */
+  tokenHash: text().primaryKey(),
+  revokedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * A proxy a workspace chose for its agents' web traffic (ADR 0262): the workspace's (`machine_id` null), which every

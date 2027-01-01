@@ -11,6 +11,9 @@ import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./h
  * `/api/app/organizations/:orgId` and every other one in full.
  */
 
+/** What a person picks on an app's page (ADR 0415 §5). An agent hands an app files through the app's own tools. */
+const APP_UPLOAD = "a file on its way from the person's device into an app they have open, never an agent's (ADR 0415)";
+
 const ORG = "/api/app/organizations/:orgId";
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -452,6 +455,8 @@ const PROVIDER_CONSENT = "the provider's own consent page; the MCP returns the s
 const PUBLIC_LINK = "a person must confirm and manage public Drive access in the app (ADR 0300)";
 const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
+const OWN_ACCOUNT =
+  "what an app may use of a person's own, an account or what they see, is theirs alone to say (ADR 0408 §7, ADR 0409 §7)";
 const OWN_SUMMARY = "an AI app reads the conversation (read_conversation) and sums it up itself";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
@@ -464,6 +469,7 @@ const GAP_FEEDBACK = "not in the MCP yet: feedback to agentes.chat";
 const GAP_IMPORTS = "not in the MCP yet: imports from other tools";
 const GAP_MESSAGE_STEPS =
   "not in the MCP yet: edit, delete and restore, answer-now, follow-up cancel and GitHub answers on a message";
+const GAP_APPS = "not in the MCP yet: Workspace apps";
 const GAP_MISSIONS = "not in the MCP yet: missions";
 const GAP_PROPOSALS = "not in the MCP yet: memory and autonomy proposals";
 const GAP_STEP = "not in the MCP yet: this step";
@@ -474,6 +480,103 @@ const OWN_SAFETY = "the person's own word: their yes to AI, a report and a block
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "POST /workspace-apps/:app/state": GAP_APPS,
+  "DELETE /vault/items/:itemId/apps/:appId": GAP_APPS,
+  "PUT /workspace-apps/:app/tools/:tool":
+    "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
+  "POST /workspace-apps/:app/versions/:version/live":
+    "where others use an app its owner's own click makes a Version live, and an agent prepares it with publish_app (ADR 0401 §6)",
+  "PUT /agents/:agentId/workspace-apps/:appId":
+    "whether an agent takes an app's work, and what of its month, is its manager's own hand (ADR 0409 §12)",
+  "POST /workspace-apps/:app/audience/me":
+    "whoever manages the apps lets themself read what an app's code writes, by their own hand (ADR 0405 §10)",
+  "POST /workspace-apps/:app/executions/decide":
+    "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "POST /workspace-apps/:app/webhooks/:webhook/address":
+    "a new address is whoever manages the apps' to make, who then gives it to the service (ADR 0406 §3)",
+  "POST /workspace-apps/:app/webhooks/:webhook/secret":
+    "a secret is shown once in our dialog: the model never sees one (ADR 0406 §4)",
+  "POST /workspace-apps/:app/webhooks/:webhook/decide":
+    "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "POST /workspace-apps/:app/webhooks/:webhook/resume":
+    "a webhook its failing calls paused goes on once a person says so (ADR 0406 §5)",
+  "POST /workspace-apps/:app/schedules/:schedule/change":
+    "a person switches an app's schedule off and on, and lets one its failing firings paused go on (ADR 0406 §2)",
+  "POST /workspace-apps/:app/messages/resume":
+    "messages its failing code paused go on once a person says so (ADR 0406 §6)",
+  "POST /workspace-apps/:app/listeners/:listener/change":
+    "a person stops, starts and restarts what an app keeps running, and their stop is theirs to lift (ADR 0407 §10)",
+  "POST /workspace-apps/:app/versions/:version/live/read":
+    "a screen says that it showed its person why a Version isn't live (ADR 0403 §6)",
+  "PUT /workspace-apps/:app/versions/alone":
+    "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
+  "PUT /artifacts/:artifactId/workspace-apps":
+    "which apps a file is given to is the choice of the person who may share it (ADR 0409 §6)",
+  "DELETE /workspace-apps/:app":
+    "nothing brings a deleted app back: a person does it, reading what goes and what stays (ADR 0414 §6)",
+  "POST /workspace-apps/:app/access":
+    "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
+  "PUT /workspace-apps/:app/accounts/:account":
+    "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
+  "POST /workspace-apps/:app/accounts/:account/several":
+    "a file of passwords goes from a person to the server, and no agent sees it (ADR 0408 §7)",
+  "DELETE /workspace-apps/:app/accounts/:account":
+    "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
+  "POST /workspace-apps/:app/accounts/:account/changes":
+    "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "DELETE /machines/:machineId/workspace-app-profiles/:appId":
+    "nothing brings an app's sign-ins back: whoever looks after the computer deletes them, reading which (ADR 0110)",
+  "PUT /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
+  "DELETE /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
+  "PUT /workspace-apps/:app/view": OWN_ACCOUNT,
+  "DELETE /workspace-apps/:app/view": OWN_ACCOUNT,
+  "POST /workspace-apps/:app/lending/answered": OWN_ACCOUNT,
+  "POST /workspace-apps/:app/accounts/:account/sign-in":
+    "a person signs in at the service themselves, in their own browser (ADR 0408 §6)",
+  "POST /workspace-app-sign-ins/complete":
+    "the phone and the desktop app finish the sign-in their person came back from",
+  "PUT /workspace-app-sign-in-clients/:id":
+    "a client's secret is typed by whoever manages the workspace's apps, never given by an agent (ADR 0408 §6)",
+  "DELETE /workspace-app-sign-in-clients/:id":
+    "stops accounts people connected: for whoever manages the workspace's apps, who reads how many (ADR 0408 §6)",
+  "POST /workspace-app-requests/:request/send":
+    "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
+  "POST /workspace-app-requests/:request/withdraw":
+    "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
+  "POST /workspace-app-requests/:request/decide": "an agent never approves what an app may reach (ADR 0401 §3)",
+  // A Workspace app (ADR 0401, ADR 0410). An agent changes one with its own tools: create_app, change_app.
+  "POST /workspace-app-packages":
+    "takes a file from the person's device; an agent brings in one sent in the chat with import_app (ADR 0412 §2)",
+  "POST /workspace-app-packages/look":
+    "keeps nothing: what a file from the person's device declares, read before they bring it in (ADR 0403 §11)",
+  "POST /workspace-apps/:appId/download":
+    "takes all of an app's data out of agentes.chat, to the device of who runs the app (ADR 0404)",
+  "POST /workspace-apps/:appId/files/download":
+    "takes an app's files out of agentes.chat, to the device of who runs the app (ADR 0415 §11)",
+  "POST /workspace-apps/:app/deleted-files/restore":
+    "a person picks what comes back of what an app's code deleted, in the list they read (ADR 0415 §10)",
+  "POST /workspace-apps/:app/versions/:version/test":
+    "an agent tries a Version with `test_app`; this opens it for a person's own eyes (ADR 0412 §9)",
+  "POST /workspace-apps/:app/conversation":
+    "an app's own conversation, opened beside it by who may have it changed; an agent is spoken to there (ADR 0412 §12)",
+  "POST /workspace-apps/:app/conversation/fix":
+    "a person's own press, which asks the agent that builds the app for its work (ADR 0412 §13)",
+  "POST /workspace-apps/:app/page/pairing":
+    "a person pairs their own phone on a test's page, for that test alone (ADR 0412 §9)",
+  "POST /workspace-apps/:app/page/call":
+    "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
+  "POST /workspace-apps/:app/page/lookup":
+    "changes nothing: the names that an app's own page draws for the ids it holds (ADR 0410)",
+  "POST /workspace-apps/:app/page/errors":
+    "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
+  "POST /workspace-apps/:app/page/uploads": APP_UPLOAD,
+  "POST /workspace-apps/:app/page/uploads/:uploadId/links": APP_UPLOAD,
+  "PUT /workspace-apps/:app/page/uploads/:uploadId/parts/:number": APP_UPLOAD,
+  "POST /workspace-apps/:app/page/uploads/:uploadId/finish": APP_UPLOAD,
+  "DELETE /workspace-apps/:app/page/uploads/:uploadId": APP_UPLOAD,
+  "POST /workspace-apps/:app/page/opened":
+    "the screen says which page of an app the person looks at, which reads what linked there (ADR 0409 §11)",
+  "PUT /workspace-apps/:app/mute": "what reaches the person's own devices is theirs to quiet (ADR 0409 §11)",
   "PUT /api/app/me/ai-sharing": OWN_SAFETY,
   "POST /messages/:messageId/report": OWN_SAFETY,
   "PUT /me/blocks/:userId": OWN_SAFETY,
@@ -554,6 +657,10 @@ const APP_ONLY: Record<string, string> = {
   "POST /browser/handoffs/:handoffId/control": AT_THE_DEVICE,
   "POST /browser/handoffs/:handoffId/done": AT_THE_DEVICE,
   "POST /browser/handoffs/:handoffId/failed": AT_THE_DEVICE,
+  "POST /workspace-app-hand-offs/:handOff/take": AT_THE_DEVICE,
+  "POST /workspace-app-hand-offs/:handOff/leave": AT_THE_DEVICE,
+  "POST /workspace-app-hand-offs/:handOff/end": AT_THE_DEVICE,
+  "POST /workspace-app-hand-offs/:handOff/use": AT_THE_DEVICE,
   "POST /devices/browsers": AT_THE_DEVICE,
   "PATCH /devices/browsers/:browserId": AT_THE_DEVICE,
   "DELETE /devices/browsers/:browserId": AT_THE_DEVICE,
@@ -688,6 +795,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /me/sidebar/order": SCREENS,
   "PUT /me/sidebar/tools": SCREENS,
   "PUT /me/sidebar/view": SCREENS,
+  "PUT /me/sidebar/workspace-apps": SCREENS,
   "PUT /me/start": SCREENS,
   "PUT /me/wallpaper-photo": SCREENS,
   // SEALED

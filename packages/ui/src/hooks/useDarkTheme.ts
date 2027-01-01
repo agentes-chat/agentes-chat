@@ -17,7 +17,7 @@ export const DarkSurface = createContext<boolean | null>(null);
  * My solid bubble around these words, whose surface isn't the page's: `strong` is deep in both themes, `ink` is the
  * page's other side. Null: the page's own surfaces.
  */
-export const SolidBubble = createContext<"ink" | "strong" | null>(null);
+export const SolidBubble = /* @__PURE__ */ createContext<"ink" | "strong" | null>(null);
 
 /**
  * The page's theme as drawn (`data-theme` on <html>), for drawings that pick colors in script: the chat's charts,

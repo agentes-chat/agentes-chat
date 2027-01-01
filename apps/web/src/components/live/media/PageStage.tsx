@@ -1,7 +1,8 @@
 import { cx } from "@agenteschat/ui";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HTML_SANDBOX, usePageUrl, withShim } from "@/components/artifacts/HtmlFrame";
+import { withShim } from "@/components/artifacts/HtmlFrame";
+import { PageFrame } from "@/components/PageFrame";
 import { DraftMark } from "./DraftMark";
 import { MediaPins } from "./MediaPins";
 import type { Mark, MediaPin, StageMarks } from "./marks";
@@ -114,19 +115,18 @@ export function PageStage({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const page = useMemo(() => withShim(html, MARK_SCRIPT), [html]);
-  const { url, failed } = usePageUrl(page, ready);
   const [rects, setRects] = useState<Record<string, Rect | null>>({});
   const [hover, setHover] = useState<Rect | null>(null);
   const [view, setView] = useState({ w: 0, h: 0 });
   const marking = marks.tool === "comment";
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page starts over
-  useEffect(() => {
+  // What was said of the page before is not of this one, which was told nothing yet.
+  const startOver = () => {
     setReady(false);
     setError(null);
     setRects({});
     setHover(null);
-  }, [page]);
+  };
 
   const tell = useCallback((message: Record<string, unknown>) => {
     try {
@@ -222,16 +222,13 @@ export function PageStage({
   return (
     <div className="file-view file-view--image mf-viewstage mf-viewstage--page">
       <div className={cx("mf-pagebox", marking && "mf-pagebox--marking")}>
-        {url && (
-          <iframe
-            ref={frame}
-            className="artifact-html"
-            src={url}
-            title={t("artifacts.htmlFrame", { title })}
-            sandbox={HTML_SANDBOX}
-            referrerPolicy="no-referrer"
-          />
-        )}
+        <PageFrame
+          ref={frame}
+          page={page}
+          className="artifact-html"
+          title={t("artifacts.htmlFrame", { title })}
+          onBlank={startOver}
+        />
         <div className="mf-pins">
           {hoverMark && (
             <span
@@ -259,8 +256,7 @@ export function PageStage({
           </div>
         )}
       </div>
-      {failed && <p className="small muted">{t("artifacts.htmlFailed")}</p>}
-      {error && !failed && <p className="small muted">{t("artifacts.htmlError", { message: error })}</p>}
+      {error && <p className="small muted">{t("artifacts.htmlError", { message: error })}</p>}
       {bar}
     </div>
   );

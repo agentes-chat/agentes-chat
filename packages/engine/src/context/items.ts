@@ -26,7 +26,7 @@ import { can, getMembership, type Membership, requirePermission } from "../organ
 import { enqueue } from "../outbox";
 import { hasContact } from "../outside";
 import { isRightHandId, rightHandId } from "../right-hand";
-import { isMailRoomKey } from "../routine-brief";
+import { learnsNothingIn } from "../routine-brief";
 import { enqueueIndex, userVisibleChannels } from "../search";
 import { type Plan, planConsolidation } from "./judgments";
 
@@ -65,7 +65,7 @@ export type Evidence = ContextItem["evidence"][number];
 // ── Guardrails ───────────────────────────────────────────────────────────────
 
 /** Keys by their format. */
-const KEY_FORMATS = [
+export const KEY_FORMATS = [
   /\bsk-[a-z0-9_-]{16,}/i, // Anthropic/OpenAI-style keys
   /\bgh[pousr]_[a-z0-9._-]{20,}/i, // GitHub tokens (an App's: `ghs_<app id>_<JWT>`)
   /\bAKIA[0-9A-Z]{16}\b/, // AWS access keys
@@ -433,8 +433,8 @@ export async function howToChannels(
   channel: { id: string; kind: string; dmKey: string | null },
   text: string,
 ): Promise<string[]> {
-  // What a stranger wrote never reaches the agent's other work by itself.
-  if (!isAgentOnlyDm(channel) || isMailRoomKey(channel.dmKey)) return [channel.id];
+  // What a stranger wrote, or an app asked, never reaches the agent's other work by itself.
+  if (!isAgentOnlyDm(channel) || learnsNothingIn(channel.dmKey)) return [channel.id];
   return (await namesSomeone(db, orgId, text)) ? [channel.id] : [];
 }
 

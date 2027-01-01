@@ -3704,6 +3704,104 @@
       "when": 1798674672954,
       "tag": "0582_right_hand_own_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 583,
+      "version": "7",
+      "when": 1798674673954,
+      "tag": "0583_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 584,
+      "version": "7",
+      "when": 1798674674954,
+      "tag": "0584_workspace_app_put_away_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 585,
+      "version": "7",
+      "when": 1798674675954,
+      "tag": "0585_workspace_app_audit_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 586,
+      "version": "7",
+      "when": 1798674676954,
+      "tag": "0586_workspace_app_profile_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 587,
+      "version": "7",
+      "when": 1798674677954,
+      "tag": "0587_workspace_app_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 588,
+      "version": "7",
+      "when": 1798674678954,
+      "tag": "0588_workspace_app_agreed_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 589,
+      "version": "7",
+      "when": 1798674679954,
+      "tag": "0589_workspace_app_go_lives",
+      "breakpoints": true
+    },
+    {
+      "idx": 590,
+      "version": "7",
+      "when": 1798674680954,
+      "tag": "0590_workspace_app_certificates_ending",
+      "breakpoints": true
+    },
+    {
+      "idx": 591,
+      "version": "7",
+      "when": 1798674681954,
+      "tag": "0591_workspace_app_cut_executions",
+      "breakpoints": true
+    },
+    {
+      "idx": 592,
+      "version": "7",
+      "when": 1798674682954,
+      "tag": "0592_workspace_app_accounts_by_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 593,
+      "version": "7",
+      "when": 1798674683954,
+      "tag": "0593_workspace_app_lent_collections",
+      "breakpoints": true
+    },
+    {
+      "idx": 594,
+      "version": "7",
+      "when": 1798674684954,
+      "tag": "0594_workspace_app_directory_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 595,
+      "version": "7",
+      "when": 1798674685954,
+      "tag": "0595_workspace_app_storage_waits",
+      "breakpoints": true
+    },
+    {
+      "idx": 596,
+      "version": "7",
+      "when": 1798766203798,
+      "tag": "0596_workspace_app_places_let_go",
+      "breakpoints": true
     }
   ]
 }

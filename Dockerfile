@@ -13,6 +13,12 @@ RUN python -I /fonts-src/build.py /fonts-src/fonts.lock.json /fonts
 FROM scratch AS fonts
 COPY --from=fonts-build /fonts /fonts
 
+# The App sandbox's launcher (ADR 0402 §3): one C file, built static, because the image has no compiler.
+FROM debian:trixie-slim AS app-launcher
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*
+COPY apps/server/app-sandbox/launcher.c /launcher.c
+RUN gcc -static -O2 -s -Wall -Wextra -Werror -o /agentes-app-launcher /launcher.c
+
 # What an earlier build compiled of the web app. Empty, so an image is compiled whole; CI's boot check gives its own
 # folder here (`compiled` in ci.yml), with REACT_COMPILER_CACHE.
 FROM scratch AS compiled
@@ -20,11 +26,14 @@ FROM scratch AS compiled
 # Everything that doesn't change with each commit, for CI to keep between builds.
 FROM oven/bun:1.4.4 AS base
 WORKDIR /app
-# The wiki sync worker uses Git's smart HTTP transport for connected repositories.
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-# A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml.
-RUN install -d -o bun -g bun /data/files /data/speech
+# The wiki sync worker uses Git's smart HTTP transport for connected repositories. `openssl` opens the certificate files that
+# people connect an app's account with, and the legacy provider the ones that the authorities' older tools make (ADR 0408 §5).
+RUN apt-get update && apt-get install -y --no-install-recommends git openssl openssl-provider-legacy && rm -rf /var/lib/apt/lists/*
+# A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml, and the App
+# sandbox's folder for builds.
+RUN install -d -o bun -g bun /data/files /data/speech /builds
 COPY --from=fonts /fonts /app/fonts
+COPY --from=app-launcher /agentes-app-launcher /usr/local/bin/agentes-app-launcher
 
 FROM base
 ARG REACT_COMPILER_CACHE
@@ -40,7 +49,11 @@ RUN --mount=type=bind,from=compiled,target=/compiled,rw \
  && bun pm cache rm
 # The root filesystem can be read-only: the server writes only to /tmp and FILES_DIR, and the
 # base image already turns off Bun's transpiler cache (BUN_RUNTIME_TRANSPILER_CACHE_PATH=0).
+# Bun makes 256 fetches at once by itself, whatever they are for, and the next one waits for one of them to end. A
+# Workspace app has up to 100 calls in flight and Listeners' calls never end (ADR 0402 §7): a few apps' would hold up
+# everything else this process asks for, here and in the App sandbox.
 ENV NODE_ENV=production \
+    BUN_CONFIG_MAX_HTTP_REQUESTS=16384 \
     WEB_DIR=/app/apps/web/dist \
     FONTS_DIR=/app/fonts \
     PORT=3000

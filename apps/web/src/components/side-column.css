@@ -267,12 +267,24 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* What the row says beside its name keeps its width: the name gives way. */
+.side-row__mark {
+  flex: none;
+}
 /* What is said about it wraps whole (a routine's schedule), never cut. */
 .side-row__sub {
   overflow-wrap: anywhere;
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--muted);
+}
+/* Words that can take several lines (whom an app reads as) go under the face too, over the row's whole width. */
+.side-row--under {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.side-row__under {
+  flex: 0 0 100%;
 }
 /* App logos and the thread icon share the same tile beside two lines of text. */
 .side-rows--threads .side-row {

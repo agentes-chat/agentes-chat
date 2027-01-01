@@ -38,8 +38,8 @@ log then warns of a `Host` that is no address of this server). If the app has th
 answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`). The web server needs
 to forward only:
 
-- GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/api/fonts/`, `/assets/`, `/report` and `/robots.txt`,
-  preserving range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a
+- GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/api/page-frame`, `/api/fonts/`, `/assets/`, `/report` and
+  `/robots.txt`, preserving range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a
   program's. Without `/api/fonts/`, presentations show in the browser's own fonts;
 - POST for `/report`, with the `Origin` header.
 
@@ -926,6 +926,7 @@ internet instead, and need it public:
 
 - Routines started by a GitHub or Sentry webhook (the address the routine shows, `/api/webhooks/…`).
 - Routines started by a webhook of their own (the address on the routine's page, `/api/hooks/…`).
+- Services that call a Workspace app's webhooks (the address on the webhook's page, `/api/app-hooks/…`).
 - A GitHub App's events (`/api/github-app/webhook`): what people write on the pull requests, issues and discussions
   agents worked on, or that name the app, wakes the agent at once. Without them (a private network, or an app with no
   webhook secret) the server reads GitHub every minute instead, on the repositories agents worked on in the last 30
@@ -994,7 +995,7 @@ ones a self-hosted instance usually touches:
 | `AGENTES_IMAGE` | `ghcr.io/agentes-chat/agentes:latest` | The image to run. A version tag or a digest holds a version. |
 | `BIND_ADDRESS`, `HOST_PORT` | `127.0.0.1`, `3000` | Where the compose file publishes the app. |
 | `AGENTES_MEMORY` | `8g` | The most memory the app's container may take, swap included. Over it, the kernel stops the app alone and Docker restarts it, instead of the machine swapping until something else is killed. Before that the app brakes on its own: past 70% of it its job slots stop growing, past 85% it sheds long jobs. On a machine with less than 10 GiB of memory, the setup writes three quarters of it here instead: a limit above the machine's memory never fires. With worker processes taking the runs, `4g` (More at once: worker processes). The speech server's is `SPEECH_MEMORY` (Voice messages). |
-| `COMPOSE_PROFILES` | | How people reach it: `tailscale` (the setup's default), `https` (Caddy for `DOMAIN`), or neither (this machine only). Comma-separated, with other optional services: `backup` (Backups and restore), `speech` (Voice messages), `embeddings` (Search across languages). |
+| `COMPOSE_PROFILES` | | How people reach it: `tailscale` (the setup's default), `https` (Caddy for `DOMAIN`), or neither (this machine only). Comma-separated, with other optional services: `backup` (Backups and restore), `speech` (Voice messages), `embeddings` (Search across languages), `apps` (Workspace apps). |
 | `DOMAIN` | | The public domain Caddy gets a certificate for. |
 | `TS_AUTHKEY` | | The auth key or OAuth client secret the server joins your tailnet with, read only until it has joined. The setup empties it then. |
 | `TS_HOSTNAME` | `agentes` | The server's name in your tailnet: `https://<TS_HOSTNAME>.<tailnet>.ts.net`. After changing it, run the setup again to update `PUBLIC_URL`. |
@@ -1166,7 +1167,7 @@ apps, removes the ways to sign in added since the change and clears the password
 one). Nobody can sign up with that address meanwhile. Without email the address changes at once, with no code or link,
 except one a sign-in provider confirmed, which needs email to change.
 
-**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
+**Voice messages.** People hold the microphone and send audio; agents read its words, and the audio's words stay hidden until someone opens them on that message. The microphone shows with no engine too: a recording then goes as audio people play, and agents are told they can't hear it. As the server's owner, download the speech model to this computer in **Settings › Voice** (below), or pick a provider and paste its key there, or set it in the environment: `ASSEMBLYAI_API_KEY`, `ELEVENLABS_API_KEY`, `SONIOX_API_KEY`, `GROQ_API_KEY`, `OPENAI_SPEECH_API_KEY` or `DEEPINFRA_API_KEY`, with `SPEECH_ENGINES` for the order they are tried. With any of these, the audio goes to that provider to become text. So does a recording that a Workspace app asks the words of, where apps are on. DeepInfra is the cheapest of them, with the same Whisper as Groq. `LOCAL_SPEECH_URL` points at a server of your own that speaks the OpenAI format (Speaches, a local Whisper or Parakeet), and the audio stays with you: `LOCAL_SPEECH_API_KEY` if it asks for a key, and `LOCAL_SPEECH_WARM=on` if it loads its model on demand and can start when someone presses the microphone (`POST <LOCAL_SPEECH_URL>/warm`). Every request to it names the workspace in `X-Agentes-Org`, and one that takes more than half a minute plus twice the recording goes to the next engine. A self-hosted server has no limit on minutes. Engines hear the language in the audio: the app's language goes only to Soniox, as a hint.
 
 **Voice messages on this computer, from Settings.** On a computer with 8 GB of memory and 2 GB free (a container's limit counts), **Settings › Voice › Download and turn on** fetches `agentes-speech` (`tools/speech-helper`, Parakeet and Whisper tiny on sherpa-onnx, about 740 MB) from this project's GitHub release, checks every file's sha256, and runs it on 127.0.0.1 as the `local` engine: no Docker service and no Python. It keeps its files beside `FILES_DIR` (`~/.agentes/speech`, or the `speech-local` volume at `/data/speech`), resumes a stopped download, frees its memory after 10 idle minutes and starts again once if it stops. Its models' licenses are in `tools/speech-helper/NOTICE` (Parakeet: CC BY 4.0).
 
@@ -1190,6 +1191,31 @@ Recordings are kept with your files, outside the Drive, for `VOICE_RETENTION_DAY
 The model may give at most 1024 numbers per vector; fewer are padded with zeros. The Qwen3 models get the instruction their queries need only under their names above, so a server that names them otherwise (Ollama's `qwen3-embedding`) gets plain queries. `EMBEDDINGS_KINDS` says what gets vectors: memories (`context_item`) by default; `context_item,wiki,file,issue,action` adds wiki pages, files, tasks and the team's actions, and `message` messages, which are most of what is indexed and whose vectors would take most of the disk. The rest is found by its words. At each start, every workspace's documents of those kinds that this model hasn't embedded get their vectors in the background, so turning vectors on, changing the model or adding a kind needs nothing else. A query waits at most `EMBEDDINGS_QUERY_TIMEOUT_MS` (1.5 seconds) for its vector; when the server is late or down, that search goes on with words alone, and three failures in a row go to error reports, once. A second server of the same model can take those queries: `EMBEDDINGS_FALLBACK_URL`, with its `EMBEDDINGS_FALLBACK_API_KEY`, and `EMBEDDINGS_FALLBACK_MODEL` when it names the model otherwise (Cloudflare Workers AI calls the default `@cf/qwen/qwen3-embedding-0.6b`). It is asked when the first fails or hasn't answered within half a second; another model is refused at start. First check that both give the same vectors, from a checkout of this repository (`bun install`): `bun --env-file=<your .env> scripts/embeddings-compare.ts` prints a last line that starts with `MATCH` when they do. Each workspace's usage shows the vectors' cost (kind `embedding`) at the model's list price, also when the model runs on a server of your own (granite, which DeepInfra doesn't host, costs nothing there). Without `EMBEDDINGS_PROVIDER`, search is full-text, as on any install with only Postgres.
 
 **Search across languages on this machine.** The `embeddings` profile runs Hugging Face's text-embeddings-inference on this server's CPU: add `embeddings` to `COMPOSE_PROFILES`, set `EMBEDDINGS_PROVIDER=openai` and `EMBEDDINGS_URL=http://embeddings:8080/v1`, then `docker compose up -d`. It serves `EMBEDDING_MODEL`, Qwen3-Embedding-0.6B by default; `BAAI/bge-m3` gives vectors of the same size, and `ibm-granite/granite-embedding-311m-multilingual-r2` is about twice as fast on a CPU. Its first start downloads the model from Hugging Face into its volume (about 1.2 GB for Qwen3-Embedding-0.6B), so its network reaches the internet; what it embeds never leaves this machine. By default it takes up to 2 CPUs and 4 GB of memory (`EMBEDDINGS_CPUS`, `EMBEDDINGS_MEMORY`, with `EMBEDDINGS_THREADS` threads; Docker refuses more CPUs than the machine has), in batches of at most 2,048 tokens (`EMBEDDINGS_BATCH_TOKENS`). Its start takes the most, about 3.4 GB with 2 threads and 4.5 GB with 4: with more threads, or if `docker compose logs embeddings` shows it restarting for memory, give it `EMBEDDINGS_MEMORY=5g`. With 2 threads and `EMBEDDINGS_BATCH_TOKENS=1024` it starts in 3 GB. On a CPU a query's vector can take a second or more, and longer while it embeds a batch, so set `EMBEDDINGS_QUERY_TIMEOUT_MS=3000`: an agent's run then starts up to 3 seconds later when the server is busy, and past that its memory search goes on words. The image is for x86-64 servers only. Nothing waits for the service: while it starts, or if it is down, search goes on words alone.
+
+**Workspace apps.** Small apps that agents write for a workspace, off until you turn them on. An app's code never runs in the app itself: it runs in the App sandbox, a second container of the same image that gets none of your `.env`, no volume but one of its own, where a build keeps its files until it ends, and a network where it reaches only the app, never Postgres or the internet. The `apps` profile starts it: add `apps` to `COMPOSE_PROFILES` and set `APP_SANDBOX_URL=http://app-sandbox:3200`, then `docker compose up -d`. Without that address apps are off, and **Settings › General** says so to the server's owner, as it does when the App sandbox doesn't answer. Nothing else waits for it: while it is down, only apps stop, and they come back with it.
+
+- **Only Chrome cuts an app's page off from the network whole** (version 152 and later, and Edge and others made from it). In Firefox, in Safari and in the phone apps a page of an app that means harm still has two ways out: it can send what it shows by a call between browsers, and it can open a bare connection that tells an address and nothing else. Everywhere else it is as closed: no requests, no cookies, no storage, nothing of the app around it. An app is written by an agent of someone in the workspace, and a person approves what it reaches. If that isn't enough for yours, have people open apps in Chrome. The same goes, with apps or without, for a live block and for a page an agent wrote.
+- **Linux 6.7 or later, with Landlock** (Debian 13, Ubuntu 24.04 and later), for the computer that runs the container. What closes each app's process is that kernel's. On an older one, or under gVisor, which has no Landlock, the App sandbox runs nothing and says why in its log, in Settings and in the operator API's `/health`.
+- **Memory: 2 GB** (`APP_SANDBOX_MEMORY`), room for about 100 small apps awake at once, or 23 that each hold a WhatsApp connection. **1 GB is the least it works in, for a few light apps**: about 35 small ones, or 8 with a WhatsApp connection. What 1 GB can't do is build a large app beside busy ones: the build leaves 124 MB for everything else, beside one busy app with a WhatsApp connection 16 of 25 builds gave up, and beside two none started. It also happened there, with a build, three apps that misbehaved and a fourth that kept growing all in one minute, that an app that did nothing wrong was ended, and started again on its next call: never in 2 GB. Under 1 GB, don't run it.
+- **Processors: a share, never pinned ones.** `APP_SANDBOX_CPUS` (2 by default; Docker refuses more than the machine has) is a CPU quota. Don't use `cpuset` for it: the App sandbox reads the quota to share the processors between apps.
+- **npm packages** an app brings are fetched by this server, never by the App sandbox, from the public registry. `APPS_NPM_REGISTRY` names a mirror of your own instead, which has to serve the packages itself (one that redirects a download elsewhere is not followed), and `APPS_NPM_REGISTRY=off` lets no app bring any.
+- **Apps keep their data in this server's PostgreSQL**, each in a schema and a role of its own, closed to every other app and to the server's own tables. The compose file's Postgres has all this takes; on one you run yourself or rent, Settings says what is missing, and apps stay off until it is there:
+  - PostgreSQL 17 or later.
+  - `DATABASE_URL`'s user may create roles (`ALTER ROLE agentes CREATEROLE`) and schemas in the database, and owns the database: the server takes from everyone else the right to use the `public` schema and to make temporary tables there. Don't give it back by hand (`GRANT … ON SCHEMA public TO PUBLIC`): the server looks every hour, and apps are off while it stands.
+  - Apps sign in with a role the server makes, over `APPS_DATABASE_POOL_MAX` connections (10) beside `DATABASE_POOL_MAX`'s; keep both, for each process, under Postgres's `max_connections`. They need a session kept between statements: where `DATABASE_URL` is a pooler's in transaction mode, set `APPS_DATABASE_URL` to the database's own address, or to the pooler's in session mode. That pooler has to let the role in by asking PostgreSQL (PgBouncer's `auth_query`).
+  - `max_locks_per_transaction` of 256, as in the compose file: a dump, and a workspace being deleted, lock every table at once. The server's log warns when the tables pass half of the room.
+  - A limit on the disk one statement of an app may fill while it sorts or gathers rows (`temp_file_limit`). As a superuser, `DATABASE_URL`'s user, as the compose file's is, sets it to 1 GB on the apps' role by itself, and never on the server's own queries. Any other user can't: apps run without it, and Settings says so. A superuser sets it with one line, where the role is the database's name and `_apps` (the server's log names it), and the server sees it within the hour, or as it starts:
+
+    ```sql
+    ALTER ROLE agentes_apps SET temp_file_limit = '1GB';
+    ```
+
+    From then on a statement that needs more fails, and the app's next one works. A connection that apps already hold keeps to what it opened with, so restart the server to have it on all of them at once. A service that gives nobody a superuser may let its admin run `GRANT SET ON PARAMETER temp_file_limit TO agentes`, and then the server sets it by itself, or have a setting of its own for every role.
+  - Dumps taken by a user who may read everything: the compose file's is. Elsewhere give yours `pg_read_all_data`, which not every service lets its admin grant, or keep to the service's own backups. The server's own user can't read apps' tables, and its `pg_dump` stops at the first.
+- **Apps keep files too**, in the same place as the rest of the workspace's files (**Files**, below), and they count in its storage. One file has up to 256 MB. With files in Postgres (neither `FILES_DIR` nor `S3_*` set) an app's file has 8 MB at most: files over 8 MB need a folder or a bucket. The compose file has a folder.
+- **At least 20 seconds to stop**, for the app's own container: an app may hold a connection open to an outside service, and as the server restarts it delivers what waits and tells the app's code to dial again, which takes up to 11 seconds. The compose file gives 40 (`stop_grace_period`). Docker's default is 10, so with `docker run` pass `--stop-timeout 40`, and elsewhere set the same (Kubernetes' `terminationGracePeriodSeconds`). With less, those connections are cut and the code isn't told why.
+- **An app that signs in to a site with a certificate** needs an agents' computer on Linux in system mode, where each app has a user of its own. The certificate's key is there only while the app's browser is open. The first one makes the computer install `libnss3-tools` from its own package source, which can take longer than that try waits: the next one finds it. To have it ready, or on a computer without `apt`, install the package that has `certutil` and `pk12util` yourself.
+- **On a computer of its own**, for a server open to people you don't know: an app is held by the runtime it runs in and by the kernel, and a separate computer or virtual machine is the third wall. Start the same image there with the service's lines from `docker-compose.yml`, and point `APP_SANDBOX_URL` at it. The App sandbox asks no caller for a password, so put it on a private network that only this server reaches: whoever reaches port 3200 can run code in it. It connects back to the app, to the address the app called from on two ports of the system's choice; behind a firewall or address translation, `APP_SANDBOX_CALLBACK_URL` names an `http` address and port of the app's instead, and the port after it is used too.
 
 **Files.** The compose file stores uploaded files (Drive files, attachments, photos) in the `files`
 volume. With all four `S3_*` variables set they go to that bucket instead, and with neither, into
@@ -2394,6 +2420,21 @@ error. Nothing is lost, and there is nothing to restore:
 - `docker compose run --rm agentes migrate` doesn't try again, and the running version keeps serving. Run
   it again once the dump has ended, and only then run `docker compose up -d`.
 
+**Workspace apps**, if you turned them on, go on as they are over an upgrade. An app is built for one version of what
+apps are written with (the App kit) and of how it talks to the server, and a release that brings a newer one of either says
+so in its notes. Before you upgrade to one that does:
+
+- **Upgrade one such release at a time.** A release runs the current one and the one before. An app two behind stops as the
+  release starts, until it is updated, so go through the release between and let the apps' owners update there.
+- **Leave the owners time.** From the first start of that release on your server, the one before works for 12 months. The
+  server builds every live app again by itself, one at a time and after what people build, and tells its owner: there is a
+  version to make live, or something in the app has to change first, which the agent that built it can be asked to do. Nothing goes
+  live by itself. They are told again 3 months and 1 month before the end.
+- **Keep the App sandbox on the same image as the app.** The compose file does. If yours runs on a computer of its own, upgrade it there
+  in the same go.
+- **Let it reach npm** (`APPS_NPM_REGISTRY`) after the upgrade: apps that bring packages are built again with them. While it can't, they wait and
+  are tried again every few minutes.
+
 Migrations only go forward, and a version refuses to start on a database that a newer one migrated.
 Take a dump before a big jump (Backups below): rolling back is the previous pin plus that dump.
 
@@ -2468,7 +2509,7 @@ app is up:
         condition: service_healthy
       agentes:
         condition: service_healthy
-    networks: [default, speech]
+    networks: [default, speech, apps]
     restart: unless-stopped
     mem_limit: "${AGENTES_WORKER_MEMORY:-8g}"
     memswap_limit: "${AGENTES_WORKER_MEMORY:-8g}"
@@ -2689,7 +2730,8 @@ still takes a dump, before a big upgrade for example, and the dumps already ther
 and replays the WAL up to it: a moment in UTC (`--time 2026-10-20T14:05:00Z`), a restore point made
 earlier with `select pg_create_restore_point('name')` (`--name name`, from the newest base backup unless
 `--base` names an older one from `list`), or everything uploaded (`--latest`). The private key goes in on
-stdin, for this run only:
+stdin, for this run only. If the workspaces have apps, read "Workspace apps after a restore" below before the
+`docker compose up -d`:
 
 ```sh
 docker compose stop
@@ -2721,8 +2763,10 @@ was never restored is a guess.
 )
 ```
 
-The `umask` makes both files readable by you alone: they hold every message and file. The dump is
-consistent while the app runs. Schedule both and copy the results off the server (in a crontab,
+The `umask` makes both files readable by you alone: they hold every message and file. Keep the two in this order: a
+file archive taken right after the dump has the files the dump names, but for the few deleted in between. The dump is
+consistent while the app runs, but one taken by hand doesn't hold back an app or a workspace being deleted meanwhile,
+which can end it with an error: take it again. The `backup` service's own dumps and those deletions take turns. Schedule both and copy the results off the server (in a crontab,
 start the line with `cd /path/to/compose/dir && umask 077;` and write `\%F`).
 
 **Restore** with the app stopped, so nothing writes in between, into an emptied database: tables that
@@ -2744,17 +2788,21 @@ A dump without `.age` is ready as it comes down:
 Then:
 
 ```sh
-docker compose stop agentes
+docker compose stop agentes                        # with a worker: docker compose stop agentes agentes-worker
 docker compose exec -T postgres dropdb -U agentes --force agentes
 docker compose exec -T postgres createdb -U agentes agentes
-docker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes-2026-10-20.dump
+docker compose exec -T postgres pg_restore -U agentes -d agentes --no-owner --no-acl --exit-on-error < agentes-2026-10-20.dump
 docker compose run --rm --no-deps -T --entrypoint tar agentes xzf - -C /data/files < files-2026-10-20.tar.gz
 ```
 
-Only when both restores finish without an error, start the app:
+`--no-owner --no-acl`: a dump holds no roles, so on a new server nothing in it may ask for the ones Workspace apps
+had. The server makes them again from its own records when it starts, before any app runs.
+
+Only when both restores finish without an error, start the app. If the workspaces have apps, read "Workspace apps after a
+restore" below first: what they did since the dump may be done again.
 
 ```sh
-docker compose start agentes
+docker compose start agentes                       # and agentes-worker, where there is one
 ```
 
 On a new server: the compose file and the old `.env`, `docker compose up -d --wait postgres`, the
@@ -2763,6 +2811,54 @@ restore commands above (with the old `.env`, `list` and `fetch` reach the bucket
 
 A restored copy keeps the original's Server ID, so while both run they are one server to agentes.chat's voice service
 and can end each other's calls: set `CALLS_SERVICE_URL=` (empty) in the `.env` of the one that isn't the real one.
+
+**On a Postgres you rent**, whose user is no superuser, `pg_restore` stops at one line of the dump: the description of the
+`vector` extension, which belongs to the service's admin. Create the database with your service's tools, have its admin run
+`CREATE EXTENSION vector;` in it, and leave that line out:
+
+```sh
+pg_restore --list agentes-2026-10-20.dump | grep -v 'COMMENT - EXTENSION vector' > restore.list
+pg_restore -d "$DATABASE_URL" --use-list=restore.list --no-owner --no-acl --exit-on-error agentes-2026-10-20.dump
+```
+
+**Workspace apps after a restore**, of a dump or to a moment. No app runs until the server has looked at each one's data and made its role, its rights
+and its functions again. An app it can't make safe is Paused, with the reason on its page and in the server's log, and the
+others run. What to expect:
+
+- **Work done after the backup may be done again.** The restored server knows nothing of what its apps did since the dump: a
+  scheduled task or a long job that was under way goes on from where the dump left it, so a message or a payment it sent since
+  then can go out twice. To choose first which apps go on, start the server without the App sandbox. Apps then wait and lose
+  nothing:
+
+  ```sh
+  docker compose stop app-sandbox
+  docker compose start agentes                       # on a new server: docker compose up -d --scale app-sandbox=0
+  ```
+
+  (After a restore to a moment everything is stopped, so it is the second form there too.)
+
+  Pause the ones that shouldn't go on (**Settings › Apps**, "Made in this workspace"), then `docker compose up -d` starts the App
+  sandbox.
+- **Without the old `AGENTES_SECRET`** the apps and their data still work: the role they sign in with gets a new password from
+  the new secret. What stays unreadable is every stored key, the one of a workspace's own bucket among them: such a
+  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**. So are the
+  passwords and keys people gave the apps' accounts: as the server starts it marks each such account as needing
+  reconnecting and tells whoever connected it, who fills it in again on the app's manage page. The old secret put back mends
+  them at the next start.
+- **Files the storage no longer has.** An app's code is kept with your files. When a file is missing, or isn't the one the
+  database describes because somebody changed it, it never runs: the server builds the app again from its source. If the
+  source is missing too, the app is Paused because some of its files are missing. Put the files back from a backup as recent
+  as the dump, or more, and it returns within the hour. A long job still on an older version of the app whose code can't be
+  brought back stops and stays as it was.
+- **A dump somebody changed.** The server repairs an app's functions, owners, rights and role, whatever the dump says of them. An app
+  whose schema holds what no app can make (a trigger, a function, a rule, a default or a view that reaches outside the app) is
+  Paused because its data did not pass a safety check. The log names its schema and everything found, on the line
+  `an app's database isn't as the server made it`. Restore a dump you trust, or remove what was found as the database's
+  superuser: the server looks again every hour and when it starts.
+- **What the server can't find.** Changed rows look like any others, and so does a change to the server's own tables, which say
+  who owns an app and who may use it. And restoring a dump already runs what its author wrote in it. Encryption (age, PGP) hides
+  a dump from whoever reads the bucket, but doesn't prove who wrote it: anyone with the bucket's key and your public key can put
+  another in its place. Restore only dumps that nobody else could have written.
 
 On Tailscale, the new server needs a key of its own: its login stays in the old server's
 `tailscale-state` volume. On https://console.tailscale.com/admin/machines, remove the old server

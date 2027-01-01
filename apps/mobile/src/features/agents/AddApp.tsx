@@ -1,10 +1,11 @@
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { matchesWords } from "@agenteschat/ui/search";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { SearchField, SheetTitle, Shelf, Text } from "@/ui";
+import { AppMark, SearchField, SheetTitle, Shelf, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { APP_TILE, AppTile } from "../connectors/AppTile";
+import { APP_TILE, AppTile, logoOf } from "../connectors/AppTile";
 import { useConnectedById } from "../settings/hooks";
 import { useSheet } from "../shared/SheetHost";
 import { useSteadyHeight } from "../shared/steady";
@@ -65,6 +66,11 @@ export function AddApp({
                 name={app.name}
                 def={item?.def ?? null}
                 image={item?.image ?? null}
+                drawn={
+                  app.made ? (
+                    <AppMark color={workspaceAppColor(app.connectionId)} name={app.name} size={logoOf(APP_TILE)} />
+                  ) : undefined
+                }
                 onPress={() => {
                   sheet.close();
                   give(app);

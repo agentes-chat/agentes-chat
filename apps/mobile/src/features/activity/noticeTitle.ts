@@ -1,4 +1,5 @@
 import type { AppNotification } from "@agenteschat/client";
+import { appToldTitle } from "@agenteschat/client/lib/app-notices";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd, upperFirst } from "@agenteschat/client/lib/format";
@@ -15,11 +16,25 @@ import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { useRowDirectory } from "../chat/row-data";
+import { useRowDirectory, useRowMeId } from "../chat/row-data";
 import { isDashboardNotice } from "../dashboards/logic";
 import { deviceNoticeOf, deviceNoticeTitle } from "../devices/logic";
 import { useNoticePerson } from "../devices/notices";
 import { runFailedLines, whoOf } from "./logic";
+
+/** Notices about something of the workspace, by its name (`workspaceHeadline`). */
+const WORKSPACE_WORDS = new Set<string>([
+  "skill_update",
+  "agents_no_internet",
+  "mail_paused",
+  "mail_domain",
+  "workspace_app_request",
+  "workspace_app_decided",
+  "workspace_app_paused",
+  "workspace_app_passed",
+  "workspace_app_account",
+  "workspace_app_hand_off",
+]);
 
 /** Stands in for the names in the translated title, so they can be drawn bold. */
 const NAMES = "⁣names⁣";
@@ -75,6 +90,7 @@ export function useNoticeTitle(n: AppNotification) {
   const { t, i18n } = useTranslation();
   // The app's one directory (`WorkspaceRowData`, above every screen and the island): no reads of its own per row.
   const dir = useRowDirectory();
+  const meId = useRowMeId();
   // A restriction on agentes.chat Cloud: its whole line under the headline, and a held agent's name heads it.
   const restriction = restrictionOf(n);
   const held = restriction?.code === "agent.paused";
@@ -113,6 +129,8 @@ export function useNoticeTitle(n: AppNotification) {
   // An agent's work paused on its monthly budget: its pause line, the agent's name bold.
   const said =
     problem ??
+    // A Workspace app's own words (ADR 0409 §11).
+    appToldTitle(t, n, meId, i18n.language) ??
     cardAskLine(t, n) ??
     planWaitLine(t, i18n.language, n) ??
     (n.kind === "plan_near_limit" ? planNearLine(t, n.latest) : null) ??
@@ -147,11 +165,12 @@ export function useNoticeTitle(n: AppNotification) {
           ? appCreatedLine(t, n)
           : isDashboardNotice(n.kind)
             ? t(`mobile.dashboards.notice.${n.kind}`, { names: NAMES, count: who.total, defaultValue: NAMES })
-            : n.kind === "skill_update" ||
-                n.kind === "agents_no_internet" ||
-                n.kind === "mail_paused" ||
-                n.kind === "mail_domain"
-              ? t(workspaceHeadline(n) ?? "skills.notice.updated", { name: headlineName(n) ?? "" })
+            : WORKSPACE_WORDS.has(n.kind)
+              ? t(workspaceHeadline(n) ?? "skills.notice.updated", {
+                  name: headlineName(n) ?? "",
+                  webhook: n.latest.webhook ?? "",
+                  schedule: n.latest.schedule ?? "",
+                })
               : t(`mobile.activity.kind.${kind}`, {
                   names: NAMES,
                   // `catch_up_closed`: the conversations it skipped; `proposal_applied`: the changes applied.

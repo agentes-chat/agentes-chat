@@ -1,0 +1,121 @@
+import {
+  type ManagedWorkspaceApp,
+  useChangeAppState,
+  useDeleteApp,
+  type WorkspaceAppStateAct,
+} from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
+import {
+  appActError,
+  appActs,
+  appRunsLine,
+  canDeleteApp,
+  deletedLine,
+  deletingLines,
+} from "@agenteschat/client/lib/workspace-app-states";
+import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, useToast } from "@/ui";
+import { router } from "@/ui/navigation";
+import { useMeId, useOrgId } from "../shared/hooks";
+import { goBack } from "../shared/parts";
+
+/** What each thing done to an app is drawn as. */
+const ACT_ICONS: Record<WorkspaceAppStateAct, IconName> = {
+  pause: "pause",
+  resume: "play",
+  archive: "archive",
+  restore: "undo",
+};
+
+/** Pauses, resumes, archives or restores an app, as the web does. Archiving asks first. */
+export function useAppActs() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const me = useMeId();
+  const { mutate, isPending } = useChangeAppState(useOrgId());
+  const act = (app: Pick<ManagedWorkspaceApp, "id" | "name" | "owner">, what: WorkspaceAppStateAct) => {
+    const send = () =>
+      mutate(
+        { app, act: what },
+        { onError: (error) => toast({ title: appActError(t, error, app, me ?? undefined), icon: "x" }) },
+      );
+    if (what !== "archive") return send();
+    confirmAction({
+      title: t("workspaceApps.archiving.title", { name: app.name }),
+      text: t("workspaceApps.archiving.line"),
+      action: t("workspaceApps.act.archive"),
+      onConfirm: send,
+    });
+  };
+  return { act, isPending };
+}
+
+/**
+ * Deletes an app once a person said so, reading what goes and what stays, as the web does. The screen goes at once: the app
+ * is no longer listed while it logs out of its services, which may take a minute.
+ */
+function useDeleting() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { mutateAsync } = useDeleteApp(useOrgId());
+  return (app: ManagedWorkspaceApp) =>
+    confirmAction({
+      title: t("workspaceApps.deleting.title", { name: app.name }),
+      text: deletingLines(t, app).join("\n\n"),
+      action: t("workspaceApps.act.delete"),
+      onConfirm: () => {
+        goBack("/connectors");
+        void mutateAsync(app).then(
+          ({ notLoggedOut }) => {
+            const { text, all } = deletedLine(t, app, notLoggedOut);
+            toast({ title: text, ...(all ? { icon: "check" } : { icon: "info", tone: "warning" }) });
+          },
+          (error) => toast({ title: errorText(t, error), icon: "x" }),
+        );
+      },
+    });
+}
+
+/** Whether an app acts and why not, over what may be done about it. */
+export function Running({ app }: { app: ManagedWorkspaceApp }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { act, isPending } = useAppActs();
+  const { standing, hasPage, level, handle } = app;
+  const acts = appActs(standing);
+  const remove = useDeleting();
+  const deletes = canDeleteApp(standing);
+  const opens = hasPage && level && standing.state !== "archived";
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.running")}</GroupedHeader>
+      {opens || acts.length > 0 || deletes ? (
+        <GroupedList>
+          {opens ? (
+            <GroupedRow
+              icon="apps"
+              label={t("workspaceApps.openApp")}
+              chevron
+              onPress={() => router.push(`/apps/${handle}` as never)}
+            />
+          ) : null}
+          {acts.map((what) => (
+            <GroupedRow
+              key={what}
+              icon={ACT_ICONS[what]}
+              label={t(`workspaceApps.act.${what}`)}
+              danger={what === "archive"}
+              disabled={isPending}
+              onPress={() => act(app, what)}
+            />
+          ))}
+          {deletes ? (
+            <GroupedRow icon="trash" label={t("workspaceApps.act.delete")} danger onPress={() => remove(app)} />
+          ) : null}
+        </GroupedList>
+      ) : null}
+      <GroupedFooter>{appRunsLine(t, app, { workspace: org?.name ?? "", locale: i18n.language })}</GroupedFooter>
+    </>
+  );
+}

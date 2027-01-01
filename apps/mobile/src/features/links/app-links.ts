@@ -1,11 +1,30 @@
 import type { ApiClient, MessageCard } from "@agenteschat/client";
 import { emailFolder } from "@agenteschat/client/lib/agent-email";
+import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
+import { appRoute, appTabOf, executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-address";
 import { webPathOpens } from "@/lib/store-rules";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
+import {
+  appExecutionHref,
+  appExecutionsHref,
+  appListenerHref,
+  appManageHref,
+  appPageHref,
+  appScheduleHref,
+  appTalkHref,
+  appTestHref,
+  appTestRunHref,
+  appTestRunsHref,
+  appVersionHref,
+  appWebhookHref,
+  chatHref,
+  IMPROVEMENTS_HREF,
+  lentAppHref,
+  notificationHref,
+} from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -32,6 +51,7 @@ export const SETTINGS_SCREENS: Record<string, string> = {
   appearance: "/me/appearance",
   notifications: "/me/notifications",
   links: "/me/linked-accounts",
+  lent: "/me/lent-apps",
   apps: "/settings/apps",
   general: "/settings/general",
   members: "/me/members",
@@ -92,9 +112,13 @@ function queryOf(query: string): Record<string, string> {
 /** The folder an email conversation was opened from, when its link says one. */
 const mailFolder = (q: Record<string, string>) => (emailFolder(q.folder) ? `&folder=${q.folder}` : "");
 
-/** Inside a workspace (`/org/<id>/…`): the app's screen, or null when the app has none. */
-function workspaceScreen(rest: string[], q: Record<string, string>): Record<string, string | null> | string | null {
-  const [page = "", id, sub] = rest;
+/** Inside a workspace (`/org/<id>/…`): the app's screen, or null when the app has none. `raw`: the address as it came. */
+function workspaceScreen(
+  rest: string[],
+  q: Record<string, string>,
+  raw: string,
+): Record<string, string | null> | string | null {
+  const [page = "", id, sub, last] = rest;
   const m = isSafeId(q.m) ? q.m : null;
   const open = isSafeId(q.open) ? q.open : null;
   // A widget open on Home or on its dashboard (`?widget=`, ADR 0135): its own screen.
@@ -147,6 +171,51 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
       return "/team";
     case "search":
       return "/search";
+    case "apps": {
+      if (id === undefined) return "/apps";
+      // A Workspace app, on the route after its name, which the app reads as it was written (ADR 0410 §1).
+      if (!id || id.length > 200) return null;
+      const route = appRoute(/^\/org\/[^/]+\/apps\/[^/?]+(\/.*)$/.exec(raw)?.[1]);
+      return appPageHref(id, route);
+    }
+    case "app-conversation":
+      return id && id.length <= 200 ? appTalkHref(id, q.m) : null;
+    // Where an app is looked after, or the tab the address names (ADR 0401 §5): what it reaches is the first on the web.
+    case "app-manage":
+      if (!id || id.length > 200) return null;
+      if (sub === "webhooks" && last) return last.length > 200 ? null : appWebhookHref(id, last);
+      if (sub === "schedules" && last) return last.length > 200 ? null : appScheduleHref(id, last);
+      if (sub === "listeners" && last) return isSafeId(last) ? appListenerHref(id, last) : null;
+      // Its executions, or one of them, on the Step the address names (ADR 0405 §11).
+      if (sub === "executions") {
+        if (last) return isSafeId(last) ? appExecutionHref(id, last, isSafeId(q.step) ? q.step : undefined) : null;
+        return appExecutionsHref(id, { state: executionStateOf(q.state), on: haltedOnOf(q) ?? undefined });
+      }
+      return appManageHref(id, q.tab === undefined ? undefined : appTabOf(q.tab), q.of === "tests");
+    case "app-executions": {
+      const state = executionStateOf(q.state);
+      return state ? `/app-executions?state=${state}` : "/app-executions";
+    }
+    // An app's Versions, one of them, or a file of one, compared as the address says (ADR 0403 §13).
+    case "app-versions": {
+      if (!id || id.length > 200) return null;
+      if (sub === undefined) return appVersionHref(id);
+      const against = /^\d{1,9}$/.test(q.against ?? "") ? Number(q.against) : undefined;
+      return /^\d{1,9}$/.test(sub) ? appVersionHref(id, Number(sub), { file: q.file, against }) : null;
+    }
+    // A Version's page opened as a test, on the route after its number (ADR 0412 §9).
+    case "app-tests": {
+      if (!id || id.length > 200 || !/^\d{1,9}$/.test(sub ?? "")) return null;
+      return appTestHref(id, Number(sub), appRoute(/^\/org\/[^/]+\/app-tests\/[^/]+\/\d+(\/.*)$/.exec(raw)?.[1]));
+    }
+    // What the tests of one Version did, or one of the runs. Without a Version it is a side of the app's activity.
+    case "app-test-runs": {
+      if (!id || id.length > 200) return null;
+      if (sub !== undefined) return isSafeId(sub) ? appTestRunHref(id, sub) : null;
+      return /^\d{1,9}$/.test(q.version ?? "")
+        ? appTestRunsHref(id, Number(q.version))
+        : appManageHref(id, "activity", true);
+    }
     case "drive":
       // A file's link (`filePath`): the file itself, at its version when named.
       if (isSafeId(q.artifact))
@@ -183,6 +252,8 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
         }
         return isSafeId(sub) ? `/settings/devices/${sub}` : null;
       }
+      // What one Workspace app holds of the person's (ADR 0409 §8).
+      if (id === "lent" && sub !== undefined) return sub && sub.length <= 200 ? lentAppHref(sub) : null;
       // An agent open on Agents and access: its own screen here.
       if (id === "access" && isSafeId(q.agent)) return `/settings/access/${q.agent}`;
       // The app store over Apps (ADR 0016, addendum of 2026-12-13): the phone's own store screen.
@@ -224,7 +295,7 @@ export function appLinkFromUrl(url: string, current: string | null = null): AppL
   const web = { web: query ? `${path}?${query}` : path };
   const parts = path.split("/").filter(Boolean).map(decode);
   if (parts[0] !== "org" || !isSafeId(parts[1])) return web;
-  const screen = workspaceScreen(parts.slice(2), queryOf(query));
+  const screen = workspaceScreen(parts.slice(2), queryOf(query), web.web);
   if (screen === null) return web;
   // The app's own path for it, when it needs nothing looked up first (`/link` opens `to` as it came).
   const to = typeof screen === "string" ? screen : (screen.to ?? null);
@@ -303,7 +374,7 @@ export async function resolveLink(
   if (dm) return chatHref((await api.dms.open(orgId, dm)).channelId, null, m);
   // Opening a notification reads it, as the web's inbox does with `?open=`.
   if (isSafeId(p.notification))
-    return notificationHref(await api.notifications.read(orgId, p.notification, true)) ?? "/activity";
+    return notificationHref(pushedNotice(await api.notifications.read(orgId, p.notification, true))) ?? "/activity";
   return "/";
 }
 

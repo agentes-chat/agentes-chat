@@ -20,11 +20,14 @@ import { audienceOfConversation } from "./task-access";
 import { OFFSET_INPUT, textPage } from "./text-pages";
 import { REFUSALS } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
-import { quotedUntrusted } from "./untrusted";
+import { quotedUntrusted, untrustedBlock } from "./untrusted";
 import {
   appendToWikiPage,
   createWikiPage,
   getWikiPage,
+  isOutsidePage,
+  outsidePageLine,
+  outsideSlugs,
   pagePlace,
   recordWikiReads,
   searchWiki,
@@ -243,9 +246,11 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
           return {
             content: pages
               .map((p) =>
-                [`- [[${p.title}]] (${pagePlace(p)}):`, notes.get(p.id), cutText(p.body.replace(/\s+/g, " "), 200)]
-                  .filter(Boolean)
-                  .join(" "),
+                isOutsidePage(p)
+                  ? outsidePageLine(p)
+                  : [`- [[${p.title}]] (${pagePlace(p)}):`, notes.get(p.id), cutText(p.body.replace(/\s+/g, " "), 200)]
+                      .filter(Boolean)
+                      .join(" "),
               )
               .join("\n"),
           };
@@ -287,18 +292,28 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
             pageIds: [p.id],
             kind: "opened",
           });
-          const backlinks = p.backlinks.filter((b) => b.kind === "page").map((b) => `[[${b.title}]]`);
+          const linking = p.backlinks.flatMap((b) => (b.kind === "page" ? [b] : []));
+          const outside = await outsideSlugs(
+            ctx.db,
+            ctx.orgId,
+            linking.map(({ slug }) => slug),
+          );
+          const backlinks = linking.map(({ slug, title }) =>
+            outside.has(slug) ? `a page made by an app, ${quotedUntrusted(title, 200)} (slug ${slug})` : `[[${title}]]`,
+          );
+          const byApp = p.createdBy.type === "app";
           const { before, part, after } = textPage(p.body, input, ctx);
           return {
             content: [
-              `# ${p.title} (slug ${p.slug}, version ${p.version}, changed ${p.updatedAt.slice(0, 10)}${p.folder ? `, folder ${p.folder}` : ""}${p.locked ? ", locked" : ""}${p.canEdit ? "" : ", read-only for you"})`,
+              `# ${byApp ? "A page made by an app" : p.title} (slug ${p.slug}, version ${p.version}, changed ${p.updatedAt.slice(0, 10)}${p.folder && !byApp ? `, folder ${p.folder}` : ""}${p.locked ? ", locked" : ""}${p.canEdit ? "" : ", read-only for you"})`,
               replaced,
-              p.tags.length ? `Tags: ${p.tags.join(", ")}` : "",
-              `${before}${part}${after}`,
+              p.tags.length && !byApp ? `Tags: ${p.tags.join(", ")}` : "",
+              `${before}${byApp ? untrustedBlock("a wiki page made by an app", `${p.title}\n\n${part}`, 41_000) : part}${after}`,
               backlinks.length ? `Linked from: ${backlinks.join(", ")}` : "",
             ]
               .filter(Boolean)
               .join("\n\n"),
+            ...(byApp || outside.size > 0 ? { outside: true as const } : {}),
           };
         } catch (error) {
           return readFailed(error, ctx, str(input.page));

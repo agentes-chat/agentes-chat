@@ -53,8 +53,8 @@ const stackListeners = ({
 
 /**
  * The screens with a ground of their own (ADR 0339): the places, which choose theirs one by one, a conversation and
- * what reads like one, a picture, a part of a message shown whole, an agent's screen and the camera. Every other screen
- * is drawn on paper, a new one too.
+ * what reads like one, a picture, a part of a message shown whole, a Workspace app's page, an agent's screen and the
+ * camera. Every other screen is drawn on paper, a new one too.
  */
 const OWN_GROUND: ReadonlySet<string> = new Set([
   "(tabs)",
@@ -66,6 +66,10 @@ const OWN_GROUND: ReadonlySet<string> = new Set([
   "slides-show/[id]",
   "computer/[agentId]",
   "browser-profile/[profileId]",
+  "apps/[handle]",
+  "app-tests/[app]/[version]",
+  "app-watch/[app]/[execution]/[visit]",
+  "app-file/[id]",
   "usage-recap",
   "me/scan",
 ]);
@@ -141,6 +145,9 @@ function useScreenOptions() {
       "(tabs)": base,
       "chat/[channelId]": chat,
       "block/[id]": solid,
+      // A Workspace app: its page is never under the bar (ADR 0410 §11).
+      "apps/[handle]": solid,
+      "app-tests/[app]/[version]": solid,
       // A message's table in full screen: its header row stands below an opaque bar as the rows scroll under it.
       table: solid,
       "connectors/oauth": bare,
@@ -183,6 +190,8 @@ function useScreenOptions() {
       // The computer's screen places its own banner and edges by the side insets (`useSideInsets` would add them twice).
       "computer/[agentId]": { ...solid, contentStyle: { backgroundColor: colors.bg } },
       "browser-profile/[profileId]": solid,
+      // An app's browser, watched: its picture has the whole screen below an opaque bar.
+      "app-watch/[app]/[execution]/[visit]": solid,
       // A session's terminal (ADR 0215): the shell's page and its key row lay out below an opaque bar.
       "coding/[sessionId]/terminal": solid,
       // A coding app's session (ADR 0320): its trace stays under an opaque bar, its field at the bottom.

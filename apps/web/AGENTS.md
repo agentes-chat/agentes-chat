@@ -64,11 +64,15 @@ exists; a job that isn't here gets its line when it gets its first dialog. [`tes
 | Choose who thinks for an agent | `useWhoThinks()`; the same dialog for one agent or several |
 | Create an agent, a channel | `useNewAgent()`; New channel in the sidebar and the command menu |
 | Connect an app, a mailbox, a database | `useAppStore()`, one shape: what it is, the steps, Advanced settings folded |
+| Connect an account an app uses, several from a file | `ConnectAccount`; `AddSeveral`, from the page of an account there are many of |
 | Connect a computer or a phone | `ConnectDialog`, over the page the person is on, never a trip to Settings |
 | Who sees a thing | `WhoSeesDialog`; `AccessDialog` where each person has a level |
 | Pick agents, pick people | `AgentCheckList`; `PeoplePicker` |
 | Pick people, roles and agents together | a `DialogSearchList` of `CheckRow`s by kind, its `filter` the kinds, as `NoticeFromDialog` |
 | An agent asks for something in the chat | `RequestCard`; an offer or a note, `RequestNote`: the main button first, the quiet one after |
+| Give files to an app, open one of its files | `usePageFiles()`: `AddFiles`, `AppFileView`; what a page asks for never draws a picker of its own |
+| Ask for a change in an app, have what failed in it fixed | its own conversation: `useAppBeside()`; `AskBuilder` |
+| Move an app as a file | `ExportPackage` from its Versions; `ImportPackage` from Workspace apps, in three steps |
 | Read what a message said before an edit | Edited, by its time: `MessageHistoryDialog` |
 | Make tasks of a call's recap | Create tasks on its card: `RecapTasksDialog` |
 | Send a message on to other conversations | Forward in the message's menu: `ForwardDialog` |

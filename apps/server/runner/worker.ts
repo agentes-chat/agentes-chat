@@ -14,6 +14,7 @@ import {
   parsePause,
   type TurnContext,
 } from "@agenteschat/adapters/machine-protocol";
+import { VISIT_ENDS, type VisitEnd } from "@agenteschat/adapters/visits";
 import { realFoldersFor } from "./access";
 import { agentAccountHome, agentAccountsDir, grantOf, lentAccounts } from "./accounts";
 import { dropAgySignIns } from "./agy-home";
@@ -32,7 +33,7 @@ import { taskRoomNow } from "./desktop-session";
 import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
-import { type HandlerContext, handleRequest } from "./handlers";
+import { askVisits, type HandlerContext, handleRequest } from "./handlers";
 import { currentProcess, inOwnFolder, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath, type WrittenCall } from "./mcp";
@@ -54,6 +55,8 @@ import {
 } from "./supervisor";
 import { type HostedExit, TaskManager } from "./tasks";
 import { sweepCertificates } from "./vault";
+import { CertificateStores } from "./visit-certificates";
+import { isVisitRequest, OUTSIDE, Visits, type VisitsOptions } from "./visits";
 
 /**
  * System mode: one agent's runner (`agentes-runner worker --agent <id>`),
@@ -184,6 +187,8 @@ export class WorkerLink {
   onTurnWriting: (process: string, call: WrittenCall) => void = () => {};
   onTurnCancel: (session: string) => void = () => {};
   onTurnDetach: (session: string) => void = () => {};
+  /** An app's worker: root ends one of its Visits. */
+  onVisitEnd: (visit: string, reason: VisitEnd) => void = () => {};
   /** The supervisor is gone (stdin closed). */
   onEnd: () => void = () => {};
 
@@ -356,6 +361,11 @@ export class WorkerLink {
       case "turn.detach":
         if (typeof f.session === "string") this.onTurnDetach(f.session);
         return;
+      case "visit.end": {
+        const reason = VISIT_ENDS.find((one) => one === f?.reason);
+        if (typeof f.visit === "string" && reason) this.onVisitEnd(f.visit, reason);
+        return;
+      }
       case "browser.show": {
         const agent = f.agent as Partial<AgentScope> | undefined;
         if (typeof f.showId === "string" && typeof agent?.id === "string" && typeof agent.handle === "string") {
@@ -366,6 +376,19 @@ export class WorkerLink {
       default:
         this.session?.onMessage(line);
     }
+  }
+
+  /** Of an app's worker: a Visit that had opened ended. */
+  visitEnded(visit: string, reason: VisitEnd | "closed") {
+    this.write(JSON.stringify({ type: "visit.ended", visit, reason } satisfies WorkerLinkFrame));
+  }
+
+  private browsersTold = 0;
+  /** How many browsers its agent has open, each time that changed: root makes room for them (ADR 0411 §7). */
+  browsersOpen(open: number) {
+    if (open === this.browsersTold) return;
+    this.browsersTold = open;
+    this.write(JSON.stringify({ type: "browser.open", open } satisfies WorkerLinkFrame));
   }
 
   bridgeReady(process: string, error?: string) {
@@ -550,7 +573,9 @@ export class WorkerLink {
 
   private pull(pullId: string, signal?: AbortSignal) {
     return new Promise<Response>((resolve, reject) => {
-      let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
+      // A piece passes once the one before it was read, and root is told.
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+      const sink = writable.getWriter();
       const done = () => {
         this.pulls.delete(pullId);
         signal?.removeEventListener("abort", abort);
@@ -558,21 +583,18 @@ export class WorkerLink {
       const fail = (error: Error) => {
         done();
         reject(error);
-        sink?.error(error);
+        void sink.abort(error).catch(() => {});
       };
       const abort = () => fail(signal?.reason instanceof Error ? signal.reason : new Error("Canceled"));
-      const body = new ReadableStream<Uint8Array>({
-        start: (controller) => {
-          sink = controller;
-        },
-        cancel: done,
-      });
+      // Whoever reads it stopped.
+      sink.closed.catch(done);
+      const took = () => this.write(JSON.stringify({ type: "pull.took", pullId } satisfies WorkerLinkFrame));
       this.pulls.set(pullId, (f) => {
-        if (f.type === "pull.head") resolve(new Response(body, { status: f.status }));
-        else if (f.type === "pull.chunk") sink?.enqueue(Buffer.from(f.data, "base64"));
+        if (f.type === "pull.head") resolve(new Response(readable, { status: f.status }));
+        else if (f.type === "pull.chunk") void sink.write(Buffer.from(f.data, "base64")).then(took, () => {});
         else if (f.error === undefined) {
           done();
-          sink?.close();
+          void sink.close().catch(() => {});
         } else fail(new Error(f.error));
       });
       signal?.addEventListener("abort", abort, { once: true });
@@ -783,7 +805,11 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
       status: () => ({ running: desktop !== null, streams: state.desktopViewers ?? 0 }),
       inCall: () => state.desktopInCall === true,
     },
-    onChange: () => queueMicrotask(lease),
+    onChange: () =>
+      queueMicrotask(() => {
+        lease();
+        link.browsersOpen(browser.agentsOpen());
+      }),
     kept: () => state.browserKept === true,
     locale: () => state.locale,
     ...(chrome ? { startChrome: (exe, args, profile, env) => launchChrome(exe, args, profile, env, chrome) } : {}),
@@ -797,7 +823,11 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   const leases = setInterval(lease, BROWSER_LEASE_MS / 3);
   leases.unref?.();
   // Root sums its agents' browsers' traffic for the computer's own count.
-  const counted = setInterval(() => link.traffic(browser.takeTraffic()), LOAD_SAMPLE_MS);
+  const counted = setInterval(() => {
+    link.traffic(browser.takeTraffic());
+    // One left idle stops counting by itself, with nothing that says so.
+    link.browsersOpen(browser.agentsOpen());
+  }, LOAD_SAMPLE_MS);
   counted.unref?.();
   void browser.closeAll();
   link.onReclaim = async ({ spare, peek, browser: ofBrowser }) => {
@@ -950,5 +980,68 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
   await browser.close().catch(() => undefined);
   link.traffic(browser.takeTraffic());
   await mcp.close().catch(() => undefined);
+  return 0;
+}
+
+export interface AppWorkerOptions extends Pick<WorkerOptions, "home" | "dir" | "input" | "output" | "log"> {
+  appId: string;
+  /** Tests: the Chrome, what may be reached, and the limits of a page. */
+  browser?: Pick<BrowserManagerOptions, "chrome" | "startChrome" | "isOurChrome">;
+  visits?: Partial<Omit<VisitsOptions, "home" | "browsers" | "log">>;
+}
+
+/**
+ * System mode: one Workspace app's browsers (`agentes-runner worker --app <id>`), as the app's own OS user (ADR 0411
+ * §7). Its Visits and nothing else of a runner: no agent, no command, no file, no token. The profiles are in that
+ * user's home; what is typed in a page is opened here, so root never holds it.
+ */
+export async function runAppWorker(o: AppWorkerOptions): Promise<number> {
+  const { home, log, appId } = o;
+  mkdirSync(home, { recursive: true, mode: 0o700 });
+  let state = NOTHING_ALLOWED;
+  const link = new WorkerLink(o.input, o.output);
+  const gated: Spawn = (file, args, options) => spawnGated("browser", file, args, options, link.enterScope);
+  const browser = new BrowserManager({
+    ...{ home, log, send: () => false, secret: async () => null, installedByRoot: true },
+    privateNetwork: () => state.privateNetwork === true,
+    ...(systemdBooted()
+      ? { startChrome: (exe, args, profile, env) => launchChrome(exe, args, profile, env, gated) }
+      : {}),
+    ...o.browser,
+  });
+  // The Chromes a previous run of this worker left close first.
+  void browser.closeAll();
+  const visits = new Visits({
+    ...{ home: o.dir, log, browsers: browser, ...OUTSIDE },
+    // Root knows the server's address and holds the token.
+    server: { url: "http://supervisor", token: "", fetch: link.fetch },
+    onEnd: (visit, reason) => link.visitEnded(visit, reason),
+    // This process is the app's own OS user, whose home nobody else reads.
+    certificates: new CertificateStores({ home: o.dir, log }),
+    ...o.visits,
+  });
+  link.onVisitEnd = (visit, reason) => visits.endOne(visit, reason);
+  link.onState = (next) => {
+    state = next;
+    setEgressProxy(next.egressProxy ?? null);
+  };
+  const connection = new RunnerConnection({
+    ...{ url: "supervisor", token: "", dial: link.dial, log, random: () => 0 },
+    info: () => ({
+      ...{ version: RUNNER_VERSION, protocol: MACHINE_PROTOCOL_VERSION, os: machineOs(), arch: os.arch() },
+      ...{ hostname: os.hostname(), workspace: o.dir, exec: false },
+    }),
+    context: { workspaceReal: o.dir, exec: false, token: "" },
+    handler: async (_ctx, req) => {
+      const isIts = req.agent?.id === appId && (!("app" in req) || req.app === appId);
+      if (!isIts || !isVisitRequest(req)) throw new RunnerError("not_allowed", "This worker serves an app's Visits");
+      return askVisits(visits, req);
+    },
+  });
+  link.onEnd = () => connection.stop();
+  log(`agentes-runner ${RUNNER_VERSION}: worker of an app's browsers`);
+  await connection.run();
+  await visits.shutDown().catch(() => undefined);
+  await browser.close().catch(() => undefined);
   return 0;
 }

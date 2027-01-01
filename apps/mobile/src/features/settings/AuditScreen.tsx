@@ -8,6 +8,7 @@ import {
   type AuditShow,
   auditActorName,
   auditApprovalText,
+  auditAsker,
   auditDetailEntries,
   auditHint,
   auditOutcome,
@@ -29,12 +30,14 @@ import {
 import { humanize } from "@agenteschat/client/lib/custom-tools";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import type { TFunction } from "i18next";
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  AppMark,
   EmptyState,
   Filters,
   GROUPED_ROW,
@@ -211,7 +214,7 @@ function byDay(rows: AuditRow[], day: (iso: string) => string): [string, AuditRo
 }
 
 /** One row: the face, "Ada criou uma tarefa", the line under it, and how it ended with the time. */
-function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
+export function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
   const { t, i18n } = useTranslation();
   const { name, text } = auditSentence(t, row, i18n.language);
   const sub = auditSubLine(t, row, i18n.language);
@@ -239,7 +242,10 @@ function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
 /** Who did it: the agent's or the person's face; a gear for the system. */
 function AuditFace({ row }: { row: AuditRow }) {
   const c = useColors();
-  if (row.actor.type === "system" || !row.actor.id) return <Icon name="server" size={ROW_ICON} color={c.ink2} />;
+  if (row.actor.type === "app" && row.actor.id)
+    return <AppMark color={workspaceAppColor(row.actor.id)} name={row.actor.name ?? ""} size={GROUPED_ROW.lead} />;
+  if (row.actor.type === "app" || row.actor.type === "system" || !row.actor.id)
+    return <Icon name="server" size={ROW_ICON} color={c.ink2} />;
   return <Face who={{ type: row.actor.type, id: row.actor.id }} size={GROUPED_ROW.lead} live={false} />;
 }
 
@@ -294,7 +300,8 @@ export function AuditRowScreen({ id }: { id: string }) {
   const isCall = row.action === TOOL_CALL;
   const where = auditWhere(t, row);
   const connector = auditStr(row.details.connector);
-  const asked = isCall ? askedOf(t, row) : null;
+  const asker = auditAsker(row);
+  const asked = asker ? (asker.name ?? t("audit.removed")) : isCall ? withoutAsker(t, row) : null;
   const input = isCall ? (row.details.input as Record<string, unknown> | undefined) : undefined;
   const sent = input ? Object.entries(input) : [];
   const changeDetails = isCall ? [] : auditDetailEntries(row.details, row.action);
@@ -406,10 +413,9 @@ export function AuditRowScreen({ id }: { id: string }) {
   );
 }
 
-/** Who asked for a call: the person, the routine, or nobody (the agent on its own). */
-function askedOf(t: TFunction, row: AuditRow) {
+/** What a call that no person asked for came from: the routine, or nobody (the agent on its own). */
+function withoutAsker(t: TFunction, row: AuditRow) {
   const behind = auditStr(row.details.behind);
-  if (behind === "person" && row.onBehalfOf) return row.onBehalfOf.name ?? t("audit.removed");
   if (behind === "routine") {
     const routine = auditRoutine(row);
     return routine ? t("audit.panel.routine", { name: routine }) : t("audit.behind.routineAny");

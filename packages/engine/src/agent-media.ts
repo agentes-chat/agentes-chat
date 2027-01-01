@@ -159,6 +159,7 @@ const NOT_A_LIGHT_REPLY = [
   "missionLink",
   "missionSuggestion",
   "codeSuggestion",
+  "workspaceApps",
   "background",
   "routine",
   "viaRoutine",

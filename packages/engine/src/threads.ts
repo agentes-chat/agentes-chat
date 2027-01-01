@@ -1807,7 +1807,8 @@ export const MAX_THREAD_UNREAD = 100;
 
 /**
  * Reply `ur` of thread `root` that this person hasn't read: not theirs, shown to people, not an agent's silent
- * sticker after its reply (ADR 0091) nor its answer to their own AI app (ADR 0071), and landed after their read of the thread, else their joining its channel
+ * sticker after its reply (ADR 0091), its answer to their own AI app (ADR 0071) nor what a Workspace app posts (ADR 0409
+ * §10), and landed after their read of the thread, else their joining its channel
  * (`joinedAt`). Reading the channel doesn't count: its main timeline doesn't show replies. Messages moved in from the
  * channel ("Tirar do canal") aren't replies: they were read, or not, in the channel. Nor are a task's old comments
  * (`moveComments`): they were read, or not, in the task, before its conversation existed. Nor what somebody this person
@@ -1817,6 +1818,7 @@ function unreadReplySql(orgId: string, userId: string, root: SQL, joinedAt: SQL)
   return sql`ur.org_id = ${orgId}::uuid and ur.thread_id = ${root} and ur.deleted_at is null
     and (ur.author_user_id is null or (ur.author_user_id <> ${userId} and ${didNotBlockSql(orgId, userId, sql`ur.author_user_id`)}))
     and ${threadActivitySql(sql`ur.meta`)} and not ${answersAppSql(sql`ur.meta`, userId)}
+    and ur.origin is distinct from 'workspace_app'
     and ur.meta->>'movedFromIssue' is null
     and ${landedAfterSql({ createdAt: sql`ur.created_at`, id: sql`ur.id` }, sql`greatest(${joinedAt}, ${threadReadAtSql(orgId, userId, root)})`)}
     and not exists (select 1 from ${threads} mt where mt.org_id = ${orgId}::uuid and mt.root_message_id = ${root}
@@ -2077,6 +2079,30 @@ export async function unreadFileConversations(db: Database, userId: string, orgI
     unread: Number(r.following === true ? r.n : r.m),
     mentions: Number(r.m),
   }));
+}
+
+/**
+ * What a person hasn't read of one thread they read by what it stands for and not as a member of its channel: every reply
+ * where they follow it, else the ones that mention them. At most `MAX_THREAD_UNREAD`.
+ */
+export async function unreadOfThread(
+  db: Database,
+  userId: string,
+  orgId: string,
+  rootId: string,
+): Promise<{ unread: number; mentions: number }> {
+  const root = sql`${rootId}::uuid`;
+  const [found] = rowsOf<{ following: boolean; n: number | string; m: number | string }>(
+    await db.execute(sql`select f.following, u.n, u.m
+      from (select ${followsThreadSql(orgId, userId, root)} as following) f
+      cross join lateral (select count(*)::int as n,
+          count(*) filter (where ${userId} = any(ur.mentioned_user_ids))::int as m
+        from (select ur.mentioned_user_ids from ${messages} ur
+          where ${unreadReplySql(orgId, userId, root, sql`'-infinity'::timestamptz`)}
+          limit ${MAX_THREAD_UNREAD}) ur) u`),
+  );
+  const mentions = Number(found?.m ?? 0);
+  return { unread: found?.following === true ? Number(found.n) : mentions, mentions };
 }
 
 // ── Run context ───────────────────────────────────────────────────────────────

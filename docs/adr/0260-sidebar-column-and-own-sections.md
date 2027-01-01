@@ -234,6 +234,34 @@ Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, 
 (`toggleDeafen`, `setDevice`, `rtt`), `media-room.ts` and `media-sfu.ts` (`setDevice`, `rtt`), phone `session.ts`
 (`setDeafened`).
 
+## Addendum (2026-12-21): a Workspace apps section in the list
+
+Proposed with ADR 0401. Built on the web (`apps/web/src/components/workspace-app/SidebarApps.tsx`, the places in
+`packages/engine/src/workspace-apps/list.ts`) and on the phone (point 5: `features/chats/HomeApps.tsx`, `apps` in
+`home-layout.ts`, and the list `features/workspace-apps/AppsScreen.tsx`), but for the counts of point 2, which nothing
+gives yet. A workspace's agents can build Workspace apps, each with pages of its own. The sidebar had no place for
+them: the column's tools are a fixed list in code.
+
+1. **A section, not a tool.** Apps are rows under a "Workspace apps" heading in the list, after the inbox row. The
+   heading folds as Canais does, and its menu leads to a page that lists every app the person can use. Tiles in the column
+   were turned down (a name and a state would show only in a tip), and so was one "Apps" tool in the column (every app
+   two clicks away, and inside one the channels and direct conversations leave the list).
+2. **One row per app:** the app mark Integration apps use, the name, a red count for what waits on the person, a
+   quiet count for what is only unread, a "Draft" tag and a mark when Paused. A Paused app's row is dimmed and an
+   Archived app has none. The list never holds an app's pages.
+3. **Each person's own arrangement**, as the tools' places are: an app is in sight, in "More apps" or hidden, in the
+   person's order. The first six start in sight, a starting value. The tools' places are saved per tool from the
+   fixed list, so the same three places and an order have to be saved per person for each app.
+4. **Who sees it.** A person sees the apps whose audience takes them, and a Draft only its owner. With no app,
+   whoever may build one (`build_apps`) sees one row that offers to ask an agent, and anyone else sees no section.
+5. **The phone.** The home gets one row, hidden and reordered like its other parts, that pushes a screen listing the
+   apps. The places and the order are the same as the sidebar's: the row names the apps in sight, and the list has those
+   first, then "More apps", then the hidden ones, each moved from its own menu.
+
+6. **A personal workspace** (ADR 0159) has the section after "Group conversations" and before "More".
+7. **Shrunk**, the column shows the apps in sight as their marks with their counts, after the inbox, as it shows the
+   channels by their initials.
+
 ## Addendum (2026-12-22): the phone's strip shows the favorites a person chose
 
 §8's strip opened with day one's favorites, the agents the person made. Each of them is a row right under it, so on
@@ -275,3 +303,14 @@ Code: engine `sidebar-items.ts` (`hiddenAgents`, `SIDEBAR_HIDDEN_LIMIT`); server
 `lib/sidebar-view.ts` (`hideAgent`, `showAgent`); web `Sidebar.tsx` (`useChannelSections`), `hooks/useSidebarPins.ts`
 (`hiddenEntry`), `SidebarSetup.tsx`; phone `features/chats/logic.ts` (`onMyList`, `sectorSections`), `useMyList.ts`,
 `features/channel-sectors/PickSectorScreen.tsx`.
+
+## Addendum (2026-12-29): the Workspace apps move, and an app that isn't live yet is listed
+
+1. **In a personal workspace the section moves** as the others do: by its grip, by its heading's menu and in Personalizar
+   a barra lateral. It is `apps` in the saved order, and starts after "Group conversations". An order saved without it, by
+   a build that couldn't move it or by a screen of somebody with no such section, has it right after the channels. A
+   team's list keeps its fixed order (§1 of the addendum of 2026-12-21).
+2. **An app nothing of which is live yet is listed**, with its mark for that, to whoever may have it changed: its owner
+   and the edit level. It was in no list, so whoever imported one that waits for an approval, or approved a part of what it
+   asks, had no way back to it but the inbox. Its page says that nothing is live, and leads to the request and to its
+   Versions. Whoever may only use it sees it once it is live, and one whose newest Version has no page still has no entry.

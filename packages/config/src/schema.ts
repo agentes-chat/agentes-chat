@@ -42,6 +42,7 @@ export interface EnvVarDefinition {
     | "Chat"
     | "Storage"
     | "Sandbox"
+    | "Workspace apps"
     | "Email"
     | "Composio"
     | "Email for agents"
@@ -1609,6 +1610,44 @@ export const envVars = {
     description:
       "GitHub repository (`owner/repo`) whose releases tagged `desktop-v<version>` hold the desktop app, and `v<version>` the packages without Docker.",
     section: "Sandbox",
+  },
+  APP_SANDBOX_URL: {
+    schema: z.url({ protocol: /^https?$/ }).optional(),
+    description:
+      "Address of the App sandbox, the service that runs the code of Workspace apps apart from this server (ADR 0402): the compose file's `apps` profile. It must be reachable by this server alone, and it needs Linux 6.7 or later. Unset (default): Workspace apps are off.",
+    section: "Workspace apps",
+    example: "http://app-sandbox:3200",
+  },
+  APP_SANDBOX_CALLBACK_URL: {
+    schema: z.url({ protocol: /^http$/ }).optional(),
+    description:
+      "Where the App sandbox reaches this server, for what an app's code asks for: `http`, this process's own address and a free port on it. It then listens on that port, and on the next one for the WebSockets that apps open. Only for an App sandbox behind a firewall or another network's address: unset, it answers to the address each call came from, on ports the system picks.",
+    section: "Workspace apps",
+    example: "http://10.0.0.5:3201",
+  },
+  APPS_DATABASE_URL: {
+    schema: z
+      .string()
+      .regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// URL")
+      .optional(),
+    description:
+      "Another address of the same database, for the statements of Workspace apps (ADR 0404): its own, or that of a pooler in session mode, where `DATABASE_URL` goes through a pooler in transaction mode. The user and the password in it aren't used: apps sign in with a role of their own, which the server makes. Unset (default): `DATABASE_URL`'s.",
+    section: "Workspace apps",
+    example: "postgres://db.example.com:5432/agenteschat?sslmode=require",
+    secret: true,
+  },
+  APPS_DATABASE_POOL_MAX: {
+    schema: z.coerce.number().int().min(3).default(10),
+    description:
+      "Maximum number of connections for the statements of Workspace apps, per agentes.chat process and beside `DATABASE_POOL_MAX`. They open as apps need them and close once idle. The last 2 are kept for an app that holds none.",
+    section: "Workspace apps",
+  },
+  APPS_NPM_REGISTRY: {
+    schema: z.union([z.literal("off"), z.url({ protocol: /^https?$/ })]).default("https://registry.npmjs.org"),
+    description:
+      "The npm registry this server fetches the packages of Workspace apps from, as an app is built (ADR 0403): a mirror of your own takes its place here. `off`: no app may bring packages. The App sandbox itself never reaches it.",
+    section: "Workspace apps",
+    example: "https://npm.example.com",
   },
   OPERATOR_API_TOKEN: {
     schema: z

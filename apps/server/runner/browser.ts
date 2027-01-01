@@ -46,14 +46,23 @@ import {
   type VaultTypeRefusal,
 } from "@agenteschat/adapters/machine-protocol";
 import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
+import { type PageLookRequest, pageLookProblem } from "@agenteschat/adapters/page-look";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
-import { applyCaptcha, type CaptchaBridge, type CaptchaObservation, detectCaptcha } from "./browser-captcha";
+import {
+  applyCaptcha,
+  type CaptchaBridge,
+  type CaptchaObservation,
+  detectCaptcha,
+  isCaptchaApply,
+} from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
+import { lookAtPage } from "./browser-look";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
 import {
+  type CdpCommand,
   type CrashedPage,
   countChromeTraffic,
   emulationCommands,
@@ -108,6 +117,8 @@ import {
   vaultFieldScript,
   vaultFrameScript,
 } from "./vault";
+import { type CertificateStore, type ShownCertificate, withCertificateRules } from "./visit-certificates";
+import { visitChromeArgs } from "./visit-chrome";
 
 /**
  * The agent browser (protocol 12, ADR 0040). The runner drives the pinned
@@ -641,7 +652,8 @@ export function chromeVersion(exe: string, platform: string = process.platform):
  * itself, which Chrome reads at its next start as a crash and asks to restore
  * its pages in a bubble people watching the agent's screen see: that bubble
  * stays off (`--hide-crash-restore-bubble`, and a clean exit written in the
- * profile before each start, `prepareProfile`).
+ * profile before each start, `prepareProfile`). `OptimizationHints` off: with
+ * it Chrome asks Google about the pages it opens, by itself.
  */
 export const CHROME_ARGS = [
   "--no-first-run",
@@ -651,7 +663,7 @@ export const CHROME_ARGS = [
   "--disable-updater-scheduler",
   "--disable-search-engine-choice-screen",
   "--force-prefers-reduced-motion",
-  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
+  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone,OptimizationHints",
   "--restore-last-session",
   "--enable-unsafe-swiftshader",
   "--hide-crash-restore-bubble",
@@ -817,7 +829,13 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
-export function prepareProfile(profile: string, downloads?: string, lang?: string) {
+export function prepareProfile(
+  profile: string,
+  downloads?: string,
+  lang?: string,
+  /** `certificate`: what it shows (`withCertificateRules`), null for a profile that is to show none. */
+  { ofVisit = false, certificate }: { ofVisit?: boolean; certificate?: ShownCertificate | null } = {},
+) {
   const file = path.join(profile, "Default", "Preferences");
   try {
     const prefs = existsSync(file) ? readJson<unknown>(file) : {};
@@ -828,7 +846,7 @@ export function prepareProfile(profile: string, downloads?: string, lang?: strin
     const profilePrefs = isRecord(prefs.profile) ? prefs.profile : {};
     const autofill = isRecord(prefs.autofill) ? prefs.autofill : {};
     const translate = isRecord(prefs.translate) ? prefs.translate : {};
-    const next: Record<string, unknown> = {
+    let next: Record<string, unknown> = {
       ...prefs,
       browser: { ...browser, custom_chrome_frame: true },
       signin: { ...signin, allowed_on_next_startup: false },
@@ -853,12 +871,19 @@ export function prepareProfile(profile: string, downloads?: string, lang?: strin
       const download = isRecord(prefs.download) ? prefs.download : {};
       next.download = { ...download, default_directory: downloads, prompt_for_download: false };
     }
+    if (ofVisit) {
+      // A PDF comes as a download, in place of Chrome's own viewer of it.
+      next.plugins = { ...(isRecord(prefs.plugins) ? prefs.plugins : {}), always_open_pdf_externally: true };
+      // Chrome fetches the dictionaries of its spell checker from Google, also with the checker turned off.
+      next.spellcheck = { dictionaries: [], dictionary: "" };
+    }
     const extensions = isRecord(prefs.extensions) ? prefs.extensions : null;
     const overrides = isRecord(extensions?.chrome_url_overrides) ? extensions.chrome_url_overrides : null;
     if (extensions && overrides && Array.isArray(overrides.newtab)) {
       const newtab = overrides.newtab.filter((e) => !JSON.stringify(e).includes(OLD_START_PAGE_ID));
       next.extensions = { ...extensions, chrome_url_overrides: { ...overrides, newtab } };
     }
+    if (certificate !== undefined) next = withCertificateRules(next, certificate);
     if (JSON.stringify(next) === JSON.stringify(prefs)) return;
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeJson(file, next);
@@ -1796,6 +1821,14 @@ export interface StreamSocket {
   onerror: (() => void) | null;
 }
 
+/** What of the Visits of the workspace's apps counts beside the agents' browsers (`Visits`, ADR 0411 §2). */
+export interface VisitBrowsers {
+  count(): number;
+  pids(): number[];
+  /** Closes one, for an agent's or a person's browser to take its place. */
+  giveWay(): boolean;
+}
+
 export interface BrowserManagerOptions {
   /** The runner's home: `bin/` for the downloaded binary, `browser/` for our config. */
   home: string;
@@ -1824,6 +1857,8 @@ export interface BrowserManagerOptions {
   chrome?: () => string | null;
   /** Tests: the version of the Chrome on disk (default: `chromeVersion`). */
   chromeVersion?: (exe: string) => string | null;
+  /** Tests: what `browser.look`'s Chrome needs besides, where they run. */
+  lookArgs?: readonly string[];
   /** Tests: the computer's home (a Mac's `~/Applications`). */
   userHome?: string;
   /** System mode: root installed Chrome, so a missing one is the installer's to fix, not the person's. */
@@ -1955,6 +1990,9 @@ const pageMeta = (session: Session, stream: Stream) => ({
   ...(session.viewport ? { emulated: session.viewport.device } : {}),
 });
 
+/** Where a look's Chrome keeps its own, for as long as it lasts: where no command of the agent's may read. */
+const LOOK_PROFILE = `${AGENT_BROWSER_PROFILE}/look`;
+
 interface Session {
   agent: AgentScope;
   agentId: string;
@@ -1974,6 +2012,8 @@ interface Session {
   chrome?: OwnChrome;
   /** A Chrome being started: a second command waits for it. */
   chromeStarting?: Promise<OwnChrome>;
+  /** `browser.look` has a Chrome of its own open. */
+  looking?: boolean;
   /** The last web page it showed: a help request's browser that closed anyway opens again there. */
   url?: string;
   /** Its last Chrome ran on the agent's desktop. */
@@ -2246,6 +2286,8 @@ export const isProfileKey = (key: string) => key.startsWith("profile:");
 
 export class BrowserManager {
   private readonly sessions = new Map<string, Session>();
+  /** The apps' Visits, which count among this computer's browsers and give way to any other. */
+  visits: VisitBrowsers | null = null;
   /** A person's turn in each agent's browser, as the server last told (`browser.handoff`). */
   private readonly handoffs = new Map<string, BrowserHandoffInfo>();
   /** Handoffs forgotten when the server connection dropped: their browsers stay open until it says again, or a while. */
@@ -2872,7 +2914,11 @@ export class BrowserManager {
     const busy = (s?: Session) => !!s?.chrome || !!s?.chromeStarting || this.handoffs.has(agentId);
     const open = this.sessions.get(agentId);
     if (busy(open)) return { started: false };
-    if (!open && !this.opening.has(agentId) && this.liveSessions().length >= this.maxSessions - 1) {
+    if (
+      !open &&
+      !this.opening.has(agentId) &&
+      this.agentsOpen() + (this.visits?.count() ?? 0) >= this.maxSessions - 1
+    ) {
       return { started: false };
     }
     const setup: BrowserSetup = {};
@@ -3020,6 +3066,37 @@ export class BrowserManager {
   }
 
   /**
+   * `browser.look` (protocol 132, ADR 0412 §11): a page of the server's as somebody would see it, in a Chrome of its own
+   * with no window, no port and nobody signed in (`lookAtPage`). One at a time for an agent.
+   */
+  async look(
+    agent: AgentScope,
+    folder: string,
+    request: unknown,
+    signal?: AbortSignal,
+  ): Promise<MachineReplies["browser.look"]> {
+    const problem = pageLookProblem(request);
+    if (problem) throw new RunnerError("bad_request", problem);
+    const session = await this.session(agent, folder);
+    if (session.looking) throw new RunnerError("bad_request", "You are looking at a page already");
+    session.looking = true;
+    try {
+      const exe = this.chrome() ?? (await this.installChrome());
+      if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
+      const profile = path.join(session.folder, LOOK_PROFILE);
+      // What a runner that was killed meanwhile left there.
+      await rm(profile, { recursive: true, force: true });
+      const version = this.diskVersion(true);
+      const [host, proxy] = [this.opts.privateNetwork?.(), egressProxyChromeArgs()];
+      const args = chromeLaunchArgs(version, profile, process.platform, null, false, "about:blank", 0, host, proxy);
+      const its = { exe, args: [...args, ...(this.opts.lookArgs ?? [])], profile };
+      return await lookAtPage({ ...its, request: request as PageLookRequest, signal });
+    } finally {
+      session.looking = false;
+    }
+  }
+
+  /**
    * `browser.snapshot` (protocol 106, ADR 0276 §3): the agent's tab as markup, read on that tab's own DevTools socket
    * (`snapshotPage`), not through `agent-browser`, whose `eval` answers cut long results. Refused like `capture`:
    * while a person drives the browser, when it isn't open, and when the page left the allowed sites.
@@ -3161,28 +3238,7 @@ export class BrowserManager {
       status: "refused" as const,
       reason,
     });
-    if (
-      typeof request.attemptId !== "string" ||
-      request.attemptId.length < 1 ||
-      request.attemptId.length > 128 ||
-      typeof request.expectedFingerprint !== "string" ||
-      !/^[a-f0-9]{64}$/.test(request.expectedFingerprint) ||
-      typeof request.widgetId !== "string" ||
-      request.widgetId.length > 64 ||
-      typeof request.token !== "string" ||
-      request.token.length < 1 ||
-      request.token.length > 16_384 ||
-      (request.userAgent !== undefined && (typeof request.userAgent !== "string" || request.userAgent.length > 512)) ||
-      !Number.isSafeInteger(request.expiresAt) ||
-      (request.submit !== undefined &&
-        (!isRecord(request.submit) ||
-          typeof request.submit.formFingerprint !== "string" ||
-          !/^[a-f0-9]{64}$/.test(request.submit.formFingerprint) ||
-          (request.submit.control !== null &&
-            !(Number.isInteger(request.submit.control) && request.submit.control >= 0))))
-    ) {
-      return bad("attempt");
-    }
+    if (!isCaptchaApply(request)) return bad("attempt");
     const agentId = String(agent.id ?? "");
     const session = this.sessions.get(agentId);
     if (!session) return bad("unavailable");
@@ -4009,6 +4065,7 @@ export class BrowserManager {
         `This computer already has ${live.length} browsers open (its limit). Try again in a few minutes.`,
       );
     }
+    if (this.agentsOpen() + (this.visits?.count() ?? 0) >= this.maxSessions) this.visits?.giveWay();
     for (const [id, s] of this.sessions) {
       if (live.includes(s)) continue;
       this.sessions.delete(id);
@@ -4678,7 +4735,76 @@ export class BrowserManager {
   }
 
   private livePids() {
-    return new Set([...this.sessions.values()].map((s) => s.chrome?.pid).filter((p) => p !== undefined));
+    const agents = [...this.sessions.values()].map((s) => s.chrome?.pid).filter((p) => p !== undefined);
+    return new Set([...agents, ...(this.visits?.pids() ?? [])]);
+  }
+
+  // ── Visits (ADR 0411) ──────────────────────────────────────────────────────
+
+  /** The browsers this computer takes at once, Visits among them. */
+  get atOnce() {
+    return this.maxSessions;
+  }
+
+  /** Browsers of agents, people's profiles among them: open, or opening now. */
+  agentsOpen(): number {
+    const live = this.liveSessions().map(({ agentId }) => agentId);
+    return new Set([...live, ...this.opening.keys()]).size;
+  }
+
+  /** Once what an earlier run left is closed. */
+  settled = () => this.closing;
+
+  /**
+   * A Chrome for a Visit on a profile of its own: an agent's, but for `visitChromeArgs`. Never on a desktop. With `shows` it
+   * finds a certificate in that store, and without one it is told of none.
+   */
+  async startVisitChrome(
+    profile: string,
+    shows?: { store: CertificateStore; certificate: ShownCertificate },
+  ): Promise<{
+    chrome: OwnChrome;
+    identity: readonly CdpCommand[] | null;
+    proxied: boolean;
+  }> {
+    const exe = this.chrome() ?? (await this.installChrome());
+    if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
+    const version = this.diskVersion();
+    prepareProfile(profile, undefined, undefined, { ofVisit: true, certificate: shows?.certificate ?? null });
+    const proxy = egressProxyChromeArgs();
+    const args = chromeLaunchArgs(
+      ...([version, profile, process.platform, undefined, false, "about:blank", 0] as const),
+      this.opts.privateNetwork?.(),
+      proxy,
+    );
+    const chrome = await (this.opts.startChrome ?? launchChrome)(
+      exe,
+      visitChromeArgs(args),
+      profile,
+      shows?.store.env,
+    ).catch((error: unknown) => {
+      const said = error instanceof ChromeStartError ? `${error.message} ${error.detail}` : error;
+      this.opts.log(`the browser of a Visit didn't start: ${said}`);
+      const why = error instanceof ChromeStartError ? error.why : "";
+      throw new RunnerError("browser_unavailable", `${CHROME_FAILURES.start} ${why}`.trim());
+    });
+    await this.rememberChrome(chrome.pid, profile);
+    void chrome.exited.then(() => this.forgetChrome(chrome.pid));
+    return { chrome, identity: headlessIdentity(chromeUserAgent(version), version), proxied: proxy.length > 0 };
+  }
+
+  /** At once: nothing of its profile is kept, so it has nothing to finish. */
+  async stopVisitChrome(chrome: OwnChrome) {
+    const isGone = await Promise.race([chrome.exited.then(() => true), Promise.resolve(false)]);
+    if (!isGone)
+      try {
+        process.kill(chrome.pid, "SIGKILL");
+      } catch {
+        // gone
+      }
+    chrome.kill();
+    await chrome.exited;
+    await this.forgetChrome(chrome.pid);
   }
 
   /** A browser profile's folder: under the runner's home, outside every agent's folder. */

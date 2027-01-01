@@ -940,6 +940,87 @@ describe("the purge", () => {
     expect(await orgRow()).toBeNull();
   });
 
+  describe("what its apps kept on its computers", () => {
+    /** An app of the workspace's with a browser on each of these computers. */
+    async function appOn(...machineIds: string[]) {
+      const [app] = await f.db
+        .insert(schema.workspaceApps)
+        .values({ orgId: f.org.id, handle: "orders", name: "Orders", ownerUserId: f.owner.id })
+        .returning();
+      const its = { orgId: f.org.id, appId: app?.id ?? "", sites: [] };
+      await f.db
+        .insert(schema.workspaceAppBrowsers)
+        .values(machineIds.map((machineId, i) => ({ ...its, machineId, need: `shop${i}` })));
+      return its.appId;
+    }
+    /** A computer whose runner answers `visit.forget` as told: null, it says nothing at all. */
+    async function computer(hub: MachineHub, name: string, answers: { ok: boolean } | null) {
+      const { machineId, token } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name });
+      const asked: string[] = [];
+      const sent: ServerFrame[] = [];
+      const conn = hub.open({
+        send(text: string) {
+          const frame = JSON.parse(text) as ServerFrame;
+          sent.push(frame);
+          if (frame.type !== "request" || frame.op !== "visit.forget") return;
+          asked.push(frame.app);
+          const error = { code: "internal", message: "userdel failed" };
+          const said = answers && (answers.ok ? { ok: true, data: { forgotten: true } } : { ok: false, error });
+          if (said)
+            setTimeout(() => void hub.message(conn, JSON.stringify({ type: "result", id: frame.id, ...said })), 1);
+        },
+        close() {},
+      });
+      const hello = () => hub.message(conn, JSON.stringify({ type: "hello", token, ...RUNNER, exec: true }));
+      return { machineId, token, asked, hello, refused: () => sent.filter((one) => one.type === "refused") };
+    }
+    const aHub = (replicaId = "replica-a") => {
+      const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId });
+      hubs.push(hub);
+      return hub;
+    };
+    const purge = async (hub: MachineHub) => {
+      await scheduleDeletion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, "owner");
+      await pastItsDate();
+      return purgeWorkspace({ db: f.db, pubsub: f.pubsub, hub }, f.org.id, { computersMs: 400 });
+    };
+
+    test("the ones online let go of it before they are let go; one that fails or says nothing holds up no purge", async () => {
+      f = await setup();
+      const hub = aHub();
+      const all = [
+        await computer(hub, "answers", { ok: true }),
+        await computer(hub, "fails", { ok: false }),
+        await computer(hub, "says nothing", null),
+      ];
+      for (const one of all) await one.hello();
+      const app = await appOn(...all.map(({ machineId }) => machineId));
+      let whileThere = false;
+      f.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => {
+        if (e.type === "machine.revoke") whileThere = all.every(({ asked }) => asked.length === 1);
+      });
+      const from = Date.now();
+      expect(await purge(hub)).toBe(true);
+      expect(Date.now() - from).toBeLessThan(5000);
+      expect(whileThere).toBe(true);
+      expect(all.map(({ asked }) => asked)).toEqual([[app], [app], [app]]);
+      await Bun.sleep(5);
+      for (const one of all) expect(one.refused()).toMatchObject([{ reason: "revoked", letGo: true }]);
+      expect(await orgRow()).toBeNull();
+    });
+
+    test("one that was off is told that it was let go as it comes back", async () => {
+      f = await setup();
+      const hub = aHub();
+      const away = await computer(hub, "away", { ok: true });
+      await appOn(away.machineId);
+      expect(await purge(hub)).toBe(true);
+      expect(away.asked).toEqual([]);
+      await away.hello();
+      expect(away.refused()).toMatchObject([{ reason: "revoked", letGo: true }]);
+    });
+  });
+
   test("a grant it can't revoke fails the job and keeps the workspace; the last attempt deletes it and logs the ids", async () => {
     f = await setup();
     const [box] = await f.db
@@ -1286,7 +1367,7 @@ describe("one closed predicate", () => {
     for (const dir of ["packages/engine/src", "apps/server/src"]) {
       for await (const file of new Glob("**/*.ts").scan(join(REPO, dir))) {
         const path = `${dir}/${file}`;
-        if (path === "packages/engine/src/standing.ts") continue;
+        if (/^packages\/engine\/src\/standing(-open)?\.ts$/.test(path)) continue;
         const lines = (await Bun.file(join(REPO, path)).text()).split("\n");
         lines.forEach((line, i) => {
           if (COMPARES.some((pattern) => pattern.test(line))) found.push(`${path}:${i + 1}`);

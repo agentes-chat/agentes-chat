@@ -1249,6 +1249,11 @@ export const featureKeysPtBR = {
       feedback: "bug, problema, ideia, sugestão, relatar",
     },
   },
+  workspaceApps: {
+    show: "Mostrar no topo",
+    hide: "Ocultar",
+    hidden: "Ocultos",
+  },
   /** Você › Personalizar Conversas: which of Conversas' parts show and in what order (`HomeLayoutPage`). */
   homeLayout: {
     title: "Personalizar Conversas",

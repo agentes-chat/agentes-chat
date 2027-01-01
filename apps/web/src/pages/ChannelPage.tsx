@@ -4,6 +4,7 @@
 
 import type {
   Agent,
+  AppMessageRef,
   ArtifactRef,
   Channel,
   CodingRoot,
@@ -290,6 +291,8 @@ import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/wait
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
 import { runsOnLine } from "@agenteschat/client/lib/working-line";
+import { appConversationOf, messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
+import { appHandOffOf } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
@@ -600,7 +603,12 @@ import { PushAskContext, PushAskInline, usePushAsk } from "@/components/WebPush"
 import { WebSites } from "@/components/WebSites";
 import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark } from "@/components/WorkingLine";
+import { WorkspaceAppCards } from "@/components/WorkspaceAppCards";
 import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
+import { AppAskBar, AppFixErrors, AppRefLine } from "@/components/workspace-app/conversation/AppRefBits";
+import { useAppTalk } from "@/components/workspace-app/conversation/talk";
+import { HandOffCard } from "@/components/workspace-app/hand-offs/HandOffCard";
+import { isPosted, PostedAppPage, PostedAppTags, plainHandle } from "@/components/workspace-app/PostedApp";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { MAX_ATTACHMENTS, useComposerFiles } from "@/hooks/useComposerFiles";
@@ -624,7 +632,6 @@ import { holdReload } from "@/lib/app-version";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import type { PendingFile } from "@/lib/composer-files";
 import { inTextField, selectingIn } from "@/lib/context-menu";
-import { desktopPlatform, thisMac } from "@/lib/desktop";
 import { reportError } from "@/lib/error-reports";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
@@ -646,6 +653,7 @@ import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
 import { onInView } from "@/lib/unseen";
 import { useValueStore, type ValueStore } from "@/lib/value-store";
+import { voiceNoticeOf } from "@/lib/voice-notice";
 import {
   useChannelEvents,
   useChannelRealtime,
@@ -1612,6 +1620,13 @@ function ChannelView({
     fileHere.tookQuote?.();
     latestActions.current.quote(fileQuote.text, { kind: "file", artifactId: fileHere.artifactId });
   }, [fileQuote?.key]);
+  // A Workspace app beside its own conversation (ADR 0412 §12): what of its page the next message is about.
+  const appTalk = useAppTalk();
+  const appHere = appTalk && thread && appTalk.rootId === thread.id ? appTalk : null;
+  const askedOfApp = appHere?.focused;
+  useEffect(() => {
+    if (askedOfApp) requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+  }, [askedOfApp]);
   // "Sobre C2:D6 em Custos" over the composer, as "Respondendo a" shows; × drops it.
   const aboutBar = fileHere?.about ? (
     <LiveQuoteBar
@@ -1623,6 +1638,8 @@ function ChannelView({
         composer.current?.focus();
       }}
     />
+  ) : appHere ? (
+    <AppAskBar talk={appHere} />
   ) : null;
   const emojiPicker = useEmojiLabels();
   const emojiLabels = useMemo(() => ({ ...emojiPicker, button: t("channel.emoji") }), [emojiPicker, t]);
@@ -2070,11 +2087,12 @@ function ChannelView({
       // moved messages (written before the root; the context block lists them).
       const mine = (channelMessages.data ?? []).filter((m) => m.local && m.threadId === thread.id);
       // A task's conversation: not its root, which stands for the task beside it (ADR 0145); a live file's and a code
-      // session's the same (ADR 0199, 0215).
+      // session's the same (ADR 0199, 0215), and an app's (ADR 0412).
       const list = mergeTimeline(threadMessages.data ?? [], [mine]).filter(
         (m) =>
           !taskConversationOf(m.meta) &&
           !fileConversationOf(m.meta) &&
+          !appConversationOf(m.meta) &&
           // A code session's root stands for the session, whose page is around it (ADR 0215).
           !(m.meta && "codeSession" in m.meta) &&
           // A code session's range only points at where it came from (ADR 0215 §11): nothing was moved in.
@@ -3321,8 +3339,8 @@ function ChannelView({
     if (askOnce.length > 0) meta[ASK_ONCE] = askOnce;
     setAskOnce([]);
     setOffer(null);
-    withAbout((liveRef) => {
-      if (liveRef) meta.liveRef = liveRef;
+    withAbout((about) => {
+      Object.assign(meta, about);
       // From the thread panel or page: the reply makes it a "Responder" thread (out of the channel's timeline).
       if (thread && chrome?.openThread) meta[OPEN_THREAD] = true;
       // "Parar e mandar" (⌘↵): the agent drops the step it is on and reads this now.
@@ -3335,14 +3353,26 @@ function ChannelView({
   // GIF), then the chip goes. A comment on a picture, a video or a PDF uploads its pictures of the place first
   // (ADR 0208), so only a sent one keeps them.
   const withAbout = (
-    go: (liveRef: { artifactId: string; kind: string; title: string; selection: LiveSelection } | null) => void,
+    go: (about: {
+      liveRef?: { artifactId: string; kind: string; title: string; selection: LiveSelection };
+      appRef?: AppMessageRef;
+    }) => void,
   ) => {
+    // The page of a Workspace app, or an element of it, the same way.
+    if (appHere?.about) {
+      appHere.sent();
+      return go({ appRef: appHere.about });
+    }
     const file = fileHere?.about ? fileHere : null;
     const about = file?.about ?? null;
     const prepared = about && file?.prepareAbout ? file.prepareAbout(about) : null;
     file?.dropAbout();
     const carry = (selection: LiveSelection | null) =>
-      go(file && selection ? { artifactId: file.artifactId, kind: file.kind, title: file.title, selection } : null);
+      go(
+        file && selection
+          ? { liveRef: { artifactId: file.artifactId, kind: file.kind, title: file.title, selection } }
+          : {},
+      );
     if (prepared) void prepared.then(carry, () => carry(about));
     else carry(about);
   };
@@ -3357,8 +3387,8 @@ function ChannelView({
     };
     setQuote(null);
     if (thread && chrome?.openThread) meta[OPEN_THREAD] = true;
-    withAbout((liveRef) => {
-      if (liveRef) meta.liveRef = liveRef;
+    withAbout((about) => {
+      Object.assign(meta, about);
       send("", thread ? thread.id : null, meta);
     });
   };
@@ -3406,8 +3436,9 @@ function ChannelView({
             if (text) takeQuotes(meta, text);
             const openThread = Boolean(thread && chrome?.openThread);
             // A failed send keeps the recording, with what was typed and attached, on its own "Não enviada" row.
-            withAbout((liveRef) => {
-              if (liveRef) meta.liveRef = liveRef;
+            withAbout((about) => {
+              const { liveRef } = about;
+              Object.assign(meta, about);
               void sendVoice({
                 blob,
                 durationMs,
@@ -3425,19 +3456,9 @@ function ChannelView({
             if (sentFiles.length > 0) dropFiles((f) => !sentFiles.includes(f));
           },
           onNotice: (notice: VoiceNotice) => {
-            if (notice === "blocked") {
-              // In the Mac app the way out opens right there: System Settings on the microphone's list.
-              if (desktopPlatform() === "mac")
-                toast.show(t("voice.blockedMac"), "error", {
-                  label: t("voice.openMacSettings"),
-                  run: () => void thisMac.openMicrophoneSettings().catch(() => {}),
-                });
-              else toast.show(t("voice.blockedWeb"), "error");
-            } else if (notice === "asking") {
-              toast.show(t("voice.asking"));
-            } else {
-              toast.show(t(`voice.${notice}`), "error");
-            }
+            const { text, way } = voiceNoticeOf(t, notice);
+            if (notice === "asking") toast.show(text);
+            else toast.show(text, "error", way);
           },
           labels: {
             record: t("voice.record"),
@@ -6195,7 +6216,7 @@ const MessageLine = memo(function MessageLine({
   const own = m.author.type === "person" && m.author.id === me.user.id;
   const seenSlot = dmPersonId !== undefined && own;
   const name = dir.authorName(m.author, m.meta);
-  // An integration app's message (ADR 0251): its mark and an "App" tag, never a person's or an agent's card.
+  // An app's message (ADR 0251, ADR 0409 §10): its mark and a tag, never a person's or an agent's card.
   const app = m.author.type === "app" ? appAuthor(m.meta) : null;
   // What a routine found, told by its agent (`meta.routine`): a tag that opens the routine, and the report
   // it answers on demand (that report's own line folds into this message).
@@ -6298,6 +6319,8 @@ const MessageLine = memo(function MessageLine({
     : [];
   const question = isQuestion(meta.question) ? meta.question : null;
   const secretRequest = isSecretRequest(meta.secretRequest) ? meta.secretRequest : null;
+  // A page of a Workspace app's browser that waits for a person (ADR 0411 §10).
+  const handOff = m.author.type === "app" ? appHandOffOf(meta) : null;
   // The agent needs a person in its browser (ADR 0040): the request card.
   const browserHandoff = m.author.type === "agent" ? browserHandoffOf(meta) : null;
   // Where it browsed (`meta.browser`) and what it did on its desktop (`meta.desktop`): each card stays
@@ -6345,6 +6368,7 @@ const MessageLine = memo(function MessageLine({
   const passedCard = passedOn?.deleted || passedOn?.body.trim() ? passedOn : null;
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
+  const appRef = useMemo(() => messageAppRef(m), [m]);
   const pages = useMemo(() => messagePages(m.meta), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
   const missionPlan = m.author.type === "agent" ? missionPlanOf(meta) : null;
@@ -6489,6 +6513,8 @@ const MessageLine = memo(function MessageLine({
       !callRecording &&
       // A secret request's card names the key itself: its fallback text ("Theo asked for a key") is for pushes.
       !secretRequest &&
+      // Its card says what the page waits for.
+      !handOff &&
       !codingCard &&
       !issueWork &&
       !waitNotice &&
@@ -6521,25 +6547,26 @@ const MessageLine = memo(function MessageLine({
   ]
     .filter(Boolean)
     .join(" · ");
-  const authorNode =
-    m.author.type === "app" ? (
-      <AppAuthorTags name={name} sender={app?.sender ?? null} />
-    ) : m.author.id ? (
-      <>
-        <ProfileTrigger
-          actor={{ type: m.author.type, id: m.author.id }}
-          label={t("profile.of", { name })}
-          className="profile-trigger--name ac-msg__name"
-        >
-          {/* A conversation whose rows have no faces: whoever else writes in it has theirs before their name. */}
-          {helpingLook && m.author.type === "agent" ? <AgentWho agentId={m.author.id} name={name} /> : name}
-        </ProfileTrigger>
-        {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
-        {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
-      </>
-    ) : (
-      name
-    );
+  const authorNode = isPosted(app) ? (
+    <PostedAppTags app={app} />
+  ) : m.author.type === "app" ? (
+    <AppAuthorTags name={name} sender={app?.sender ?? null} />
+  ) : m.author.id ? (
+    <>
+      <ProfileTrigger
+        actor={{ type: m.author.type, id: m.author.id }}
+        label={t("profile.of", { name })}
+        className="profile-trigger--name ac-msg__name"
+      >
+        {/* A conversation whose rows have no faces: whoever else writes in it has theirs before their name. */}
+        {helpingLook && m.author.type === "agent" ? <AgentWho agentId={m.author.id} name={name} /> : name}
+      </ProfileTrigger>
+      {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
+      {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
+    </>
+  ) : (
+    name
+  );
   const authorTags =
     m.author.type !== "app" && m.author.id && (reminding || routine || asker || talker || helping) ? (
       <>
@@ -6667,7 +6694,7 @@ const MessageLine = memo(function MessageLine({
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || askedWords || pages.length > 0 || outside.length > 0 ? (
+          quoted || liveRef || appRef || askedWords || pages.length > 0 || outside.length > 0 ? (
             <>
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
@@ -6678,6 +6705,7 @@ const MessageLine = memo(function MessageLine({
                 <ReplyCard key={i} reply={post} own={ownBubble && !bare} />
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
+              {appRef && <AppRefLine appRef={appRef} messageId={m.id} />}
               {pages.map((page, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the pages are fixed with the message, in order
                 <PageLine key={i} page={page} />
@@ -6700,7 +6728,7 @@ const MessageLine = memo(function MessageLine({
         onContextMenu={live || readOnly ? undefined : menu.onContextMenu}
         avatar={
           m.author.type === "app" ? (
-            <AppMark color={app?.color ?? "graphite"} name={name} />
+            <AppMark color={app?.color ?? "graphite"} name={name} size="face" />
           ) : m.author.id ? (
             <ProfileTrigger
               actor={{ type: m.author.type, id: m.author.id }}
@@ -6865,7 +6893,8 @@ const MessageLine = memo(function MessageLine({
                           body={lead ?? shownBody}
                           resolveMention={dir.mentionName}
                           mentionTone={dir.mentionTone}
-                          renderMention={renderMention}
+                          // What a Workspace app posts calls nobody, so no name in it shows as a call.
+                          renderMention={isPosted(app) ? plainHandle : renderMention}
                           renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
@@ -6995,7 +7024,10 @@ const MessageLine = memo(function MessageLine({
                 <IssueWorkCard work={issueWork} authorId={m.author.type === "person" ? (m.author.id ?? null) : null} />
               )}
               {m.author.type === "agent" && !m.local && <ReplyWidgets meta={m.meta} />}
+              {m.author.type === "agent" && !m.local && <WorkspaceAppCards meta={m.meta} />}
+              {handOff && !m.local && <HandOffCard handOff={handOff} />}
               {!captioned && attachments}
+              {isPosted(app) && <PostedAppPage app={app} />}
               {timeUnder && <MessageTimeUnder />}
               {/* What waits for a person's click comes last, after the words. */}
               {approvalId && (
@@ -7047,6 +7079,7 @@ const MessageLine = memo(function MessageLine({
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
               {laterBubble && <MessageBubbleEnd />}
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
+              {!live && <AppFixErrors message={m} />}
               {!m.local && !m.deleted && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {cardUnder && (
@@ -7063,7 +7096,7 @@ const MessageLine = memo(function MessageLine({
                 <ThreadReplyingLine messageId={m.id} channelId={m.channelId} />
               )}
               {/* A comment on a picture, a video or a PDF that was resolved (ADR 0208): by whom, when. */}
-              {liveRef && <ResolvedLine message={m} />}
+              {(liveRef || appRef) && <ResolvedLine message={m} />}
               {feedback && (
                 <MessageFeedback
                   messageId={m.id}

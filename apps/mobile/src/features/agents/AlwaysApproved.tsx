@@ -1,9 +1,10 @@
 import { useAgentAccess, useApprovalRuleSwitch, useApprovalRules } from "@agenteschat/client";
 import { approvalRuleServer, approvalRuleWords } from "@agenteschat/client/lib/approval-words";
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { useTranslation } from "react-i18next";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { UsedAppIcon } from "../connectors/ConnectorIcon";
 import { useConnectedById } from "../settings/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useOrgId, useWhen } from "../shared/hooks";
@@ -54,9 +55,10 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
             <GroupedRow
               key={rule.id}
               logo={
-                <ConnectorIcon
-                  def={(rule.connectionId && connected.get(rule.connectionId)?.def) || null}
-                  image={rule.connectionId ? connected.get(rule.connectionId)?.image : null}
+                <UsedAppIcon
+                  made={rule.connector === WORKSPACE_APP}
+                  connectionId={rule.connectionId}
+                  item={rule.connectionId ? connected.get(rule.connectionId) : undefined}
                   label={approvalRuleServer(t, rule)}
                   size="row"
                 />

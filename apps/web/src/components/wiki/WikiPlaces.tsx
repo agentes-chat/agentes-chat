@@ -77,7 +77,7 @@ function useEditor() {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   return ({ updatedBy: by }: WikiPageSummary) =>
-    (by.type === "agent" ? dir.agentById.get(by.id)?.name : dir.memberById.get(by.id)?.name) ?? "";
+    by.name ?? (by.type === "agent" ? dir.agentById : dir.memberById).get(by.id)?.name ?? "";
 }
 
 /** Who last edited a page and where it is: "Atlas em Engenharia". */
@@ -524,7 +524,7 @@ export function WikiFolderPlace({ folder }: { folder: string }) {
           <span className="wiki-facts">
             <span>{t("wiki.pageCount", { count: all.length })}</span>
             {newest && (
-              <span className="wiki-by">
+              <span className="wiki-by ac-iconline">
                 <AuthorAvatar a={newest.updatedBy} />
                 <span>{t("wiki.editorWhen", { name: editor(newest), when: when(newest) })}</span>
               </span>

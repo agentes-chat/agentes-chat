@@ -1,5 +1,7 @@
+import { BUILDING_GUIDE_PATH } from "@agenteschat/client/lib/skills";
 import { createFileRoute } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
+import { BuildingGuidePage } from "@/components/skills/BuildingGuidePage";
 import { SkillPage } from "@/components/skills/SkillPage";
 
 /**
@@ -18,7 +20,11 @@ export const Route = createFileRoute("/org/$orgId/skills/$skillId")({
     const { teach, change, edit } = Route.useSearch();
     return (
       <Main>
-        <SkillPage key={skillId} id={skillId} teach={teach !== undefined} change={change} edit={edit !== undefined} />
+        {skillId === BUILDING_GUIDE_PATH ? (
+          <BuildingGuidePage />
+        ) : (
+          <SkillPage key={skillId} id={skillId} teach={teach !== undefined} change={change} edit={edit !== undefined} />
+        )}
       </Main>
     );
   },

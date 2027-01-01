@@ -54,6 +54,8 @@ export const organizations = pgTable("organizations", {
   standingNotice: text().$type<"shown" | "silent">().notNull().default("shown"),
   /** When `standing` last changed; null: never. */
   standingChangedAt: timestamp({ withTimezone: true }),
+  /** Its Workspace apps used the day's computing, so all are paused until then (ADR 0413); null: they aren't. */
+  appsPausedUntil: timestamp({ withTimezone: true }),
   /** The furthest step its owner's onboarding reached (`done` for one set up any other way). */
   onboardingStep: text().$type<OnboardingStep>().notNull().default("done"),
   /**
@@ -86,6 +88,9 @@ export const organizations = pgTable("organizations", {
   limitBiggerDisk: jsonb().$type<{ gb: number }>(),
   /** Calls one connection of an AI app may make to `/mcp` in 10 minutes (ADR 0119); null: the server's default. */
   limitMcpCallsPer10Min: integer(),
+  /** Workspace apps it may have, Archived ones left out, and the seconds of processor time they may take in a UTC day (ADR 0413). */
+  limitApps: integer(),
+  limitAppSecondsPerDay: integer(),
   /** When a limit last changed; null: never set. */
   limitsUpdatedAt: timestamp({ withTimezone: true }),
   /** The month (`YYYY-MM`) and highest share (50, 100) of the platform's AI already told (`platform_ai.threshold`). */

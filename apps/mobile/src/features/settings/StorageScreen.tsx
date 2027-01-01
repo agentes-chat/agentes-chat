@@ -355,6 +355,11 @@ function CopyFiles({ config, place }: { config: StorageConfig; place: string }) 
                 ? t("storage.copyFailed", { copied: m.copied, total: m.total })
                 : t("storage.copying", { copied: m.copied, total: m.total })}
           </Text>
+          {m.waitsFor ? (
+            <Text variant="footnote" tone="muted">
+              {t(`storage.waits.${m.waitsFor}`)}
+            </Text>
+          ) : null}
         </View>
         {m.status === "failed" ? (
           <GroupedRow icon="play" label={t("storage.resume")} disabled={start.isPending} onPress={run} />

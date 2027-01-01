@@ -1,5 +1,6 @@
 import {
   type AgentScope,
+  APP_LOOK_PROTOCOL,
   ASK_AGAIN,
   approvalMessage,
   BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
@@ -35,7 +36,9 @@ import {
   vaultAad,
   vaultRuleLabel,
 } from "@agenteschat/adapters";
+import { APP_LOOK_MS } from "@agenteschat/adapters/app-guards";
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
+import { PAGE_LOOK_STATES, type PageLookRequest, readPageLook } from "@agenteschat/adapters/page-look";
 import { and, type Database, desc, type Executor, eq, isNull, notInArray, schema, sql } from "@agenteschat/db";
 import { meetingLink } from "@agenteschat/ui/meeting-link";
 import { getAgentCached } from "../agents";
@@ -116,6 +119,7 @@ import {
   vaultPlaceName,
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
+import type { PageLooker } from "../workspace-apps/looks/looker";
 import { createCaptchaAttempt } from "./captcha";
 import { captchaFormOf } from "./captcha-decision";
 import { captchaPhaseOf, enqueueCaptchaAttempt } from "./captcha-jobs";
@@ -454,6 +458,8 @@ export interface BrowserToolDeps {
   captchaReports?: CaptchaReports;
 }
 
+/** What a computer has beyond the time a look may take, to answer. */
+const LOOK_HEARD_MS = 10_000;
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
 const CHROME_REPORT_EVERY_MS = 10 * 60_000;
 /**
@@ -656,7 +662,7 @@ function pageOrigin(url: string | null): string | null {
 }
 
 /** Why a page isn't opened. A meeting never is: a browser there neither hears nor speaks, and knocks under any name. */
-async function openRefusal(ctx: ToolContext, url: string): Promise<ToolOutput | null> {
+export async function openingRefusal(ctx: ToolContext, url: string): Promise<ToolOutput | null> {
   if (!meetingLink(url)) return outboundRefusal(ctx, url);
   return {
     content:
@@ -825,7 +831,7 @@ const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
   script: "browser_read",
 };
 
-function trailOf(report: PlanReport) {
+export function trailOf(report: PlanReport) {
   return report.steps
     .filter((s) => s.status !== "skipped")
     .flatMap((s) => {
@@ -984,15 +990,37 @@ const STEP_SCHEMA: JsonSchema = {
 };
 
 /** A `browser_do` step from the model's input (unknown fields dropped). */
-const stepOf = (v: unknown): ScreenStep | null => screenStepOf(v, VERBS);
+export const stepOf = (v: unknown): ScreenStep | null => screenStepOf(v, VERBS);
 
 /** Without a judge, words can't be matched: only numbers and exact names work. */
-const NO_JUDGE: Judge = {
+export const NO_JUDGE: Judge = {
   name: "none",
   ask() {
     return Promise.reject(new JevOffError());
   },
 };
+
+/** A page that isn't the agent's own browser's, for `browser_solve` there. */
+export interface CaptchaPlace {
+  machineId: string;
+  protocol: number;
+  detect(): Promise<MachineReplies["browser.captcha.detect"]>;
+  /** What the agent does where nothing solves it. */
+  byHand: string;
+}
+/** What the tools of a page an app gave the agent (`workspace-apps/visits/agent-tools.ts`) have of these. */
+export interface BrowserToolParts {
+  definitions: readonly ToolDefinition[];
+  /** What a tool that is one step of a plan asks, or why it doesn't. Null: it is no such tool. */
+  stepOf(name: string, input: Record<string, unknown>): ScreenStep | string | null;
+  solve(ctx: ToolContext, place: CaptchaPlace): Promise<ToolOutput>;
+}
+export interface BrowserToolSource extends ToolSource {
+  readPage: BrowserPageReader;
+  screens: ScreenRenderer;
+  pages: PageLooker;
+  parts: BrowserToolParts;
+}
 
 /**
  * The agent browser as tools (ADR 0040 §5, ADR 0054): every `browser_*` tool
@@ -1006,9 +1034,7 @@ const NO_JUDGE: Judge = {
  * are typed by the runner from what `request_secret` delivered: the value
  * never reaches the server.
  */
-export function createBrowserToolSource(
-  deps: BrowserToolDeps,
-): ToolSource & { readPage: BrowserPageReader; screens: ScreenRenderer } {
+export function createBrowserToolSource(deps: BrowserToolDeps): BrowserToolSource {
   const hub = deps.machines?.hub;
   const reports = deps.captchaReports ?? noCaptchaReports;
   const judge = deps.judge ?? NO_JUDGE;
@@ -1548,7 +1574,7 @@ export function createBrowserToolSource(
     options: { trail?: boolean; made?: boolean; onReport?: (report: PlanReport) => void } = {},
   ): Promise<ToolOutput> {
     for (const s of steps) {
-      const refused = s.do === "open" && s.url ? await openRefusal(ctx, s.url) : null;
+      const refused = s.do === "open" && s.url ? await openingRefusal(ctx, s.url) : null;
       if (refused) return refused;
     }
     const linked = await linkFor(ctx);
@@ -1620,7 +1646,7 @@ export function createBrowserToolSource(
           return null;
         },
         // A script's addresses are checked as it opens them, against what it read on its way there too (ADR 0117).
-        mayOpen: async (url) => (await openRefusal(ctx, url))?.content ?? null,
+        mayOpen: async (url) => (await openingRefusal(ctx, url))?.content ?? null,
         onScriptRead: (text, url) => {
           recordRead(readsIdOf(ctx), "browser_do", text, url ? { url } : undefined, scripts.splice(0));
         },
@@ -1830,6 +1856,7 @@ export function createBrowserToolSource(
     };
   };
 
+  const steps = new Map<string, (input: Record<string, unknown>) => ScreenStep | string>();
   /** A tool that is one step of a plan: the same finding, settling and report as `browser_do`. */
   const step = (
     name: Exclude<BrowserToolName, "browser_ask_person">,
@@ -1837,8 +1864,9 @@ export function createBrowserToolSource(
     inputSchema: JsonSchema,
     toStep: (input: Record<string, unknown>) => ScreenStep | string,
     extra: Partial<Pick<ToolDefinition, "checkCall">> = {},
-  ) =>
-    tool(
+  ) => {
+    steps.set(name, toStep);
+    return tool(
       name,
       description,
       inputSchema,
@@ -1848,6 +1876,7 @@ export function createBrowserToolSource(
       },
       { ...extra, onThePage: name !== "browser_open" && name !== "browser_back" },
     );
+  };
 
   const changes =
     "It waits for the page to settle and answers with what changed (or, on a new page, what you can act on), so you rarely need to read the page again.";
@@ -1931,6 +1960,116 @@ export function createBrowserToolSource(
     );
   }
 
+  /** An end before any attempt exists: counted (`captcha_outcome_days`) and coded on the result, never an error. */
+  const captchaOutcome = (ctx: ToolContext, reason: string, content: string, kind?: string | null): ToolOutput => {
+    void recordCaptchaOutcome(ctx.db, { orgId: ctx.orgId, agentId: ctx.agentId, reason, kind });
+    return { content, isError: true, data: { code: `captcha.${reason}` } };
+  };
+
+  /** Automatic verification of what blocks the page there (ADR 0040 §23): the run rests until the job is through with it. */
+  async function solve(ctx: ToolContext, { machineId, protocol, detect, byHand }: CaptchaPlace): Promise<ToolOutput> {
+    const outcome = (reason: string, content: string, kind?: string | null) =>
+      captchaOutcome(ctx, reason, content, kind);
+    const at = { ...ids(ctx), machineId, protocol };
+    // An older runner sends a form through a control nobody chose: it never gets an artifact.
+    if (protocol < BROWSER_CAPTCHA_SUBMIT_PROTOCOL) {
+      return outcome(
+        "runner_outdated",
+        `This computer's browser needs an update for automatic verification. ${byHand}`,
+      );
+    }
+    const failed = (operation: CaptchaOperation, error: unknown, more: Partial<CaptchaFacts> = {}): ToolOutput => {
+      const reason = captchaReason(error);
+      reports.failure({ ...at, ...more, operation, reason });
+      return {
+        content: `Automatic verification couldn't start (${reason}); nothing was solved, paid for or sent. Read the page with browser_read. If the challenge is still there: ${byHand}`,
+        isError: true,
+        data: { code: `captcha.${operation}_failed` },
+      };
+    };
+    let detected: MachineReplies["browser.captcha.detect"];
+    try {
+      detected = await detect();
+    } catch (error) {
+      // The run stopping is no failure of the check.
+      if (error instanceof MachineRequestError && error.code === "canceled") throw error;
+      return failed("detect", error);
+    }
+    if (detected.status !== "detected") {
+      const kind = detected.kind && detected.kind !== "unknown" ? detected.kind : null;
+      if (detected.error) return failed("detect", `runner_${detected.error}`);
+      if (detected.status === "ambiguous") {
+        return outcome("ambiguous", `The page has more than one possible verification challenge. ${byHand}`, kind);
+      }
+      // A challenge the page shows that detection can't serve (a widget it can't bind): worth an operator's look.
+      if (detected.status === "unsupported") {
+        reports.warning({ ...at, operation: "detect", reason: `unsupported_${kind ?? "unknown"}`, kind });
+      }
+      return outcome(
+        detected.status === "none" ? "no_challenge" : detected.status,
+        "No supported active verification challenge was found. Read the page again before deciding what to do.",
+        kind,
+      );
+    }
+    const descriptor = detected.descriptor;
+    const facts = { kind: descriptor.kind, origin: descriptor.origin };
+    // Nothing is paid for when there is no form the solved artifact could be sent with.
+    const form = captchaFormOf(detected.form);
+    if (!form) {
+      return outcome(
+        "no_form",
+        `The verification on this page isn't part of a form the browser can send. ${byHand}`,
+        descriptor.kind,
+      );
+    }
+    if (form.cardFields && !ctx.approved) {
+      return {
+        content: approvalMessage(
+          "Nothing was solved or paid for yet: this form asks for payment card details, and sending it pays with a card",
+          ASK_AGAIN,
+        ),
+        isError: true,
+        data: { code: "command.approval_needed" },
+      };
+    }
+    let attempt: Awaited<ReturnType<typeof requestCaptchaRecovery>>;
+    try {
+      attempt = await requestCaptchaRecovery(ctx.db, {
+        orgId: ctx.orgId,
+        agentId: ctx.agentId,
+        runId: ctx.runId,
+        machineId,
+        descriptor,
+        form,
+      });
+    } catch (error) {
+      // The workspace's policy saying no (switched off, a site not allowed, a limit) is its answer, not a fault.
+      if (
+        error instanceof ConflictError &&
+        error.code.startsWith("captcha_") &&
+        error.code !== "captcha_provider_unavailable"
+      ) {
+        return outcome(error.code.slice("captcha_".length), error.message, descriptor.kind);
+      }
+      return failed("attempt", error, facts);
+    }
+    try {
+      await enqueueCaptchaAttempt(ctx.db, attempt);
+    } catch (error) {
+      return failed("job", error, { ...facts, attemptId: attempt.id });
+    }
+    await publishChannelEvent(deps.pubsub, {
+      type: "browser.captcha.updated",
+      channelId: ctx.channelId,
+      threadId: replyThreadOf(ctx),
+      captcha: { attemptId: attempt.id, runId: ctx.runId, agentId: ctx.agentId, phase: captchaPhaseOf(attempt) },
+    });
+    return {
+      content: `Automatic verification started on ${attempt.origin}. It solves the challenge and sends the form once itself, unless the request behind this task says not to send it yet: don't press its submit button. It will continue after the target's response is checked.`,
+      data: { pause: { kind: "captcha", id: attempt.id }, captchaAttemptId: attempt.id },
+    };
+  }
+
   const definitions: ToolDefinition[] = [
     {
       name: "browser_solve",
@@ -1952,122 +2091,18 @@ export function createBrowserToolSource(
       // run again as approved where the agent never asks or someone kept "Aprovar sempre").
       whyAsks: true,
       execute: async (_input, ctx) => {
-        // An end before any attempt exists: counted (`captcha_outcome_days`) and coded on the result, never an error.
-        const outcome = (reason: string, content: string, kind?: string | null): ToolOutput => {
-          void recordCaptchaOutcome(ctx.db, { orgId: ctx.orgId, agentId: ctx.agentId, reason, kind });
-          return { content, isError: true, data: { code: `captcha.${reason}` } };
-        };
-        if (!hub) return outcome("unavailable", "Automatic verification is not available on this server.");
+        if (!hub) return captchaOutcome(ctx, "unavailable", "Automatic verification is not available on this server.");
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
-        const at = { ...ids(ctx), machineId: linked.status.machineId, protocol: linked.status.protocol };
-        // An older runner sends a form through a control nobody chose: it never gets an artifact.
-        if (linked.status.protocol < BROWSER_CAPTCHA_SUBMIT_PROTOCOL) {
-          return outcome(
-            "runner_outdated",
-            "This computer's browser needs an update for automatic verification. Use browser_ask_person instead.",
-          );
-        }
-        if (!linked.link.detectCaptcha) {
-          return outcome(
+        const { link, status } = linked;
+        if (!link.detectCaptcha) {
+          return captchaOutcome(
+            ctx,
             "runner_unsupported",
             "This browser does not support automatic verification. Use browser_ask_person instead.",
           );
         }
-        const failed = (operation: CaptchaOperation, error: unknown, more: Partial<CaptchaFacts> = {}): ToolOutput => {
-          const reason = captchaReason(error);
-          reports.failure({ ...at, ...more, operation, reason });
-          return {
-            content: `Automatic verification couldn't start (${reason}); nothing was solved, paid for or sent. Read the page with browser_read, then use browser_ask_person if the challenge is still there.`,
-            isError: true,
-            data: { code: `captcha.${operation}_failed` },
-          };
-        };
-        let detected: MachineReplies["browser.captcha.detect"];
-        try {
-          detected = await linked.link.detectCaptcha();
-        } catch (error) {
-          // The run stopping is no failure of the check.
-          if (error instanceof MachineRequestError && error.code === "canceled") throw error;
-          return failed("detect", error);
-        }
-        if (detected.status !== "detected") {
-          const kind = detected.kind && detected.kind !== "unknown" ? detected.kind : null;
-          if (detected.error) return failed("detect", `runner_${detected.error}`);
-          if (detected.status === "ambiguous") {
-            return outcome(
-              "ambiguous",
-              "The page has more than one possible verification challenge. Use browser_ask_person instead.",
-              kind,
-            );
-          }
-          // A challenge the page shows that detection can't serve (a widget it can't bind): worth an operator's look.
-          if (detected.status === "unsupported") {
-            reports.warning({ ...at, operation: "detect", reason: `unsupported_${kind ?? "unknown"}`, kind });
-          }
-          return outcome(
-            detected.status === "none" ? "no_challenge" : detected.status,
-            "No supported active verification challenge was found. Read the page again before deciding what to do.",
-            kind,
-          );
-        }
-        const descriptor = detected.descriptor;
-        const facts = { kind: descriptor.kind, origin: descriptor.origin };
-        // Nothing is paid for when there is no form the solved artifact could be sent with.
-        const form = captchaFormOf(detected.form);
-        if (!form) {
-          return outcome(
-            "no_form",
-            "The verification on this page isn't part of a form the browser can send. Use browser_ask_person instead.",
-            descriptor.kind,
-          );
-        }
-        if (form.cardFields && !ctx.approved) {
-          return {
-            content: approvalMessage(
-              "Nothing was solved or paid for yet: this form asks for payment card details, and sending it pays with a card",
-              ASK_AGAIN,
-            ),
-            isError: true,
-            data: { code: "command.approval_needed" },
-          };
-        }
-        let attempt: Awaited<ReturnType<typeof requestCaptchaRecovery>>;
-        try {
-          attempt = await requestCaptchaRecovery(ctx.db, {
-            orgId: ctx.orgId,
-            agentId: ctx.agentId,
-            runId: ctx.runId,
-            machineId: linked.status.machineId,
-            descriptor,
-            form,
-          });
-        } catch (error) {
-          // The workspace's policy saying no (switched off, a site not allowed, a limit) is its answer, not a fault.
-          if (
-            error instanceof ConflictError &&
-            error.code.startsWith("captcha_") &&
-            error.code !== "captcha_provider_unavailable"
-          ) {
-            return outcome(error.code.slice("captcha_".length), error.message, descriptor.kind);
-          }
-          return failed("attempt", error, facts);
-        }
-        try {
-          await enqueueCaptchaAttempt(ctx.db, attempt);
-        } catch (error) {
-          return failed("job", error, { ...facts, attemptId: attempt.id });
-        }
-        await publishChannelEvent(deps.pubsub, {
-          type: "browser.captcha.updated",
-          channelId: ctx.channelId,
-          threadId: replyThreadOf(ctx),
-          captcha: { attemptId: attempt.id, runId: ctx.runId, agentId: ctx.agentId, phase: captchaPhaseOf(attempt) },
-        });
-        return {
-          content: `Automatic verification started on ${attempt.origin}. It solves the challenge and sends the form once itself, unless the request behind this task says not to send it yet: don't press its submit button. It will continue after the target's response is checked.`,
-          data: { pause: { kind: "captcha", id: attempt.id }, captchaAttemptId: attempt.id },
-        };
+        return solve(ctx, { ...status, detect: link.detectCaptcha, byHand: "Use browser_ask_person instead." });
       },
     },
     tool(
@@ -2188,7 +2223,7 @@ export function createBrowserToolSource(
           if (url && !/^https?:\/\//i.test(url)) {
             return Promise.resolve({ content: "Give a full web address starting with https://.", isError: true });
           }
-          const refused = url ? await openRefusal(ctx, url) : null;
+          const refused = url ? await openingRefusal(ctx, url) : null;
           if (refused) return refused;
           args = ["new", ...(url ? [url] : [])];
         } else if (action === "switch") {
@@ -2687,6 +2722,48 @@ export function createBrowserToolSource(
     },
   };
 
+  /**
+   * A page of this server's, shown by the agent's computer (ADR 0412 §11): never a shared profile's, and beside the agent's
+   * own Chrome, whose sites it has nothing to do with. Behind `browser:use`, as `readPage`.
+   */
+  const pages: PageLooker = {
+    async whyNot(ctx) {
+      const at = await lookAt(ctx);
+      return at.why ?? null;
+    },
+    async look(ctx, request: PageLookRequest) {
+      const at = await lookAt(ctx);
+      if (at.why !== undefined) return { why: at.why };
+      const { status, agent, caller } = at;
+      try {
+        const reply = await caller.call<"browser.look">(
+          status.machineId,
+          { op: "browser.look", request, agent },
+          { signal: ctx.signal, timeoutMs: APP_LOOK_MS + LOOK_HEARD_MS },
+        );
+        const look = readPageLook(reply.look);
+        const state = PAGE_LOOK_STATES.find((one) => one === reply.state);
+        return look && state ? { look, state } : { why: `The computer ${status.machineName} sent no picture.` };
+      } catch (error) {
+        if (ctx.signal?.aborted) throw error;
+        return { why: explain(error, status.machineName) };
+      }
+    },
+  };
+  async function lookAt(ctx: ToolContext) {
+    if (!hub) return { why: "Connected computers are not available on this server." };
+    if (!(await mayBrowse(ctx))) return { why: "You may not use a browser. Ask for it with request_permission." };
+    const linked = await linkFor(ctx, { own: true });
+    if (!linked.ok) return { why: linked.text };
+    const { status, target } = linked;
+    if (!status.online) return { why: `Your computer ${status.machineName} is offline.` };
+    if (status.chromeMissing)
+      return { why: `${status.machineName} has no Chrome yet: browser_open installs one as it opens a page there.` };
+    if (status.protocol < APP_LOOK_PROTOCOL)
+      return { why: vaultUpdateText({ name: status.machineName, kind: status.kind }, "show you an app's page") };
+    return { status, agent: target.agent, caller: hub };
+  }
+
   /** `browser_profile` (ADR 0110): one switch for the run instead of a parameter on every tool. */
   const profileTool = (profiles: { id: string; name: string; machineId: string }[]): ToolDefinition => ({
     name: "browser_profile",
@@ -2769,6 +2846,8 @@ export function createBrowserToolSource(
     serves: [...definitions.map((t) => t.name), "browser_profile"],
     readPage,
     screens,
+    parts: { definitions, stepOf: (name, input) => steps.get(name)?.(input) ?? null, solve },
+    pages,
     async tools(ctx, run) {
       if (!hub) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the

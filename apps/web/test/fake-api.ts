@@ -113,6 +113,7 @@ import type {
   SecretRequest,
   ServerId,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SidebarItem,
   SidebarItems,
   SidebarSection,
@@ -140,6 +141,10 @@ import type {
   UsageQueue,
   WikiGitConflictDetail,
   WikiGitSync,
+  WorkspaceAppAccountItem,
+  WorkspaceAppData,
+  WorkspaceAppList,
+  WorkspaceAppsUsage,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client";
@@ -172,6 +177,7 @@ import { outlookSource } from "@agenteschat/client/lib/usage-overview";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeAgentEmail, type FakeAgentEmail } from "./fakes/agent-email";
+import type { FakeAppSignIn } from "./fakes/app-sign-in";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
 import { createMockArtifacts } from "./fakes/artifacts";
 import { createFakeBrowser, type FakeBrowser } from "./fakes/browser";
@@ -195,6 +201,21 @@ import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
+import type { FakeAgentAppWork } from "./fakes/workspace-app-agents";
+import type { FakeAppComputers } from "./fakes/workspace-app-browsers";
+import type { FakeAppActivity } from "./fakes/workspace-app-executions";
+import type { FakeHandOffs } from "./fakes/workspace-app-hand-offs";
+import { createFakeAppPackages, type FakeAppPackage } from "./fakes/workspace-app-packages";
+import type { FakeAppPlaces } from "./fakes/workspace-app-places";
+import type { FakeAppVersions } from "./fakes/workspace-app-versions";
+import {
+  appOffers,
+  createFakeWorkspaceApps,
+  type FakeAppAccess,
+  type FakeAppTools,
+  type FakeWorkspaceApp,
+  fakeAppsUsage,
+} from "./fakes/workspace-apps";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
 /** The session the fake server answers a view link's token with (`views.open`). */
@@ -603,6 +624,35 @@ const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
 
 export interface FakeState {
   me: Me | null;
+  /** The Workspace apps this person can open (default none), and why the server opens none. */
+  openedApps?: FakeWorkspaceApp[];
+  workspaceAppRefusal?: ApiError;
+  /** The Workspace apps whose tools I may look at (default none). */
+  appTools?: FakeAppTools[];
+  /** What all of them used, with the workspace's limits for them (default: nothing, and none set). */
+  appsUsage?: WorkspaceAppsUsage;
+  /** Who may use the Workspace apps I manage, and what each asks (default none). */
+  appAccesses?: FakeAppAccess[];
+  /** The Versions of the Workspace apps whose source I may read (default none). */
+  appVersions?: FakeAppVersions[];
+  /** What building and keeping an App package comes to (default: a small app arrives). */
+  appPackage?: FakeAppPackage;
+  /** What the Workspace apps I manage do and did (default nothing). */
+  appActivity?: FakeAppActivity;
+  /** The Workspace apps that read a channel or that a file is shared with (default none). */
+  appPlaces?: FakeAppPlaces;
+  /** The Workspace apps that may give each agent work, by its id (default none). */
+  agentAppWork?: FakeAgentAppWork;
+  /** The computers an app's browser may run on. */
+  appComputers?: FakeAppComputers;
+  /** The pages of apps' browsers that wait for a person. */
+  appHandOffs?: FakeHandOffs;
+  /** The Vault items I may have an app's account use. */
+  accountItems?: WorkspaceAppAccountItem[];
+  /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
+  appSignIn?: FakeAppSignIn;
+  /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
+  workspaceAppList?: WorkspaceAppList;
   /** The tool servers of the viewer's own right hand (`sandbox.rightHandServers`; default none). */
   rightHandServers?: RightHandToolServers;
   gitSyncs?: WikiGitSync[];
@@ -946,6 +996,10 @@ export interface FakeState {
   setupResults?: Record<string, Omit<AgentSetupResult, "agentId">>;
   /** `system.telemetry`: the usage report's switch; unset = I'm not the installation's owner (null). */
   telemetry?: ServerTelemetry;
+  /** `system.workspaceApps`: whether the server runs Workspace apps; unset = I'm not the installation's owner. */
+  workspaceApps?: ServerWorkspaceApps;
+  /** `imports.apps`: the apps whose data I may take out; unset = none. */
+  workspaceAppData?: WorkspaceAppData[];
   /** The server's id (`system.serverId`): unset for everyone but the installation's owner, and where the feature is off. */
   serverId?: ServerId;
   /** `system.previewProblemReport`: the report shown; unset = a small one with sending on. A function may wait or throw. */
@@ -1105,6 +1159,7 @@ export function seedRoles(): OrgRole[] {
         "dm_agents",
         "view_all_agents",
         "assign_work",
+        "build_apps",
         "pair_computers",
         "own_computers",
         "edit_wiki",
@@ -1156,14 +1211,16 @@ const PERMISSION_AREAS = [
   },
   {
     id: "tools",
-    use: ["pair_computers"],
+    use: ["build_apps", "pair_computers"],
     keys: [
+      "build_apps",
       "pair_computers",
       "own_browsers",
       "own_computers",
       "control_browsers",
       "control_computers",
       "manage_connectors",
+      "manage_apps",
       "manage_credentials",
     ],
   },
@@ -1854,6 +1911,7 @@ let signInKind: MachineAccountKind = "claude_code";
 type FakedParts =
   | "apps"
   | "integrationApps"
+  | "workspaceApps"
   | "wiki"
   | "notifications"
   | "sandbox"
@@ -2152,6 +2210,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         ...state.instance,
       }),
       telemetry: async () => state.telemetry ?? null,
+      workspaceApps: async () => state.workspaceApps ?? null,
       setTelemetry: async (enabled) => {
         log("system.setTelemetry", enabled);
         if (!state.telemetry) throw new ApiError(404, "not_found", "Not found");
@@ -4430,6 +4489,22 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     // Like the backend on an empty workspace: every picked item is new; a taken handle gets the next free one.
     imports: {
+      apps: async () => structuredClone(state.workspaceAppData ?? []),
+      prepareApp: async (orgId, appId, zip) => {
+        log("imports.prepareApp", orgId, appId, zip);
+        const data = state.workspaceAppData?.find(({ id }) => id === appId)?.[zip.what];
+        if (!data) throw new ApiError(404, "workspace_app.not_found", "No such app");
+        const now = Date.now();
+        const [createdAt, expiresAt] = [now, now + 86_400_000].map((at) => new Date(at).toISOString()) as [
+          string,
+          string,
+        ];
+        const folder = (zip.what === "files" && zip.folder) || null;
+        data.download = { state: "making", folder, leftOut: 0, size: null, createdAt, expiresAt };
+        return { ...data.download };
+      },
+      appUrl: (orgId, appId, what) =>
+        `/api/app/organizations/${orgId}/workspace-apps/${appId}/${what === "files" ? "files/" : ""}download`,
       apply: async (orgId, input) => {
         log("imports.apply", orgId, input);
         if (state.me?.organizations[0]?.role === "member") {
@@ -6144,6 +6219,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     (method, ...args) => state.calls.push({ method, args }),
     (orgId, options) => customConnectors.list(orgId, options),
     () => state.me?.user.id ?? null,
+    () => appOffers(state.appTools ?? []),
   );
   const mail = createFakeMail(
     (method, ...args) => state.calls.push({ method, args }),
@@ -6167,6 +6243,41 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     ...http,
     apps: apps.client,
     integrationApps: integrationApps.client,
+    workspaceApps: {
+      ...createFakeAppPackages(
+        (method, ...args) => state.calls.push({ method, args }),
+        () => state.appPackage ?? {},
+      ),
+      ...createFakeWorkspaceApps(
+        (method, ...args) => state.calls.push({ method, args }),
+        () => state.openedApps ?? [],
+        () => state.workspaceAppRefusal,
+        () => state.appTools ?? [],
+        {
+          get: () => state.workspaceAppList,
+          set: (list) => {
+            state.workspaceAppList = list;
+          },
+        },
+        () => state.appAccesses ?? [],
+        () => state.appVersions ?? [],
+        () => state.accountItems ?? [],
+        () => {
+          state.appSignIn ??= {};
+          return state.appSignIn;
+        },
+        () => {
+          state.appActivity ??= {};
+          return state.appActivity;
+        },
+        () => state.appPlaces ?? {},
+        () => state.appsUsage ?? fakeAppsUsage(),
+        () => state.agentAppWork ?? {},
+        () => state.appComputers ?? {},
+        () => state.appHandOffs ?? {},
+        () => state.messages,
+      ),
+    },
     sandbox: createFakeSandbox(
       ctx,
       (method, ...args) => state.calls.push({ method, args }),

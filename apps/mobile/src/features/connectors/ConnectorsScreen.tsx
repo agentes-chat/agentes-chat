@@ -1,4 +1,5 @@
 import {
+  keys,
   type MailAccount,
   useCatalog,
   useComposioUsage,
@@ -7,6 +8,7 @@ import {
   useCustomServers,
   useDisconnect,
   useGitHubApp,
+  useMadeHere,
   useMailAccounts,
   useMailAction,
   useMembers,
@@ -32,6 +34,7 @@ import { useMaestri } from "@agenteschat/client/lib/maestri";
 import { choiceOf, MAIL_BRANDS, mailboxName } from "@agenteschat/client/lib/mail";
 import { can } from "@agenteschat/client/lib/permissions";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,6 +62,9 @@ import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { AppsMadeHere } from "../workspace-apps/AppTools";
+import { AppsUsage } from "../workspace-apps/AppUsage";
+import { SignInClients } from "../workspace-apps/SignInClients";
 import { useAudiences } from "./AppAudience";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
@@ -218,6 +224,8 @@ function Apps() {
   const orgId = useOrgId();
   const composio = useComposioUsage(orgId);
   const serverApp = useGitHubApp(orgId);
+  const made = useMadeHere(orgId);
+  const qc = useQueryClient();
   const [picked, setPicked] = useState<ConnectionTab | null>(null);
   const {
     org,
@@ -253,6 +261,7 @@ function Apps() {
       serverApp.refetch(),
       // A refetch asks even where the query is off: plugins only for who manages apps.
       ...(manages ? [pluginCatalog.refetch(), installs.refetch()] : []),
+      qc.refetchQueries({ queryKey: keys.managedApps(orgId), type: "active" }),
     ]);
   });
   const { items, mailboxes } = tabs;
@@ -442,6 +451,21 @@ function Apps() {
           {installed.length > 0 ? (
             <View style={styles.group}>
               <InstalledPlugins installs={installed} recipes={pluginCatalog.data?.plugins ?? []} />
+            </View>
+          ) : null}
+          {!personal && made.length > 0 ? (
+            <View style={styles.group}>
+              <AppsMadeHere apps={made} />
+            </View>
+          ) : null}
+          {!personal && made.length > 0 && can(org, "manage_apps") ? (
+            <View style={styles.group}>
+              <AppsUsage />
+            </View>
+          ) : null}
+          {!personal && can(org, "manage_apps") ? (
+            <View style={styles.group}>
+              <SignInClients />
             </View>
           ) : null}
           {tabs.others.length + tabs.othersMail.length > 0 ? (

@@ -16,6 +16,7 @@
 import {
   type ApiClient,
   ApiError,
+  type BuildingGuide,
   type SkillDetail,
   type SkillEvent,
   type SkillText,
@@ -39,6 +40,22 @@ const SKIPPED = [
     params: { max: 1024 },
   },
 ];
+
+/** The Building guide as `GET …/building-guide` sends it where the server runs Workspace apps, loading for `agentIds`. */
+export const fakeBuildingGuide = (agentIds: string[]): BuildingGuide => ({
+  name: "building-workspace-apps",
+  description: "How to write a Workspace app on agentes.chat and change it later.",
+  body: "A Workspace app is a small tool a workspace has for itself.\n\n## Before you write\n\n1. Know what the person wants the app to do for them.\n2. Read the types.",
+  files: [
+    {
+      path: "tools.md",
+      title: "Tools",
+      text: "# Tools\n\nA tool is what an app does.\n\n```ts\ntool({ input, run })\n```",
+    },
+    { path: "pages.md", title: "Pages", text: "# Pages\n\nWhat people open." },
+  ],
+  agentIds,
+});
 
 export function createFakeSkills(
   ctx: MockContext,

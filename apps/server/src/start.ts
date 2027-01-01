@@ -43,8 +43,10 @@ import {
   MAIL_PRESETS,
   type MailAdapters,
   postgresJsNotifier,
+  signedNotifier,
   type WebPushSender,
 } from "@agenteschat/adapters";
+import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import {
   agentMailOf,
   type Config,
@@ -70,11 +72,15 @@ import {
   allowOutbound,
   allowsPrivateEndpoints,
   backfillMemoryTrust,
+  checkAppAccounts,
   composioUsageHook,
+  createAppFileRefs,
+  createAppWatchers,
   createGifKey,
   createLocalKeyWrapper,
   createSiteIcons,
   defaultEmailFrom,
+  deriveSecret,
   drainLocalRuns,
   EMAIL_PICTURES,
   emailArtFor,
@@ -99,7 +105,10 @@ import {
   memoryBudget,
   meterComposio,
   moveIssueComments,
+  noteReleased,
   noticeLendingComputers,
+  openAppDatabases,
+  pauseKilledApps,
   poolNeededFor,
   postCardsHeldHere,
   publicHostAddress,
@@ -125,6 +134,7 @@ import {
   setWorkspaceComputers,
   shareCacheInvalidations,
   shareCallAgents,
+  standingSandbox,
   surfaceRoomFiles,
   surfacesFromConfig,
   vapidKeys,
@@ -142,6 +152,8 @@ import {
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { startAgentMail } from "./agent-mail";
 import { createApp } from "./app";
+import { watchAppDatabases } from "./app-database";
+import { watchAppSandbox } from "./app-sandbox";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
@@ -349,17 +361,23 @@ async function boot(
     // PGlite (native mode) is one process: nothing to tell other replicas. A break in delivery stops every app's live
     // updates, so it is reported as an error (ADR 0104), and its end says how long it lasted (ADR 0010).
     pubsub: database.client
-      ? await createPostgresPubSub(postgresJsNotifier(database.client, database.listenClient), {
-          onTrouble: (kind, detail) => {
-            if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
-            else
-              log.error("realtime events stopped reaching their subscribers", {
-                kind,
-                ...detail,
-                error: detail.error ?? kind,
-              });
+      ? await createPostgresPubSub(
+          signedNotifier(
+            postgresJsNotifier(database.client, database.listenClient),
+            deriveSecret(config.AGENTES_SECRET, "notifications"),
+          ),
+          {
+            onTrouble: (kind, detail) => {
+              if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
+              else
+                log.error("realtime events stopped reaching their subscribers", {
+                  kind,
+                  ...detail,
+                  error: detail.error ?? kind,
+                });
+            },
           },
-        })
+        )
       : createMemoryPubSub(),
     // On Postgres, several processes may each hold some of the open apps and answer some of the requests: who is
     // online and how many tries a limit has left are counted where all of them read. The built-in database is one
@@ -574,8 +592,43 @@ async function boot(
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
   const siteIcons = createSiteIcons({ db: database.db, log });
   await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);
+  // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
+  const appSandbox = config.APP_SANDBOX_URL
+    ? standingSandbox(
+        database.db,
+        createAppSandbox({
+          url: config.APP_SANDBOX_URL,
+          callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
+          onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
+          npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
+        }),
+        { log },
+      )
+    : null;
+  // Where they keep their data (ADR 0404), on connections of their own.
+  const appDatabases = appSandbox
+    ? await openAppDatabases({
+        db: database.db,
+        masterSecret: config.AGENTES_SECRET,
+        url: database.client && (config.APPS_DATABASE_URL ?? config.DATABASE_URL),
+        size: config.APPS_DATABASE_POOL_MAX,
+        applicationName: `agentes:apps:${hostname()}`,
+        log,
+        pubsub: adapters.pubsub,
+        blobs: () => engine.artifacts.blobs,
+      })
+    : null;
+  if (appSandbox) await noteReleased(database.db);
+  const appFileRefs = appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
+  const appWatchers = appSandbox
+    ? createAppWatchers({ db: database.db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
+    : null;
+  const appDatabasesWatch = appDatabases ? watchAppDatabases(appDatabases, log) : undefined;
   const engine = buildEngine({
     siteIcons,
+    appSandbox,
+    appDatabases,
+    appWatchers,
     db: database.db,
     config,
     adapters,
@@ -667,6 +720,16 @@ async function boot(
               if (queued > 0)
                 log.info("embeddings backfill queued", { workspaces: queued, model: vectors.provider.model });
             },
+          },
+        ]
+      : []),
+    // Accounts of Workspace apps sealed with a secret this server no longer has, as after a restore, need reconnecting
+    // (ADR 0408 §7), and work again once the secret is back.
+    ...(engine.appAccounts
+      ? [
+          {
+            name: "app-accounts",
+            run: () => checkAppAccounts({ db: database.db, keyWrappers: [adapters.keyWrapper] }),
           },
         ]
       : []),
@@ -786,6 +849,17 @@ async function boot(
     feedbackFiles: { db: database.db, blobs: adapters.platformBlobs },
     voice: engine.voice,
     calls: engine.calls,
+    appSandbox,
+    appExecutions: engine.appExecutions,
+    appAssignments: engine.appAssignments,
+    appWebhooks: engine.appWebhooks,
+    appSchedules: engine.appSchedules,
+    appVisits: engine.appVisits,
+    appMessages: engine.appMessages,
+    appAccountChanges: engine.appAccountChanges,
+    appListeners: engine.appListeners,
+    appOutbound: engine.appOutbound,
+    appUsage: engine.appUsage,
     siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
@@ -841,6 +915,9 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  const appSandboxWatch = appSandbox
+    ? watchAppSandbox(appSandbox, log, (killed) => pauseKilledApps({ db: database.db }, killed))
+    : undefined;
   // What the requests here noted of where accounts are used from (ADR 0353): one statement a minute, for all of them.
   const accessNotes = setInterval(
     () =>
@@ -876,6 +953,20 @@ async function boot(
       artifacts: engine.artifacts,
       context: engine.context,
       sandbox: engine.sandbox,
+      appSandbox,
+      appDatabases,
+      appWatchers,
+      appFileRefs,
+      appExecutions: engine.appExecutions,
+      appWebhooks: engine.appWebhooks,
+      appSchedules: engine.appSchedules,
+      appMessages: engine.appMessages,
+      appAccountChanges: engine.appAccountChanges,
+      appHandOffs: engine.appHandOffs,
+      appListeners: engine.appListeners,
+      appOutbound: engine.appOutbound,
+      appAccounts: engine.appAccounts,
+      appSignInWire: engine.appSignInWire,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -932,6 +1023,7 @@ async function boot(
     ...adapters,
     machines: createMachineSockets(engine.machineHub),
     browserLive: engine.browserLive,
+    appWatchers,
     overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
@@ -1016,10 +1108,15 @@ async function boot(
         log,
         pubsub: adapters.pubsub,
         blobs: adapters.platformBlobs,
+        fileStores: engine.artifacts.blobs,
         hub: engine.machineHub,
         emails: adapters.email.delivers,
         humanCheck: adapters.humanCheck,
         eventLoopLag,
+        appSandbox: appSandboxWatch,
+        standingSandbox: appSandbox,
+        appSockets: engine.appOutbound?.sockets,
+        appDatabases,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,
         surface: services,
@@ -1043,6 +1140,14 @@ async function boot(
     log.info("shutting down", { signal });
     // No new jobs, from now on: one started during the delay below would be cut by the drain.
     workers.stop();
+    // Apps' sockets close with a code that says to dial again, each once its app has what waits for it: 11 s at the most.
+    const socketsEnd = engine.appOutbound?.sockets.stop().catch((error: unknown) => {
+      log.warn("apps' sockets weren't closed as they should", { error: String(error) });
+    });
+    // The copies of apps' Listeners are told, and have 10 s: another server takes each key as its copy ends (ADR 0407 §3).
+    const listenersEnd = engine.appListeners?.stop().catch((error: unknown) => {
+      log.warn("Listeners weren't given up: they start elsewhere as their leases end", { error: String(error) });
+    });
     // The lists are the process's: a server started after this one sets its own.
     allowOutbound();
     setServerLending(false);
@@ -1058,6 +1163,8 @@ async function boot(
     load?.stop();
     poolWatch?.stop();
     processHealth.stop();
+    appSandboxWatch?.stop();
+    appDatabasesWatch?.stop();
     void server?.stop();
     void operator?.stop();
     const drainMs =
@@ -1107,6 +1214,12 @@ async function boot(
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     callLinks?.stop();
     await server?.stop(true);
+    await Promise.all([listenersEnd, socketsEnd]);
+    await appSandbox?.close();
+    // A sign-in a service just renewed is stored: what it held before is worth nothing by now (ADR 0408 §6).
+    await Promise.race([engine.appAccounts?.settled(), Bun.sleep(JOB_DRAIN_MS)]);
+    appWatchers?.close();
+    await appDatabases?.close();
     clearInterval(accessNotes);
     await writeAccess(database.db, Date.now(), true).catch((error: unknown) =>
       log.warn("the last access records were lost", { error }),

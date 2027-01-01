@@ -72,6 +72,54 @@ export const strings: Partial<PushStrings> = {
   proposalWaitingTitle: (a) => `${a} proponuje ulepszenie`,
   dashboardProposalTitle: (a) => `${a} chce opublikować dashboard`,
   dashboardProposalBody: (d) => (d ? `„${d}” · Dotknij, żeby zdecydować.` : "Dotknij, żeby zdecydować."),
+  appRequestTitle: (app) => `${app} prosi o Twoją zgodę`,
+  appRequestBody: "Dotknij, żeby zdecydować.",
+  appDecidedTitle: (app) => `Prośba dla ${app} ma odpowiedź`,
+  appDecidedBody: "Dotknij, żeby zobaczyć, co zatwierdzono.",
+  appPausedTitles: {
+    killed: (app) => `Wstrzymano aplikację ${app}, bo jej kod był ciągle przerywany`,
+    outdated: (app) => `Aplikacja ${app} jest wstrzymana, dopóki nie zostanie zbudowana na nowo`,
+    database: (app) => `Wstrzymano aplikację ${app}, bo jej dane nie przeszły kontroli bezpieczeństwa`,
+    files: (app) => `Wstrzymano aplikację ${app}, bo brakuje części jej plików w magazynie`,
+    owner_left: (app) => `Wstrzymano aplikację ${app}, bo osoba, do której należała, odeszła`,
+  },
+  appPausedTitle: (app) => `Wstrzymano aplikację ${app}`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `Aplikacja ${app} zarchiwizowana przez: ${by}` : `Aplikacja ${app} wstrzymana przez: ${by}`,
+  appPausedBody: "Dotknij, aby zobaczyć, co możesz zrobić.",
+  appsComputingTitle: "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń",
+  appsComputingBody: "Są wstrzymane do jutra.",
+  appPassedTitle: (app) => `Teraz to Ty opiekujesz się aplikacją ${app}`,
+  appUpdateTitle: (app, ready) =>
+    ready
+      ? `Aplikacja ${app} ma aktualizację gotową do aktywacji`
+      : `Aplikacja ${app} wymaga poprawki, zanim będzie można ją zaktualizować`,
+  appNotLiveTitle: (app, version) => `Wersja ${version} aplikacji ${app} nie została aktywowana`,
+  appHaltedTitle: (app, n) => `Zatrzymane wykonania aplikacji ${app} czekają na Ciebie: ${n}`,
+  appHaltedCallsTitle: (app, webhook, n) => `Zatrzymane wywołania ${webhook} aplikacji ${app} czekają na Ciebie: ${n}`,
+  appHaltedChangesTitle: (app, account, n) => `${app}: nieobsłużone zmiany konta ${account}: ${n}`,
+  appWebhookPausedTitle: (webhook, app) => `Wstrzymano webhook ${webhook} aplikacji ${app}`,
+  appSchedulePausedTitle: (schedule, app) => `Wstrzymano harmonogram ${schedule} aplikacji ${app}`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `Listener ${listener} aplikacji ${app} jest zatrzymany` : `Listenery aplikacji ${app} są zatrzymane`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `Harmonogram ${schedule} aplikacji ${app}: nieudane uruchomienie`
+      : `Harmonogram ${schedule} aplikacji ${app}: nieudane uruchomienia z rzędu: ${n}`,
+  appMessagesPausedTitle: (app) => `${app} nie dostaje już wiadomości`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `Pominięto wiadomość dla aplikacji ${app}` : `Pominięte z rzędu wiadomości dla aplikacji ${app}: ${n}`,
+  appPlaceLostTitle: (app) => `Aplikacja ${app} może nadal mieć kopie z odebranego jej miejsca`,
+  appWaitsForComputerTitle: (app, computer) => `Aplikacja ${app} czeka na komputer ${computer}, który jest offline`,
+  appAccountTitle: (account, app) => `Konto ${account} aplikacji ${app} wymaga ponownego połączenia`,
+  appHandOffTitle: (app) => `${app} potrzebuje człowieka w przeglądarce`,
+  appAccountsTitle: (app, n) => `Konta aplikacji ${app} do ponownego połączenia: ${n}`,
+  appCertificatesTitle: (app, n) => `Certyfikaty w ${app}, które wkrótce wygasną: ${n}`,
+  appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
+  appAccountFieldTitle: (account, app) => `${app} prosi o odczytywanie większej części Twojego konta ${account}`,
+  appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,
+  appViewTitle: (app) => `${app} prosi o czytanie w Twoim imieniu`,
+  appNoticesWait: (n) => `Czeka na Ciebie: ${n}`,
   joinRequestTitle: (name, org) => `${name} prosi o dołączenie do przestrzeni roboczej ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} proponuje osobę ${name} do przestrzeni roboczej ${org}`,
   joinRequestBody: "Dotknij, żeby zatwierdzić lub odrzucić.",

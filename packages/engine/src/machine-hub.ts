@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNTS_PROTOCOL,
+  APP_VISIT_FILE_MS,
   BROWSER_PROTOCOL,
   type BrainTurnRequest,
   type BrowserHandoffInfo,
@@ -20,6 +21,7 @@ import {
   HELD_TURN_PROTOCOL,
   HELLO_TIMEOUT_MS,
   IPHONE_WIFI_PROTOCOL,
+  isOfServer,
   KEEP_RUNNING_PROTOCOL,
   type KeyWrapper,
   listenResumedTopic,
@@ -143,6 +145,7 @@ import {
   shownReconnecting,
   shownStandby,
   usesOnlyLent,
+  wasLetGo,
   withDevice,
   withTaskLimit,
 } from "./machines";
@@ -203,6 +206,8 @@ export interface MachineSocket {
 }
 
 export { MACHINE_CLOSE };
+
+const REMOVED = "This computer was removed from the organization.";
 
 /** How many closed sockets a computer's row keeps (`machines.disconnects`). */
 export const MACHINE_DISCONNECTS_KEPT = 10;
@@ -757,6 +762,13 @@ export function requestTimeoutMs(request: MachineRequest) {
   // A simulator's first boot after an Xcode update migrates its data.
   if (request.op === "phone.power") return 180_000;
   if (request.op.startsWith("phone.")) return 60_000;
+  // An app's Visit (ADR 0411): the element it waits for has a time of its own.
+  if (request.op === "visit.do" && request.command.verb === "waitFor")
+    return (request.command.timeoutMs ?? 0) + 120_000;
+  // So has a file, on its way from the site or between the computer and here.
+  if (request.op === "visit.do" && isOfServer(request.command) && request.command.verb !== "fillSecret")
+    return ("timeoutMs" in request.command ? (request.command.timeoutMs ?? 0) : 0) + APP_VISIT_FILE_MS + 120_000;
+  if (request.op === "visit.send") return APP_VISIT_FILE_MS + 30_000;
   return 120_000;
 }
 
@@ -814,6 +826,17 @@ export function isNewWork(request: MachineRequest) {
     case "phone.pair.code":
     case "phone.pair.status":
     case "phone.pair.cancel":
+    // A Visit that is open goes on until its Step ends, and closing one is no work (ADR 0411).
+    case "visit.do":
+    case "visit.hold":
+    case "visit.look":
+    case "visit.hand":
+    case "visit.drive":
+    case "visit.send":
+    case "visit.close":
+    // Letting go of what an app kept there: also of a workspace that is being deleted (ADR 0411 §7).
+    case "visit.profile.delete":
+    case "visit.forget":
     // Pausing or resuming the computer itself: a resume must reach a paused one.
     case "pause.set":
     case "limits.set":
@@ -838,6 +861,9 @@ export function isNewWork(request: MachineRequest) {
     // A problem report reads the computer, paused or not.
     case "report.collect":
       return false;
+    // The same of an agent's folder of an app that was deleted (ADR 0412 §2).
+    case "app.folder":
+      return request.action !== "let_go";
     // A command taken over already runs there.
     case "exec":
       return request.reattach === undefined;
@@ -1304,8 +1330,9 @@ export function createMachineHub(deps: MachineHubDeps) {
     reason: Extract<ServerFrame, { type: "refused" }>["reason"],
     message: string,
     code: number,
+    letGo = false,
   ) => {
-    send(conn, { type: "refused", reason, message });
+    send(conn, { type: "refused", reason, message, ...(letGo ? { letGo } : {}) });
     try {
       conn.socket.close(code, reason);
     } catch {}
@@ -1454,13 +1481,15 @@ export function createMachineHub(deps: MachineHubDeps) {
         MACHINE_CLOSE.outdated,
       );
     }
-    const badToken = () =>
+    const badToken = async () => {
+      if (await wasLetGo(db, frame.token)) return refuse(conn, "revoked", REMOVED, MACHINE_CLOSE.revoked, true);
       refuse(
         conn,
         "invalid_token",
         "This computer's token isn't valid. It may have been removed. Pair it again.",
         MACHINE_CLOSE.invalidToken,
       );
+    };
     let machine = await authenticateMachine(db, frame.token);
     if (!machine) return badToken();
     // The slot is taken past the token's one indexed read, so a bad token never holds one.
@@ -1669,6 +1698,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       heartbeatMs,
       mcpOnce: true,
       observeEgress: machine.kind === "managed",
+      ...(machine.kind === "managed" ? { managed: true } : {}),
       ...(relays ? { egressRelay: true } : {}),
       // Without the Cloud's guard (ADR 0237, self-hosted servers): its agents' programs use its loopback proxy.
       ...(proxies ? { egressProxy: true } : {}),
@@ -3374,9 +3404,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       const conn = local.get(machineId);
       if (!conn) return;
       // Outside the publisher's call stack (in-memory pub/sub delivers synchronously).
-      queueMicrotask(() =>
-        refuse(conn, "revoked", "This computer was removed from the organization.", MACHINE_CLOSE.revoked),
-      );
+      queueMicrotask(() => refuse(conn, "revoked", REMOVED, MACHINE_CLOSE.revoked, event.letGo === true));
     }),
   );
 

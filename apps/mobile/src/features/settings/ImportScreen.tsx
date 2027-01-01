@@ -10,6 +10,7 @@ import { openPage } from "../ai/parts";
 import { useZipDownload } from "../files/actions";
 import { exportFileName } from "./logic";
 import { ReadOnlyNote, SettingsPage } from "./parts";
+import { WorkspaceAppsData } from "./WorkspaceAppsData";
 
 /**
  * Importar e exportar (who creates agents; the export, who manages them), as the web's, as far as a phone goes: this
@@ -65,6 +66,7 @@ export function ImportScreen() {
               </GroupedList>
             </>
           ) : null}
+          <WorkspaceAppsData orgId={orgId} />
           {makesAgents(org) ? (
             <>
               <GroupedHeader>{t("settings.import.title")}</GroupedHeader>

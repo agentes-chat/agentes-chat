@@ -234,7 +234,7 @@ export {
   useSystemText,
 } from "./Text";
 export { CODE_INPUT, TextField, type TextFieldProps } from "./TextField";
-export { ToastHost, type ToastInput, useToast } from "./Toast";
+export { TO_END, ToastHost, type ToastInput, useToast } from "./Toast";
 export { ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
 export { TrayBody } from "./TrayBody";

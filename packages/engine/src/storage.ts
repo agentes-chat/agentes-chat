@@ -10,35 +10,51 @@ import {
 } from "@agenteschat/adapters";
 import {
   and,
-  asc,
   type Database,
   desc,
   type Executor,
   eq,
-  gt,
   gte,
   isNotNull,
   isNull,
-  ne,
-  or,
   rowsOf,
   schema,
   sql,
 } from "@agenteschat/db";
-import { UPLOAD_PART_BYTES, uploadPartBytes } from "@agenteschat/tokens/files";
-import { recordAudit } from "./audit";
+import { type AuditEntry, recordAudit } from "./audit";
 import { openSecret, randomToken, sealSecret, sha256 } from "./crypto";
-import { NotFoundError, ValidationError } from "./errors";
+import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import { transcriptKey } from "./file-reader";
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "./net-guard";
 import { heavyRead } from "./operator-paging";
 import { requirePermission } from "./organizations";
-import { enqueue } from "./outbox";
+import { BusyJobError, enqueue, enqueueBatch } from "./outbox";
+import {
+  isAwaitedHere,
+  isKeptHere,
+  KEPT_KINDS,
+  OLD_COPY_MS,
+  type StillThere,
+  type StorageMove,
+  type StorageMoveWait,
+  standingElsewhere,
+} from "./storage-kinds";
 import { withoutTrailingSlashes } from "./url-text";
 
-const { storageConfigs, storageMigrations, artifacts, artifactVersions, skillFiles, voiceClips, liveAssets, liveDocs } =
-  schema;
+const {
+  storageConfigs,
+  storageMigrations,
+  artifacts,
+  artifactVersions,
+  skillFiles,
+  voiceClips,
+  liveAssets,
+  liveDocs,
+  workspaceAppFiles,
+  workspaceAppDatabases,
+  workspaceAppStoredTotals,
+} = schema;
 
 type StorageConfigRow = typeof storageConfigs.$inferSelect;
 type MigrationRow = typeof storageMigrations.$inferSelect;
@@ -68,6 +84,8 @@ export interface StorageMigrationView {
   copied: number;
   total: number;
   error: string | null;
+  /** While it runs with nothing left to copy: what has yet to end in the old storage. */
+  waitsFor: StorageMoveWait | null;
   /** Stable code of the failure (`storage.auth`, `url.internal`…), for the app to translate. */
   code?: string | null;
 }
@@ -419,7 +437,8 @@ export async function saveStorage(
 
 function migrationView(m: MigrationRow | undefined | null): StorageMigrationView | null {
   if (!m) return null;
-  return { status: m.status, copied: m.copied, total: m.total, error: m.error };
+  const { status, copied, total, error } = m;
+  return { status, copied, total, error, waitsFor: status === "running" ? m.waitsFor : null };
 }
 
 /**
@@ -518,13 +537,35 @@ export const storedBytesQueries = (db: Executor, orgId: string) =>
       .from(liveDocs)
       .innerJoin(artifacts, eq(artifacts.id, liveDocs.artifactId))
       .where(and(eq(liveDocs.orgId, orgId), eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt))),
+    // Its apps' own tables, in this server's database whatever storage the workspace uses (ADR 0404 §10).
+    db
+      .select({ platform: sql<string>`coalesce(sum(${workspaceAppDatabases.bytes}), 0)`, own: sql<string>`0` })
+      .from(workspaceAppDatabases)
+      .where(eq(workspaceAppDatabases.orgId, orgId)),
+    // What the Versions of its apps are made of (ADR 0403 §9), a file they share once.
+    db
+      .select({
+        platform: sql<string>`coalesce(sum(${workspaceAppFiles.size}) filter (where ${workspaceAppFiles.storageConfigId} is null), 0)`,
+        own: sql<string>`coalesce(sum(${workspaceAppFiles.size}) filter (where ${workspaceAppFiles.storageConfigId} is not null), 0)`,
+      })
+      .from(workspaceAppFiles)
+      .where(eq(workspaceAppFiles.orgId, orgId)),
+    // The files its apps keep (ADR 0415), by the totals each app has of them.
+    db
+      .select({
+        platform: sql<string>`coalesce(sum(${workspaceAppStoredTotals.platformBytes}), 0)`,
+        own: sql<string>`coalesce(sum(${workspaceAppStoredTotals.ownBytes}), 0)`,
+      })
+      .from(workspaceAppStoredTotals)
+      .where(eq(workspaceAppStoredTotals.orgId, orgId)),
   ] as const;
 
 /**
  * What a workspace's files take, summed from the size each one recorded when it was written: no bucket is listed and
  * no folder walked. It counts every version kept of the Drive's files (uploads, what agents make or bring from their
  * computers, files attached to messages, issues and wiki pages) and every stored file of its skills, deleted skills'
- * included, as their files stay, the voice recordings still kept, and live files' pictures and documents (ADR 0196).
+ * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), what
+ * the Versions of its apps are made of (ADR 0403) and the files its apps keep (ADR 0415).
  * Left out: the Drive's trash, which goes for good after 30 days; the workspace's
  * logo, connectors' icons and people's photos, small and with no size on record; the old copies a copy between
  * storages (`runMigration`) leaves where the files were.
@@ -554,7 +595,7 @@ export interface InstanceStoredBytes {
  * `storedBytes`' platform bytes for the whole instance: the rows `storedBytesQueries` sums for one workspace, summed
  * for all of them at once, so a change to what one counts is a change to the other. A workspace with a bucket of its
  * own is left out with whatever it still keeps here (files written before the bucket and not copied to it, live
- * files' documents). No index holds a file's size, so every row of the five tables is read: it runs as a `heavyRead`.
+ * files' documents, apps' tables). No index holds a file's size, so every row of the eight tables is read: it runs as a `heavyRead`.
  */
 export async function instanceStoredBytes(db: Database): Promise<InstanceStoredBytes> {
   // Out of the Drive's trash, the workspace matched on both sides as for one workspace.
@@ -584,6 +625,13 @@ export async function instanceStoredBytes(db: Database): Promise<InstanceStoredB
         union all
         select ${liveDocs.orgId}, ${liveDocs.stateBytes} from ${liveDocs}
           ${kept(liveDocs.orgId, liveDocs.artifactId)}
+        union all
+        select ${workspaceAppFiles.orgId}, ${workspaceAppFiles.size} from ${workspaceAppFiles}
+          where ${workspaceAppFiles.storageConfigId} is null
+        union all
+        select ${workspaceAppDatabases.orgId}, ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
+        union all
+        select ${workspaceAppStoredTotals.orgId}, ${workspaceAppStoredTotals.platformBytes} from ${workspaceAppStoredTotals}
       ), per_org as (
         select org_id, sum(bytes) as bytes from files
         where org_id not in (select org_id from own)
@@ -607,34 +655,30 @@ export async function getMigration(db: Database, actorId: string, orgId: string)
   return migrationView(await latestMigration(db, orgId));
 }
 
-/** Versions not yet stored where new files go (`target` null = platform). */
-const notAt = (orgId: string, target: string | null) =>
-  and(
-    eq(artifactVersions.orgId, orgId),
-    // Only a live artifact's versions: a trashed one's copies aren't counted or moved (matching storedBytes),
-    // so cycling storages doesn't drag dead files along.
-    sql`exists (select 1 from ${artifacts} where ${artifacts.id} = ${artifactVersions.artifactId} and ${artifacts.deletedAt} is null)`,
-    target ? or(isNull(artifactVersions.storageConfigId), ne(artifactVersions.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${artifactVersions.storageConfigId} is not null`,
-  );
+/** What isn't where new files go, kept or on its way: what a move counts. */
+async function stillElsewhere(db: Database, orgId: string, target: string | null): Promise<StillThere> {
+  const all = await standingElsewhere(db, orgId, target);
+  for (const kind of KEPT_KINDS) {
+    const left = await kind.left(db, orgId, target);
+    all.files += left.files;
+    all.bytes += left.bytes;
+  }
+  return all;
+}
 
-/** Live files' pictures not yet where new files go, those of files out of the trash (ADR 0196 §8). */
-const assetsNotAt = (orgId: string, target: string | null) =>
-  and(
-    eq(liveAssets.orgId, orgId),
-    sql`exists (select 1 from ${artifacts} where ${artifacts.id} = ${liveAssets.artifactId} and ${artifacts.deletedAt} is null)`,
-    target ? or(isNull(liveAssets.storageConfigId), ne(liveAssets.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${liveAssets.storageConfigId} is not null`,
-  );
-
-/** Voice recordings not yet where new files go; those already swept have nothing to copy (ADR 0100). */
-const clipsNotAt = (orgId: string, target: string | null) =>
-  and(
-    eq(voiceClips.orgId, orgId),
-    isNull(voiceClips.audioDeletedAt),
-    target ? or(isNull(voiceClips.storageConfigId), ne(voiceClips.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${voiceClips.storageConfigId} is not null`,
-  );
+/** The job of a move that was just made `running`, and its line in the audit log. */
+async function queueMove(tx: Executor, move: MigrationRow, actor: AuditEntry["actor"], how: "started" | "resumed") {
+  const { id, orgId, toStorageConfigId, total } = move;
+  await enqueue(tx, {
+    ...{ orgId, kind: "storage.migrate", payload: { migrationId: id }, maxAttempts: 3 },
+    dedupeKey: `storage.migrate:${id}:${Date.now()}`,
+  });
+  await recordAudit(tx, {
+    ...{ orgId, actor, action: `storage.migration_${how}` },
+    target: { type: "storage_migration", id },
+    details: { toStorageConfigId, total },
+  });
+}
 
 /**
  * `POST …/storage/migrate` (admins): copies existing files to the current
@@ -650,43 +694,22 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
   if (last?.status === "running" && !migrationStalled(last, new Date())) {
     return migrationView(last) as StorageMigrationView;
   }
-  const [counted] = await deps.db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(artifactVersions)
-    .where(notAt(orgId, target));
-  const [countedClips] = await deps.db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(voiceClips)
-    .where(clipsNotAt(orgId, target));
-  const [countedAssets] = await deps.db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(liveAssets)
-    .where(assetsNotAt(orgId, target));
-  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0);
+  const { files: remaining, bytes } = await stillElsewhere(deps.db, orgId, target);
   // Back onto this server's storage, the files it copies count against its limit.
-  if (target === null) {
-    const [moving] = await deps.db
-      .select({ bytes: sql<string>`coalesce(sum(${artifactVersions.size}), 0)` })
-      .from(artifactVersions)
-      .where(notAt(orgId, null));
-    const [movingClips] = await deps.db
-      .select({ bytes: sql<string>`coalesce(sum(${voiceClips.size}), 0)` })
-      .from(voiceClips)
-      .where(clipsNotAt(orgId, null));
-    const [movingAssets] = await deps.db
-      .select({ bytes: sql<string>`coalesce(sum(${liveAssets.size}), 0)` })
-      .from(liveAssets)
-      .where(assetsNotAt(orgId, null));
-    const bytes = Number(moving?.bytes ?? 0) + Number(movingClips?.bytes ?? 0) + Number(movingAssets?.bytes ?? 0);
-    if (bytes > 0) await assertStorageRoom(deps.db, orgId, bytes, { daily: false });
-  }
+  if (target === null && bytes > 0) await assertStorageRoom(deps.db, orgId, bytes, { daily: false });
   const resume = last && last.status !== "done" && last.toStorageConfigId === target ? last : null;
   const migration = await deps.db.transaction(async (tx) => {
     let row: MigrationRow | undefined;
     if (resume) {
       [row] = await tx
         .update(storageMigrations)
-        .set({ status: "running", error: null, total: resume.copied + remaining, updatedAt: new Date() })
+        .set({
+          status: "running",
+          error: null,
+          waitsFor: null,
+          total: resume.copied + remaining,
+          updatedAt: new Date(),
+        })
         .where(eq(storageMigrations.id, resume.id))
         .returning();
     } else {
@@ -696,20 +719,7 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
         .returning();
     }
     if (!row) throw new Error("storage migration write returned nothing");
-    await enqueue(tx, {
-      orgId,
-      kind: "storage.migrate",
-      payload: { migrationId: row.id },
-      dedupeKey: `storage.migrate:${row.id}:${Date.now()}`,
-      maxAttempts: 3,
-    });
-    await recordAudit(tx, {
-      orgId,
-      actor: { type: "person", id: actorId },
-      action: resume ? "storage.migration_resumed" : "storage.migration_started",
-      target: { type: "storage_migration", id: row.id },
-      details: { toStorageConfigId: target, total: row.total },
-    });
+    await queueMove(tx, row, { type: "person", id: actorId }, resume ? "resumed" : "started");
     return row;
   });
   return migrationView(migration) as StorageMigrationView;
@@ -756,170 +766,123 @@ async function purgePrefixes(platform: BlobStore, prefixes: string[], limit: num
   return full;
 }
 
-/**
- * One object from a store to another. Past one part it goes in parts as it is read (ADR 0328), so a big file is never
- * whole in memory; `beat` runs after each, so a long copy isn't taken for a dead one.
- */
-async function copyObject(
-  source: BlobStore,
-  from: string,
-  target: BlobStore,
-  key: string,
-  object: { size: number; contentType: string },
-  beat: () => PromiseLike<unknown>,
-) {
-  const missing = () => new StorageError("not_found", `missing object ${from}`);
-  if (object.size <= UPLOAD_PART_BYTES || !source.stream) {
-    const whole = await source.get(from);
-    if (!whole) throw missing();
-    await target.put(key, whole.body, { contentType: whole.contentType });
-    return;
-  }
-  const partSize = uploadPartBytes(object.size);
-  const { contentType } = object;
-  const upload = { key, partSize, id: await target.parts.start(key, { contentType }) };
-  try {
-    for (let number = 1, at = 0; at < object.size; number++, at += partSize) {
-      const end = Math.min(at + partSize, object.size) - 1;
-      // Asked a range at a time: a part sent slowly never holds the source's connection open for the whole file.
-      const part = await source.stream(from, { start: at, end });
-      if (!part) throw missing();
-      await target.parts.put(upload, number, new Uint8Array(await new Response(part).arrayBuffer()));
-      await beat();
-    }
-    await target.parts.complete(upload, await target.parts.list(upload));
-  } catch (error) {
-    await target.parts.abort(upload).catch(() => undefined);
-    throw error;
-  }
-}
+/** Looks once more at the storage a workspace's finished move left (`lookAgain`). */
+export const MOVE_LOOK_JOB = "storage.look_again";
+/** How often a move looks whether what it waits for has ended. */
+const MOVE_WAITS_MS = 60_000;
 
-/** Job `storage.migrate`: copies in batches, saving progress after each object. */
+/**
+ * Job `storage.migrate`: copies everything of `KEPT_KINDS` in batches, saving progress after each object, then again until
+ * nothing came since. Throws `BusyJobError`, and is due again a minute later, while a file is still on its way to the old
+ * storage (`PASSING_KINDS`): until then it isn't done with it.
+ */
 export async function runMigration(deps: StorageDeps, migrationId: string, options: { batch?: number } = {}) {
   const { db } = deps;
   const [m] = await db.select().from(storageMigrations).where(eq(storageMigrations.id, migrationId));
   if (m?.status !== "running") return;
-  const resolver = createBlobStoreResolver(deps);
-  const target = await resolver.forOrg(m.orgId);
-  if (target.storageConfigId !== m.toStorageConfigId) {
-    const error = "The storage settings changed during the copy.";
-    await db
+  let { copied } = m;
+  const save = (set: Partial<typeof storageMigrations.$inferInsert> = {}) =>
+    db
       .update(storageMigrations)
-      .set({ status: "failed", error, updatedAt: new Date() })
+      .set({ copied, updatedAt: new Date(), ...set })
       .where(eq(storageMigrations.id, m.id));
-    return;
-  }
-  let copied = m.copied;
-  let cursor = m.cursor;
-  for (;;) {
-    const batch = await db
-      .select()
-      .from(artifactVersions)
-      .where(and(notAt(m.orgId, m.toStorageConfigId), cursor ? gt(artifactVersions.id, cursor) : undefined))
-      .orderBy(asc(artifactVersions.id))
-      .limit(options.batch ?? 50);
-    if (batch.length === 0) break;
-    for (const v of batch) {
-      try {
-        const source = await resolver.forConfig(m.orgId, v.storageConfigId);
-        const key = `${target.prefix}artifacts/${v.artifactId}/v${v.version}`;
-        await copyObject(source, v.blobKey, target.store, key, v, () =>
-          db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id)),
-        );
-        await db
-          .update(artifactVersions)
-          .set({ storageConfigId: target.storageConfigId, blobKey: key })
-          .where(eq(artifactVersions.id, v.id));
-        // The row now points at the target copy. Drop the old object only when it was on our platform store,
-        // so cycling off the platform frees our disk; a workspace's own bucket is theirs (and may be a backup),
-        // so its copies stay. Never delete the key the row now holds (a store that overwrote in place).
-        if (v.storageConfigId === null && v.blobKey !== key) {
-          await source.delete(v.blobKey).catch(() => undefined);
-          await source.delete(transcriptKey(v.blobKey)).catch(() => undefined);
-        }
-      } catch (error) {
-        await db
-          .update(storageMigrations)
-          .set({ status: "failed", error: storageErrorText(error), copied, cursor, updatedAt: new Date() })
-          .where(eq(storageMigrations.id, m.id));
-        return;
-      }
-      copied++;
-      cursor = v.id;
-      await db
-        .update(storageMigrations)
-        .set({ copied, cursor, updatedAt: new Date() })
-        .where(eq(storageMigrations.id, m.id));
+  const blobs = createBlobStoreResolver(deps);
+  const lost = new Set<string>();
+  const gone = new Set<string | null>();
+  for (let again = false; ; again = true) {
+    const to = await blobs.forOrg(m.orgId);
+    if (to.storageConfigId !== m.toStorageConfigId) {
+      await save({ status: "failed", error: "The storage settings changed during the copy." });
+      return;
     }
-  }
-  // Voice recordings after the Drive: each one copied stops matching, so a resumed copy needs no cursor.
-  for (;;) {
-    const batch = await db
-      .select()
-      .from(voiceClips)
-      .where(clipsNotAt(m.orgId, m.toStorageConfigId))
-      .limit(options.batch ?? 50);
-    if (batch.length === 0) break;
-    for (const clip of batch) {
-      try {
-        const source = await resolver.forConfig(m.orgId, clip.storageConfigId);
-        const object = await source.get(clip.blobKey);
-        if (!object) throw new StorageError("not_found", `missing object ${clip.blobKey}`);
-        const key = `${target.prefix}voice/${clip.id}`;
-        await target.store.put(key, object.body, { contentType: object.contentType });
-        await db
-          .update(voiceClips)
-          .set({ storageConfigId: target.storageConfigId, blobKey: key })
-          .where(eq(voiceClips.id, clip.id));
-        // As for the Drive's files: only our own store frees the old copy.
-        if (clip.storageConfigId === null && clip.blobKey !== key)
-          await source.delete(clip.blobKey).catch(() => undefined);
-      } catch (error) {
-        await db
-          .update(storageMigrations)
-          .set({ status: "failed", error: storageErrorText(error), copied, cursor, updatedAt: new Date() })
-          .where(eq(storageMigrations.id, m.id));
-        return;
-      }
-      copied++;
-      await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+    // Asked before the files are: what ends in between is a file by the time they are gone through.
+    const onTheirWay = await standingElsewhere(db, m.orgId, m.toStorageConfigId);
+    if (!onTheirWay.waitsFor) await save({ waitsFor: null });
+    const before = copied;
+    const move: StorageMove = {
+      ...{ db, orgId: m.orgId, blobs, to, batch: options.batch ?? 50, again, lost, gone },
+      moved: (files) => {
+        copied += files;
+        return save();
+      },
+      beat: () => save(),
+    };
+    try {
+      for (const kind of KEPT_KINDS) await kind.move(move);
+    } catch (error) {
+      await save({ status: "failed", error: storageErrorText(error) });
+      return;
     }
-  }
-  // Live files' pictures last, the same way: each one copied stops matching.
-  for (;;) {
-    const batch = await db
-      .select()
-      .from(liveAssets)
-      .where(assetsNotAt(m.orgId, m.toStorageConfigId))
-      .limit(options.batch ?? 50);
-    if (batch.length === 0) break;
-    for (const asset of batch) {
-      try {
-        const source = await resolver.forConfig(m.orgId, asset.storageConfigId);
-        const object = await source.get(asset.blobKey);
-        if (!object) throw new StorageError("not_found", `missing object ${asset.blobKey}`);
-        const key = `${target.prefix}artifacts/${asset.artifactId}/assets/${asset.id}`;
-        await target.store.put(key, object.body, { contentType: object.contentType });
-        await db
-          .update(liveAssets)
-          .set({ storageConfigId: target.storageConfigId, blobKey: key })
-          .where(and(eq(liveAssets.artifactId, asset.artifactId), eq(liveAssets.id, asset.id)));
-        if (asset.storageConfigId === null && asset.blobKey !== key) {
-          await source.delete(asset.blobKey).catch(() => undefined);
-        }
-      } catch (error) {
-        await db
-          .update(storageMigrations)
-          .set({ status: "failed", error: storageErrorText(error), copied, cursor, updatedAt: new Date() })
-          .where(eq(storageMigrations.id, m.id));
-        return;
-      }
-      copied++;
-      await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+    if (onTheirWay.files > 0) {
+      await save({ waitsFor: onTheirWay.waitsFor });
+      throw new BusyJobError("files on their way to the old storage are waited for", MOVE_WAITS_MS);
     }
+    if (again && copied === before) break;
   }
-  await db
-    .update(storageMigrations)
-    .set({ status: "done", copied, total: Math.max(m.total, copied), updatedAt: new Date(), finishedAt: new Date() })
-    .where(eq(storageMigrations.id, m.id));
+  await save({ status: "done", total: copied, finishedAt: new Date() });
+}
+
+/**
+ * Each hour: has every workspace's last move looked at once more, an hour after it ended. A request that asked where files
+ * go before the storage changed may write its file down after the move is done; and until 2026-12-27 a move left skills'
+ * files, and what the trash held, behind. Once for each move, by the job's key. Returns how many it queued.
+ */
+export async function enqueueMoveLooks(db: Database, now = new Date()): Promise<number> {
+  const ended = rowsOf<{ id: string; orgId: string }>(
+    await db.execute(sql`select id, org_id as "orgId" from (
+        select distinct on (org_id) id, org_id, status, finished_at from ${storageMigrations}
+        order by org_id, created_at desc
+      ) last where status = 'done' and finished_at < ${new Date(now.getTime() - 60 * 60_000)}`),
+  );
+  return enqueueBatch(
+    db,
+    ended.map(({ id, orgId }) => ({
+      ...{ orgId, kind: MOVE_LOOK_JOB, payload: { migrationId: id } },
+      dedupeKey: `${MOVE_LOOK_JOB}:${id}`,
+    })),
+  );
+}
+
+/**
+ * Job `MOVE_LOOK_JOB`: takes a finished move up again where something is still in the old storage and the workspace still
+ * uses the one it moved to. Where this server has no room for it, it stays where it is and is read from there.
+ */
+export async function lookAgain(deps: StorageDeps, migrationId: string): Promise<void> {
+  const { db } = deps;
+  const [m] = await db.select().from(storageMigrations).where(eq(storageMigrations.id, migrationId));
+  if (m?.status !== "done" || (await latestMigration(db, m.orgId))?.id !== m.id) return;
+  const target = (await activeConfig(db, m.orgId))?.id ?? null;
+  if (target !== m.toStorageConfigId) return;
+  const { files, bytes } = await stillElsewhere(db, m.orgId, target);
+  if (files === 0) return;
+  if (target === null && bytes > 0) {
+    const room = await assertStorageRoom(db, m.orgId, bytes, { daily: false }).then(
+      () => true,
+      (error) => {
+        if (error instanceof ConflictError) return false;
+        throw error;
+      },
+    );
+    if (!room) return;
+  }
+  await db.transaction(async (tx) => {
+    const [taken] = await tx
+      .update(storageMigrations)
+      .set({ status: "running", total: m.copied + files, finishedAt: null, updatedAt: new Date() })
+      .where(and(eq(storageMigrations.id, m.id), eq(storageMigrations.status, "done")))
+      .returning();
+    if (taken) await queueMove(tx, taken, { type: "system", id: null }, "resumed");
+  });
+}
+
+/**
+ * Job `DROP_OLD_COPY_JOB`: a file that moved off this server's storage leaves it, with the words kept beside it, once
+ * whoever had begun to read it there is done. A copy never takes a name that was used before, so nothing new is under it.
+ */
+export async function dropOldCopy({ db, platform }: StorageDeps, orgId: string, blobKey: string): Promise<void> {
+  if (await isKeptHere(db, orgId, blobKey)) return;
+  if (await isAwaitedHere(db, orgId, blobKey))
+    throw new BusyJobError("a computer has yet to fetch this file", OLD_COPY_MS);
+  await platform.delete(blobKey);
+  await platform.delete(transcriptKey(blobKey));
 }

@@ -42,7 +42,6 @@ import {
 import { connectorBrand, connectorName } from "@agenteschat/client/lib/scopes";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,7 +50,6 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   CARD_PAD,
-  CODE_INPUT,
   CodeWords,
   EmptyState,
   FacePile,
@@ -76,6 +74,7 @@ import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, NOBODY, useConnectActions } from "./connect";
+import { KeyField } from "./KeyField";
 import {
   type ConnectTarget,
   connectHow,
@@ -688,51 +687,6 @@ function Form({
         </>
       ) : null}
     </SettingsPage>
-  );
-}
-
-/** The key's row: the field as a secret, "Colar" beside it while it is empty. */
-export function KeyField({
-  value,
-  onChange,
-  label,
-  onSubmit,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  /** What its header says. */
-  label: string;
-  onSubmit: () => void;
-}) {
-  return (
-    <GroupedTextField
-      headed
-      label={label}
-      value={value}
-      onChangeText={onChange}
-      secureTextEntry
-      textContentType="none"
-      {...CODE_INPUT}
-      returnKeyType="done"
-      onSubmitEditing={onSubmit}
-      end={value ? null : <PasteKey onPaste={onChange} />}
-    />
-  );
-}
-
-/** What the clipboard holds, into the field it stands in. */
-export function PasteKey({ onPaste }: { onPaste: (value: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    // A button keeps to its row's top (`alignSelf: flex-start`): its box holds it on the field's middle.
-    <View>
-      <Button
-        variant="secondary"
-        size="sm"
-        label={t("mobile.connectors.paste")}
-        onPress={() => void Clipboard.getStringAsync().then((v) => onPaste(v.trim()))}
-      />
-    </View>
   );
 }
 

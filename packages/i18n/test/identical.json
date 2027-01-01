@@ -397,7 +397,16 @@
       "agentEmail.folder.spam",
       "agentPage.tabs.email",
       "settings.section.email",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "es": [
       "channel.original",
@@ -735,7 +744,18 @@
       "usagePoster.receipt.total",
       "agentPage.voice.paces.normal",
       "agentEmail.folder.spam",
-      "skills.access.roles"
+      "skills.access.roles",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "fr": [
       "noticePrefs.category.routines.title",
@@ -1346,7 +1366,31 @@
       "skills.versions.name",
       "noticePrefs.category.mentions.title",
       "noticePrefs.group.agents",
-      "agentEmail.signature.title"
+      "agentEmail.signature.title",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.lending.notices",
+      "workspaceApps.reach.version",
+      "workspaceApps.versions.title",
+      "workspaceApps.versions.one",
+      "workspaceApps.versions.kind.description",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tables",
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.version",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title",
+      "workspaceApps.sockets.code",
+      "workspaceApps.reach.groups.tool",
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.what.post",
+      "workspaceApps.test.runs.what.notice",
+      "workspaceApps.package.version"
     ],
     "de": [
       "home.customize.widgets",
@@ -1930,7 +1974,30 @@
       "agentEmail.domain.records.optional",
       "publicLink.reportLink",
       "publicLink.reportDetails",
-      "skills.versions.name"
+      "skills.versions.name",
+      "workspaceApps.accounts.optional",
+      "settings.workspaceApps.sandbox",
+      "chat.workspaceApp.live",
+      "workspaceApps.reach.version",
+      "workspaceApps.versions.one",
+      "workspaceApps.versions.state.live",
+      "workspaceApps.versions.said",
+      "workspaceApps.versions.kind.tool",
+      "workspaceApps.versions.kind.name",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.tools",
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.version",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.posts.badge",
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.live",
+      "workspaceApps.package.version"
     ],
     "it": [
       "signIns.recent.way.password",
@@ -2395,7 +2462,18 @@
       "agentPage.tabs.email",
       "settings.section.email",
       "agentEmail.folder.spam",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "settings.workspaceApps.sandbox",
+      "settings.workspaceApps.database",
+      "workspaceApps.versions.waitsFor.account",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.input",
+      "workspaceApps.manage.fileCount",
+      "share.app",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.posts.badge"
     ],
     "nl": [
       "noticePrefs.category.routines.title",
@@ -3166,7 +3244,29 @@
       "publicLink.reportLink",
       "skills.page.colAgents",
       "skills.one.agents",
-      "noticePrefs.group.agents"
+      "noticePrefs.group.agents",
+      "settings.workspaceApps.sandbox",
+      "settings.workspaceApps.database",
+      "workspaceApps.reach.accountLater",
+      "workspaceApps.reach.groups.account",
+      "workspaceApps.versions.state.live",
+      "workspaceApps.versions.kind.tool",
+      "workspaceApps.versions.waitsFor.account",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.tools",
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title",
+      "workspaceApps.sockets.code",
+      "workspaceApps.reach.groups.tool",
+      "workspaceApps.versions.kind.agent",
+      "workspaceApps.test.runs.live"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3361,7 +3461,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.kind.wiki"
     ],
     "ko": [
       "artifacts.versionShort",
@@ -3550,7 +3653,9 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.kind.wiki"
     ],
     "zh-Hans": [
       "artifacts.versionShort",
@@ -3729,7 +3834,10 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.kind.wiki"
     ],
     "id": [
       "connectAi.chatgptCode.where",
@@ -4106,7 +4214,14 @@
       "agentPage.tabs.email",
       "settings.section.email",
       "agentEmail.folder.spam",
-      "agentEmail.domain.field"
+      "agentEmail.domain.field",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.data",
+      "workspaceApps.clients.id",
+      "workspaceApps.versions.kind.folder",
+      "workspaceApps.versions.kind.wiki"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4346,7 +4461,11 @@
       "widgets.look.voices.mono",
       "routines.panel.model",
       "agentPage.voice.paces.normal",
-      "agentEmail.folder.spam"
+      "agentEmail.folder.spam",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.versions.kind.wiki"
     ],
     "pl": [
       "connectAi.chatgptCode.where",
@@ -4716,7 +4835,13 @@
       "usagePoster.receipt.agent",
       "routines.panel.model",
       "agentEmail.folder.spam",
-      "publicLink.reportLink"
+      "publicLink.reportLink",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.versions.kind.folder",
+      "workspaceApps.versions.kind.wiki",
+      "workspaceApps.versions.kind.agent"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -4907,7 +5032,10 @@
       "plugins.heygen.name",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "settings.workspaceApps.sandbox",
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.versions.kind.wiki"
     ]
   },
   "mobile-base": {

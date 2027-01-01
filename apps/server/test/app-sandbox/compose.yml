@@ -1,0 +1,42 @@
+# Laid over the repository's docker-compose.yml by scripts/app-sandbox-test.sh: the App sandbox exactly as that file
+# starts it, with this checkout as its image, and stand-ins where the app and Postgres are, on their own networks.
+services:
+  app-sandbox:
+    user: bun
+    # Far fewer than a computer's 28,232, here and where the server is: whatever uses up one for each call shows in a few
+    # seconds of them.
+    sysctls: &few-ports
+      net.ipv4.ip_local_port_range: "32768 34815"
+    # As the image sets it.
+    environment: &fetches
+      BUN_CONFIG_MAX_HTTP_REQUESTS: "${FETCHES}"
+    volumes:
+      - "${CHECKOUT}:/app:ro"
+      - "${BUILT}/agentes-app-launcher:/usr/local/bin/agentes-app-launcher:ro"
+      - "${BUILT}/attack:/attack:ro"
+
+  # Where the server is: the tests run in here. Something answers on its port, as the server would.
+  agentes:
+    user: bun
+    sysctls: *few-ports
+    environment: *fetches
+    entrypoint: ["bun", "-e", "Bun.serve({ port: 3000, fetch: () => new Response('the server') })"]
+    working_dir: /app
+    volumes: !override
+      - "${CHECKOUT}:/app:ro"
+    # Without the networks of services that aren't here.
+    networks: !override [default, apps]
+    ports: !reset []
+    healthcheck: !reset null
+    depends_on: !reset []
+
+  # Something that answers on Postgres's port, so "no route" is told from "nobody there".
+  postgres:
+    image: "${AGENTES_IMAGE}"
+    user: bun
+    entrypoint: ["bun", "-e", "Bun.listen({ hostname: '0.0.0.0', port: 5432, socket: { open: (s) => void s.end('postgres'), data() {} } })"]
+    command: !reset []
+    volumes: !reset []
+    healthcheck: !reset null
+    mem_limit: 256m
+    memswap_limit: 256m

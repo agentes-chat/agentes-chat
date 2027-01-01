@@ -1048,7 +1048,8 @@
           "commands": "команды",
           "browser": "браузер агентов",
           "desktop": "экраны агентов",
-          "terminal": "терминал агентов"
+          "terminal": "терминал агентов",
+          "apps": "браузеры для приложений"
         },
         "folderAllowed": "разрешил {{path}} для {{agents}}",
         "folderAgents": "{{path}} теперь для {{agents}}",

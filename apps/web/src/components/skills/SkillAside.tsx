@@ -21,7 +21,7 @@ import { Glyph } from "./SkillAccessDialog";
 const ROWS = 6;
 
 /** A list beside the text; its heading opens the whole of it. */
-function SideList({ title, onOpen, children }: { title: string; onOpen?: () => void; children: ReactNode }) {
+export function SideList({ title, onOpen, children }: { title: string; onOpen?: () => void; children: ReactNode }) {
   return (
     <section className="sk-side" aria-label={title}>
       <h2>
@@ -40,7 +40,7 @@ function SideList({ title, onOpen, children }: { title: string; onOpen?: () => v
 }
 
 /** A row of a list beside the text: whose, and one word on it. */
-const SideRow = forwardRef<
+export const SideRow = forwardRef<
   HTMLButtonElement,
   Omit<ButtonProps, "name"> & { lead?: ReactNode; name: string; end?: string }
 >(function SideRow({ lead, name, end, ...rest }, ref) {

@@ -272,6 +272,23 @@ const NOT_HELD: [RegExp, string][] = [
   [/ \/dashboards\/\{dashboardId\}\/widgets\/pin$/, "pins what an agent made"],
   [/ \/routines\/\{routineId\}\/hook\/secret$/, "a signing secret"],
   [
+    /^POST \/workspace-apps\/\{app\}\/page\/(call|uploads)$/,
+    "the engine asks, by whether the app has to do with an agent (`requireAppSharing`)",
+  ],
+  [/^POST \/workspace-apps\/\{app\}\/page\/(errors|opened|lookup)$/, "the page's own words, and names by their ids"],
+  [
+    / \/workspace-apps\/\{app\}\/accounts\/| \/workspace-app-sign-ins\/| \/workspace-app-sign-in-clients\//,
+    "keys and sign-ins of a Workspace app: no model reads them",
+  ],
+  [
+    /^POST \/workspace-app-packages\/look$|\/files\/download$|\/deleted-files\/restore$/,
+    "looks at a file and keeps nothing, takes files out or puts them back",
+  ],
+  [
+    /\/executions\/decide$|\/lending\/answered$|^POST \/workspace-app-requests\/\{request\}\/decide$/,
+    "a yes or a no about what is listed",
+  ],
+  [
     /\/(rename|move|duplicate)$| \/(drive-folders|wiki\/folders)| \/threads| \/agent-groups| \/(code-sessions\/\{sessionId\}|code-sessions\/\{sessionId\}\/conversations\/\{rootId\}|artifacts\/\{artifactId\})$/,
     "the name or the place of what is already there",
   ],

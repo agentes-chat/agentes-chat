@@ -137,6 +137,7 @@ export {
 } from "./components/CallControls";
 export { CallTile, CallTileNotice, type CallTileProps, type CallTileState } from "./components/CallTile";
 export { CallTileSky } from "./components/CallTileSky";
+export { CardHead, type CardHeadProps } from "./components/CardHead";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps, PictureCarousel, type PictureCarouselProps } from "./components/Carousel";
@@ -222,6 +223,7 @@ export {
   readRecentEmoji,
   rememberEmoji,
 } from "./components/EmojiPicker";
+export { EmptyFrame, type EmptyFrameProps } from "./components/EmptyFrame";
 export {
   EventPill,
   EventPillAction,
@@ -266,7 +268,7 @@ export { HintLine, type HintLineProps, InfoHint, type InfoHintProps } from "./co
 export { InlineName, type InlineNameProps } from "./components/InlineName";
 export { type Journey, JourneyScene } from "./components/JourneyScene";
 export { isApple, Kbd, modKey, shortcut } from "./components/Kbd";
-export { KitWords, type KitWordsValue, useKitWords } from "./components/KitWords";
+export { KitWords, type KitWordsValue, type TableWords, useKitWords } from "./components/KitWords";
 export { Logo, LogoMark, type LogoProps } from "./components/Logo";
 export {
   GifPicker,
@@ -306,7 +308,7 @@ export {
   MessageTimeUnder,
   MessageVia,
 } from "./components/Message";
-export { stopPlayback } from "./components/media-playback";
+export { claimPlayback, joinSound, soundElement, soundFailed, stopPlayback } from "./components/media-playback";
 export { NightGround } from "./components/NightGround";
 export {
   type OptionLinkItem,
@@ -326,15 +328,16 @@ export {
   type PixelStopProps,
   pixelCell,
 } from "./components/PixelMarks";
-export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
 export {
   ORBIT_RING,
   ORBIT_STEP_MS,
   orbitShades,
-  PixelSpinner,
-  type PixelSpinnerProps,
+  PixelOrbit,
+  type PixelOrbitProps,
   type PixelSpinnerSize,
-} from "./components/PixelSpinner";
+} from "./components/PixelOrbit";
+export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
+export { PixelSpinner, type PixelSpinnerProps } from "./components/PixelSpinner";
 export {
   limitOffers,
   type OfferAccount,
@@ -447,6 +450,7 @@ export {
   OptionCard,
   Steps,
 } from "./components/Surfaces";
+export { Table, type TableColumn, type TableProps, type TableSelection, type TableSort } from "./components/Table";
 export { type TabItem, TabPanel, Tabs, type TabsMore } from "./components/Tabs";
 export { normalizeTime, TimeSelect, type TimeSelectProps, timeOptions } from "./components/TimeSelect";
 export { TimezoneSelect, type TimezoneSelectLabels, type TimezoneSelectProps } from "./components/TimezoneSelect";
@@ -493,8 +497,10 @@ export {
   type VoicePlayerLabels,
   type VoicePlayerProps,
 } from "./components/VoicePlayer";
+export { type VoiceTakeLabels, VoiceTakeRow } from "./components/VoiceTakeRow";
 export {
   recordingVoice,
+  useVoiceRecorder,
   type VoiceNotice,
   type VoiceTake,
   voiceRecordingSupported,
@@ -521,6 +527,8 @@ export {
   OPEN_LAYER,
   onScreenKeyboard,
   onScreenNow,
+  prefersReducedMotion,
+  readingKey,
   scrollerOf,
   trackInput,
   typingInField,
@@ -621,7 +629,6 @@ export {
   bootSky,
   drawSprite,
   holdSkies,
-  prefersReducedMotion,
   redrawSkies,
   SKY_FRAME_MS,
   type SkyBlob,

@@ -9,6 +9,7 @@ import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/
 import { openPersonAgentDm } from "./dms";
 import { publishMessageCreated } from "./events";
 import { cutText, firstName, looseName } from "./format";
+import { appLineAuthor } from "./integrations/author";
 import { talkFileOfRoot } from "./live/conversation";
 import type { GifMedia } from "./media";
 import type { AgentGifPoster } from "./media-tools";
@@ -898,6 +899,7 @@ async function conversationMessages(ctx: ToolContext, id?: string) {
       id: m.id,
       body: m.body,
       meta: m.meta,
+      authorType: m.authorType,
       authorAgentId: m.authorAgentId,
       authorUserId: m.authorUserId,
       userName: schema.users.name,
@@ -946,7 +948,7 @@ function writtenBy(messages: ConversationMessage[], who: string) {
 /** "Caio (@caio)", "Bia Lima": a message's author as the tool's results name them. */
 function authorOf(m: ConversationMessage) {
   const handle = m.agentHandle ?? m.userHandle;
-  const name = (m.agentHandle ? m.agentName : m.userName) ?? "someone";
+  const name = (m.agentHandle ? m.agentName : m.userName) ?? appLineAuthor(m) ?? "someone";
   return handle ? `${name} (@${handle})` : name;
 }
 

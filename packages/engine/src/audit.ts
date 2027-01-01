@@ -2,7 +2,8 @@ import { type Executor, schema } from "@agenteschat/db";
 
 export interface AuditEntry {
   orgId: string;
-  actor: { type: "person" | "agent" | "system"; id: string | null };
+  /** `app`: a Workspace app, for what it does to the workspace by itself (ADR 0414 §12). */
+  actor: { type: "person" | "agent" | "system" | "app"; id: string | null };
   /** e.g. `storage.activated`, `artifact.version_created`. */
   action: string;
   target: { type: string; id: string | null };
@@ -13,6 +14,14 @@ export interface AuditEntry {
   channelId?: string | null;
   onBehalfOfUserId?: string | null;
   outcome?: schema.AuditOutcome | null;
+  /** The Workspace app it is about, where neither the target nor the actor is that app: its own list has it by this. */
+  appId?: string | null;
+}
+
+function appOf({ appId, target, actor }: AuditEntry): string | null {
+  if (appId) return appId;
+  if (target.type === "workspace_app") return target.id;
+  return actor.type === "app" ? actor.id : null;
 }
 
 /** Appends to the org's audit log (in the caller's transaction when given one). */
@@ -29,6 +38,7 @@ export async function recordAudit(db: Executor, entry: AuditEntry) {
     channelId: entry.channelId || null,
     onBehalfOfUserId: entry.onBehalfOfUserId ?? null,
     outcome: entry.outcome ?? null,
+    appId: appOf(entry),
   });
 }
 

@@ -16,6 +16,7 @@ import { RIGHT_HAND } from "./right-hand";
 import { surfaceOn } from "./surfaces/config";
 import { unlinkAllFor } from "./surfaces/links";
 import { isAgentesCloud } from "./telemetry";
+import type { StandingSandbox } from "./workspace-apps/standing-sandbox";
 
 const {
   organizations,
@@ -261,8 +262,17 @@ export const stopsWork = (state: StandingState) => state !== "active";
 /** `closedRefusal` in SQL, for queries over `organizations`: suspended, or being deleted. */
 export const closedOrg = sql<boolean>`(${organizations.standing} = 'suspended'
   or ${organizations.deletionDueAt} is not null)`;
-/** `workRefusal` in SQL, for queries over `organizations`: active, and not being deleted. */
+/** `readRefusal` in SQL, for queries over `organizations`: suspended, whatever else it is. */
+export const suspendedOrg = sql<boolean>`(${organizations.standing} = 'suspended')`;
+/** `workRefusal` in SQL, for queries over `organizations`: active, and not being deleted. As text in `standing-open.ts`. */
 export const openOrg = sql<boolean>`(${organizations.standing} = 'active' and ${organizations.deletionDueAt} is null)`;
+/**
+ * Why the workspace's own apps are all Paused (ADR 0414), over a row of `organizations`, or null: its people may still
+ * read their pages, and nothing changes in one. Being deleted comes first, for the workspace says that itself. In a
+ * suspended one nobody gets that far (`readRefusal`).
+ */
+export const appsPauseSql = sql`case when organizations.deletion_due_at is not null then 'deleting'
+  when organizations.standing <> 'active' then 'workspace_hold' end`;
 
 /** An org broadcast that closes the workspace to its people (a suspension): their sockets close. */
 export const closesWorkspace = (event: { type: string; state?: unknown }) =>
@@ -424,14 +434,17 @@ export interface StandingDeps {
   pubsub?: PubSub;
   /** Stops the tasks of a suspended workspace on its computers (absent: they are only marked canceled). */
   hub?: Pick<MachineHub, "call">;
+  /** Where its Workspace apps run, which ends with a suspension (absent: apps are off). */
+  appSandbox?: Pick<StandingSandbox, "suspend"> | null;
 }
 
 /**
  * Sets a workspace's standing (the operator API): at once in this process, within 5 s in the others. When
  * what the workspace sees changes (the state, or the reason it is told), its members hear `org.standing`;
  * with the notice `shown` the change goes into its audit log, and a new state notifies its owners and
- * admins. Suspending it also stops its runs and tasks now. A workspace held or suspended waits for no computer:
- * what its provisioner last said goes, and the apps ask again on `org.standing`. Null when there is no such workspace.
+ * admins. Suspending it also stops its runs and tasks now, and ends the code of its Workspace apps. A workspace held or
+ * suspended waits for no computer: what its provisioner last said goes, and the apps ask again on `org.standing`. Null when
+ * there is no such workspace.
  */
 export async function setOrgStanding(
   deps: StandingDeps,
@@ -551,6 +564,11 @@ async function writeStanding(tx: Executor, orgId: string, before: OrgStanding, c
     .where(eq(organizations.id, orgId))
     .returning(OPERATOR_STANDING_COLUMNS);
   if (!after) return null;
+  if (moved) {
+    // Loaded here: the apps' own modules build on this one.
+    const { enqueueOrgAppsChanged } = await import("./workspace-apps/database/changes");
+    await enqueueOrgAppsChanged(tx, orgId);
+  }
   // Held or suspended, it waits for no computer: what its provisioner last said goes (a ready computer stays), each
   // time it is set. Under this row's lock, which a report and a removal share, so neither brings the wait back.
   if (after.state !== "active") {
@@ -594,6 +612,8 @@ async function standingWritten(
   }
   // Every time, not only on the move: setting it again (a retry after a failure) finishes the job.
   if (after.state === "suspended") {
+    // First, for it waits for no computer. Told in vain, the workers tell it again.
+    await deps.appSandbox?.suspend([orgId]);
     // Loaded here: the run engine builds on this module.
     const { stopOrgWork } = await import("./cancel");
     await stopOrgWork(deps, orgId, standingText(after));
@@ -704,6 +724,9 @@ export async function setUserBlocked(
       .returning({ blockedAt: users.blockedAt, reason: users.blockedReason });
     if (!row) return null;
     await enqueueAccountContact(tx, userId);
+    // Loaded here: the apps' own standing builds on this one.
+    const { noteOwnersPauses } = await import("./workspace-apps/states");
+    await noteOwnersPauses(tx, userId);
     if (!change.blocked) return { ...row, sessionsRevoked: 0, orgIds: [] };
     const revoked = await tx.delete(sessions).where(eq(sessions.userId, userId)).returning({ id: sessions.id });
     await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
