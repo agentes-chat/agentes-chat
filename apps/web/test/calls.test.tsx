@@ -2158,15 +2158,19 @@ describe("calls in a conversation", () => {
       await settle(2);
       const top = () => Number.parseFloat(mini.style.top);
       const free = top();
-      await act(async () => root.style.setProperty("--window-top", "34px"));
+      // The room glides: what the page computes is still its start as the band says where it goes.
+      bar.textContent = "html { --window-top: 0px }";
+      document.head.append(bar);
+      await act(async () => root.style.setProperty("--reconnect-room", "34px"));
       await settle(2);
       expect(top()).toBe(free + 34);
-      await act(async () => void root.style.removeProperty("--window-top"));
+      bar.textContent = "html { --window-top: 34px }";
+      await act(async () => void root.style.removeProperty("--reconnect-room"));
       await settle(2);
       expect(top()).toBe(free);
       // In the desktop app the attribute alone makes the room, and its going gives it back.
+      root.dataset.desktop = "mac";
       bar.textContent = "html[data-reconnecting] { --window-top: 48px }";
-      document.head.append(bar);
       await act(async () => root.setAttribute("data-reconnecting", ""));
       await settle(2);
       expect(top()).toBe(free + 48);
@@ -2176,7 +2180,8 @@ describe("calls in a conversation", () => {
     } finally {
       bar.remove();
       delete root.dataset.reconnecting;
-      root.style.removeProperty("--window-top");
+      delete root.dataset.desktop;
+      root.style.removeProperty("--reconnect-room");
       localStorage.removeItem("agentes.call.mini");
     }
   });

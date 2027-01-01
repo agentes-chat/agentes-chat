@@ -165,8 +165,15 @@ function useBackToCall() {
 }
 
 const page = () => ({ width: window.innerWidth, height: window.innerHeight });
-const windowTop = () =>
-  Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--window-top")) || 0;
+/** `--window-top`. In a browser that is the reconnecting band's room, which glides: where it is going, not where it is. */
+function windowTop() {
+  const root = document.documentElement;
+  const top =
+    root.dataset.desktop === undefined
+      ? root.style.getPropertyValue("--reconnect-room")
+      : getComputedStyle(root).getPropertyValue("--window-top");
+  return Number.parseFloat(top) || 0;
+}
 /** Told as what makes `--window-top` changes: the app's zoom, the band that says the connection is down. */
 function onWindowTop(tell: () => void) {
   const watch = new MutationObserver(tell);
