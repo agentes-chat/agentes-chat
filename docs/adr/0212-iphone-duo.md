@@ -140,8 +140,8 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
      page slides in beside them, the system's own slide in its own part of the window. Once it goes, they have the window
      back. The iPhone Duo open, upright or on its side, and a small tablet upright.
    - **Beside**: where the page keeps 560 points beside the list, the list is a column always. A large tablet, and the
-     iPhone Duo folded like a book: then they part at the fold, nothing in the curve. With nothing open, the page's side
-     says in one line that what is opened comes there.
+     iPhone Duo folded like a book: then they part at the fold, nothing in the curve. With nothing open, the list's sky
+     goes on to the window's end, and the page's side says in one line that what is opened comes there.
    - **One**: compact width, a phone's app as it was.
 
    A picture, a presentation and the usage's story take the whole window from beside the list, and give it back.
@@ -179,9 +179,13 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
    the page the bar covers. Until the system has told the bar's height, the stack takes an ordinary iPhone's for it, and
    each page opened 30 or 54 points off and then moved: `useBarHeight` knows a Duo's from the first frame.
 9. **What stands in a bar fits in it on every frame.** The system lays a bar out as its part of the window narrows, and
-   puts a name and a face with less than 20 points between them away in a "…" of its own. A place's name has the room of
-   the narrowest its list is on the way (`useBarWidth`), and is drawn as small in a narrow list as it is once scrolled.
-   Upright, the clock takes the end of the page's bar (`clockOnBar`): a conversation's name stands between its two
-   buttons, without the face where both don't fit (`duoRoom`).
+   puts what starts it and what ends it away in a "…" of its own once the two come too near: 10 points between them are
+   too few anywhere, 18 enough up to a column's width, and the whole window of an open iPhone Duo needs 28 (`barAir`,
+   read off the Simulator). A place's name has the room of the narrowest its list is on the way (`useBarRun`), and is
+   drawn as small in a narrow list as it is once scrolled. The system looks again at what fits only when it is given the
+   bar again, so a window that comes to rest at another width gives it (`useResizes`). An iPad's window smaller than its
+   screen keeps buttons of its own at the bar's start, 68 points of it: the name begins past them. Upright, the iPhone
+   Duo's clock takes the end of the page's bar (`clockOnBar`): a conversation's name stands between its two buttons,
+   without the face where both don't fit (`duoRoom`).
 
 Web: its sidebar already folds away.
