@@ -1,8 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useMemo } from "react";
-import { Platform, useWindowDimensions } from "react-native";
+import { Dimensions, Platform, useWindowDimensions } from "react-native";
 import { type SharedValue, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { barSides, clockAtSide, clockOnBar } from "./bar-size";
+import { PAGE_X } from "./page";
 import { readableSide } from "./readable";
 
 const OS = Platform.OS === "android" ? "android" : "ios";
@@ -28,7 +29,7 @@ export const ListContext = createContext(false);
 
 /**
  * The least the list is wide until it has come to rest, as it opens, closes and goes with a finger. Apart too: only what
- * stands in the system's own bar reads it (`useBarEnd`).
+ * stands in the system's own bar reads it (`useBarRun`).
  */
 export const TightContext = createContext<number | null>(null);
 
@@ -78,22 +79,37 @@ export function useClockOnBar(): number {
 }
 
 /**
- * Where the system's bar over the screen ends for what is put in it, from the screen's own start, and what it keeps past
- * that (`barSides`). The system lays it out again on every frame, and what it has no room for, were it for one, goes
- * into a "…" of its own: it has to fit at its narrowest.
+ * Whether the window's own buttons stand at the start of the bar over the screen: an iPad's that is smaller than its
+ * screen (iPadOS 26), over the places or a page with the whole window.
  */
-export function useBarEnd(): { at: number; kept: number } {
+function useWindowButtons(): boolean {
+  const part = useContext(AreaContext);
+  const inList = useInList();
+  const { width, height } = useWindowDimensions();
+  const screen = Dimensions.get("screen");
+  const windowed = width < screen.width || height < screen.height;
+  return (part === null || inList) && isPad() && windowed && Number.parseInt(String(Platform.Version), 10) >= 26;
+}
+
+/**
+ * Where the system's bar over the screen starts and ends for what is put in it, from the screen's own start: over what
+ * the list holds or past the window's own buttons, and before what it keeps at its end (`kept`, `barSides`). The system
+ * lays it out again on every frame, and what it has no room for, were it for one, goes into a "…" of its own: it has to
+ * fit at its narrowest.
+ */
+export function useBarRun(): { from: number; to: number; kept: number } {
   const { left, right } = useSafeAreaInsets();
   const part = useAreaWidth();
   const tight = Math.min(part, useContext(TightContext) ?? part);
   const clock = useClockOnBar();
-  const ends = (width: number, clock: number) => {
-    const kept = barSides(OS, { width, right, clock, pad: isPad() }).end;
-    return { at: width - left - right - clock - kept, kept };
+  const buttons = useWindowButtons();
+  const run = (width: number, clock: number) => {
+    const { start, end } = barSides(OS, { width, right, clock, pad: isPad(), buttons });
+    return { from: Math.max(PAGE_X, start), to: width - left - right - clock - end, kept: end };
   };
-  const whole = ends(part, clock);
-  const narrow = ends(tight, 0);
-  return whole.at < narrow.at ? whole : narrow;
+  const whole = run(part, clock);
+  const narrow = run(tight, 0);
+  return whole.to < narrow.to ? whole : narrow;
 }
 
 /** What the system keeps on each side of that bar (`barSides`), on the UI thread: it goes with the bar's own width. */
@@ -102,7 +118,11 @@ export function useBarSides(): SharedValue<{ start: number; end: number }> {
   const clock = useClockOnBar();
   const now = useAreaNow();
   const pad = isPad();
-  return useDerivedValue(() => barSides(OS, { width: now.get(), right, clock, pad }), [right, clock, pad]);
+  const buttons = useWindowButtons();
+  return useDerivedValue(
+    () => barSides(OS, { width: now.get(), right, clock, pad, buttons }),
+    [right, clock, pad, buttons],
+  );
 }
 
 /**
@@ -113,7 +133,7 @@ export function useBarAside(): number {
   const insets = useSafeAreaInsets();
   const width = useAreaWidth();
   if (insets.right === 0 || !clockAtSide(OS, insets)) return 0;
-  return barSides(OS, { width, right: insets.right, clock: 0, pad: isPad() }).start;
+  return barSides(OS, { width, right: insets.right, clock: 0, pad: isPad(), buttons: false }).start;
 }
 
 /**

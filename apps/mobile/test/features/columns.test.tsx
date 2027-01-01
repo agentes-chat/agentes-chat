@@ -25,7 +25,7 @@ const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
 const { columns } = await import("../../src/features/columns/store");
 const { PushedHeader } = await import("../../src/features/shared/parts");
-const { useBarEnd, useContentWidth } = await import("../../src/ui/area");
+const { useBarRun, useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
 const { Text } = await import("../../src/ui/Text");
 const { router } = await import("../../src/ui/navigation");
@@ -46,7 +46,7 @@ function Places() {
   return (
     <>
       <Text>{`The places: ${useContentWidth()}.`}</Text>
-      <Text>{`The bar: ${useBarEnd().at}.`}</Text>
+      <Text>{`The bar: ${useBarRun().to}.`}</Text>
       {["Eng", "Design"].map((name) => (
         <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
       ))}

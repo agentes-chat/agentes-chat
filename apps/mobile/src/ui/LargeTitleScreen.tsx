@@ -1,6 +1,6 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Platform, type ScrollEvent, StyleSheet, View, type ViewStyle } from "react-native";
+import { Platform, type ScrollEvent, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type AnimatedRef,
@@ -438,6 +438,7 @@ function DrawnTitleScreen({
   useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
   const least = useHeldPlace({ of, shows, y, screen: nearEnd.screen, inset: IOS ? headerHeight + endInset : 0 });
   const lead = barTitle ? barTitle(y) : left;
+  const rest = useWidthAtRest();
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left: lead, leftActions });
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
@@ -451,8 +452,11 @@ function DrawnTitleScreen({
         : inBar
           ? NO_TITLE
           : () => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />,
+      // The size of a large title this bar never shows: as it changes the system is given the bar's items again
+      // (`useWidthAtRest`).
+      ...(IOS && inBar ? { headerLargeTitleStyle: { fontSize: Math.round(rest) } } : {}),
     }),
-    [actionOptions, collapsed, title, inBar, y],
+    [actionOptions, collapsed, title, inBar, y, rest],
   );
   const ground = grouped ? colors.grouped : colors.bg;
   const art = Boolean(backdrop) || told;
@@ -582,6 +586,23 @@ function DrawnTitleScreen({
       )}
     </View>
   );
+}
+
+/** How long a window keeps its width before it is at rest there. */
+const RESTS = 50;
+/**
+ * The window's width, once it has come to rest. As an iPad's window is made narrower the system lays its bar out before
+ * the app has heard of it, and puts what it has no room for then in a "…" of its own, which opens nothing. It looks again
+ * at what fits only when it is given its items again, which any change of the bar's own settings does.
+ */
+function useWidthAtRest(): number {
+  const { width } = useWindowDimensions();
+  const [rest, setRest] = useState(width);
+  useEffect(() => {
+    const waits = setTimeout(setRest, RESTS, width);
+    return () => clearTimeout(waits);
+  }, [width]);
+  return rest;
 }
 
 /** Another list in the same place (`of`) starts at its top, `rest` over it, with nothing seen to scroll. */

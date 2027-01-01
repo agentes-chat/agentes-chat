@@ -37,18 +37,30 @@ export const clockOnBar = (os: OS, inset: number): number => (os === "ios" && in
 
 /** What a bar keeps before the clock on its own line. */
 const BY_CLOCK = 16;
+/** What the buttons of an iPad's window take at the start of its bar. */
+const WINDOW_BUTTONS = 68;
 /**
  * What the system keeps on each side of a bar that wide before what stands in it, past the window's insets and the clock
  * on its line (`clockOnBar`): `barSide`, but before that clock, and nothing more by the side of an iPhone Duo that has
- * the clock and the bar's own buttons (`right`, the window's inset there).
+ * the clock and the bar's own buttons (`right`, the window's inset there). `buttons`: an iPad's window has its own at the
+ * bar's start.
  */
 export function barSides(
   os: OS,
-  { width, right, clock, pad }: { width: number; right: number; clock: number; pad: boolean },
+  {
+    width,
+    right,
+    clock,
+    pad,
+    buttons,
+  }: { width: number; right: number; clock: number; pad: boolean; buttons: boolean },
 ): { start: number; end: number } {
   "worklet";
-  const start = barSide(os, width, pad);
-  return { start, end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : start };
+  const side = barSide(os, width, pad);
+  return {
+    start: buttons ? side + WINDOW_BUTTONS : side,
+    end: clock > 0 ? BY_CLOCK : os === "ios" && right > 0 ? 0 : side,
+  };
 }
 
 /** From here on a bar is a wide window's whole: an iPhone Duo open upright is 669, a list's column never more than 470. */

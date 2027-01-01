@@ -16,11 +16,13 @@ function Picked({ action }: { action: string }) {
   return <ChoiceTitle y={useSharedValue(0)} title="2 selecionados" action={action} onClose={() => {}} />;
 }
 
+const IPAD = { width: 1032, height: 1376 };
 /**
  * A window, what the system keeps of it, and where its bar starts and ends for what stands in it: read off the
  * Simulator. `photo`: where yours ends, over the end of what the list holds, or by the clock on the bar's own line.
- * `air`: what it was seen to need between the two (16 unless said). `list`: how wide that is beside an open page, and
- * the most it gets.
+ * `name`: where the workspace's starts, over the list's pictures unless an iPad's window, smaller than its `screen`, has
+ * its own buttons there. `air`: what the bar was seen to need between the two (16 unless said). `list`: how wide that is
+ * beside an open page, and the most it gets.
  */
 const WINDOWS = [
   { of: "an iPhone 375 wide", width: 375, bar: [16, 359], photo: 355 },
@@ -48,7 +50,36 @@ const WINDOWS = [
     photo: 344,
     air: 28,
   },
-  { of: "an iPad mini", isPad: true, width: 744, height: 1133, top: 32, bar: [10, 734], photo: 724, air: 28 },
+  {
+    of: "an iPad mini",
+    screen: { width: 744, height: 1133 },
+    width: 744,
+    height: 1133,
+    top: 32,
+    bar: [10, 734],
+    photo: 724,
+    air: 28,
+  },
+  {
+    of: "an iPad, in a window as narrow as it gets",
+    screen: IPAD,
+    width: 375,
+    height: 1376,
+    top: 32,
+    bar: [78, 365],
+    name: 78,
+    photo: 355,
+  },
+  {
+    of: "an iPad, in a window half the screen",
+    screen: IPAD,
+    width: 517,
+    height: 1376,
+    top: 32,
+    bar: [78, 507],
+    name: 78,
+    photo: 497,
+  },
 ];
 
 // With too little air between the two, an iPhone puts what starts a bar and what ends it away in a "…" of its own: the
@@ -58,23 +89,24 @@ describe("a workspace's name longer than the bar", () => {
 
   for (const {
     of,
-    isPad = false,
+    screen,
     width,
     height = 874,
     right = 0,
     top = 62,
     list = null,
     bar,
+    name: starts = 20,
     photo,
     air = 16,
   } of WINDOWS)
-    test(`on ${of} it starts on the list's edge and leaves your photo its room`, async () => {
+    test(`on ${of} it leaves your photo its room`, async () => {
       const [start = 0, end = 0] = bar;
       const state = seedState();
       const org = state.me?.organizations[0];
       if (!org) throw new Error("no workspace in the seed");
       org.name = "Construtora Andrade e Filhos Engenharia";
-      Object.assign(Platform, { isPad });
+      Object.assign(Platform, { isPad: screen !== undefined });
       await show(
         <SafeAreaInsetsContext.Provider value={{ top, left: 0, right, bottom: 34 }}>
           <AreaContext.Provider value={list}>
@@ -87,13 +119,16 @@ describe("a workspace's name longer than the bar", () => {
             </ListContext.Provider>
           </AreaContext.Provider>
         </SafeAreaInsetsContext.Provider>,
-        { state, width, height },
+        { state, width, height, ...(screen ? { screen } : {}) },
       );
       const name = controls().find((c) => c.startsWith(`${org.name}, Menu`)) ?? "";
       const { maxWidth, marginLeft } = styleOf(pressable(name)?.parentElement as HTMLElement);
       const you = styleOf(pressable("You")?.firstElementChild as HTMLElement);
-      expect({ name: start + Number(marginLeft), photo: end - Number(you.paddingEnd) }).toEqual({ name: 20, photo });
-      expect(end - Number(you.width) - (20 + Number(maxWidth))).toBeGreaterThanOrEqual(air);
+      expect({ name: start + Number(marginLeft), photo: end - Number(you.paddingEnd) }).toEqual({
+        name: starts,
+        photo,
+      });
+      expect(end - Number(you.width) - (starts + Number(maxWidth))).toBeGreaterThanOrEqual(air);
     });
 });
 

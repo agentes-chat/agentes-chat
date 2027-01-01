@@ -136,6 +136,8 @@ export const phone = {
   /** The window's width: a phone's held upright; a large screen's is laid out in columns. */
   width: 390,
   height: 844,
+  /** The screen that window is on, where it is larger (an iPad's). */
+  screen: null as { width: number; height: number } | null,
   /** The system's text size, 1 at its default. */
   fontScale: 1,
   /** The screen's address parameters (`useLocalSearchParams`). */
@@ -301,6 +303,7 @@ export function resetPhone() {
     rows: [],
     width: 390,
     height: 844,
+    screen: null,
     fontScale: 1,
     params: {},
     clock: null,
@@ -958,7 +961,10 @@ standIn("react-native", () => ({
     },
     exitApp: noop,
   },
-  Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
+  Dimensions: only("Dimensions", {
+    get: (of: string) => (of === "screen" ? { ...WINDOW, ...phone.screen } : WINDOW),
+    addEventListener: listener,
+  }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
     getFontScale: () => phone.fontScale,

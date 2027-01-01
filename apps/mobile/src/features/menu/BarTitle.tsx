@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useTheme } from "@/ui";
-import { TightContext, useAreaNow, useAreaWidth, useBarEnd, useBarSides, useGroundWidth, useInList } from "@/ui/area";
+import { TightContext, useAreaNow, useAreaWidth, useBarRun, useBarSides, useGroundWidth, useInList } from "@/ui/area";
 import { barAir, photoRoom } from "@/ui/bar-size";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH } from "@/ui/rhythm";
@@ -31,23 +31,23 @@ export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.
 const LEAD = GLYPH - GLYPH_AIR + SPACE[3];
 
 /**
- * How wide what names the bar may be (`bar`: from over the list's pictures to the air before what ends it, `end` wide,
- * you unless said) and the name in it after what leads it (`BarName`), laid out at its whole size and drawn as small as
- * a narrow list has it: it is given as many letters as fit then.
+ * How wide what names the bar may be (`bar`: from where it starts, `useBarStart`, to the air before what ends it, `end`
+ * wide, you unless said) and the name in it after what leads it (`BarName`), laid out at its whole size and drawn as small
+ * as a narrow list has it: it is given as many letters as fit then.
  */
 export function useBarRoom({ end, led = true }: { end?: number; led?: boolean } = {}) {
   const width = useAreaWidth();
   const least = Math.min(width, useContext(TightContext) ?? width);
-  const { at, kept } = useBarEnd();
+  const { from, to, kept } = useBarRun();
   const air = barAir(ANDROID ? "android" : "ios", width, useGroundWidth());
-  const bar = at - PAGE_X - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
+  const bar = to - from - air - (end ?? (ANDROID ? TOUCH : photoRoom(kept).width));
   return { bar, name: (bar - (led ? LEAD : 0)) / titleScale(0, useInList() ? least : undefined) };
 }
 
-/** What names the bar starts over the list's pictures, whatever the bar keeps at its side. */
+/** What names the bar starts over the list's pictures, whatever the bar keeps at its side, or past a window's buttons. */
 export function useBarStart() {
   const sides = useBarSides();
-  return useAnimatedStyle(() => ({ marginLeft: PAGE_X - sides.get().start }));
+  return useAnimatedStyle(() => ({ marginLeft: Math.max(0, PAGE_X - sides.get().start) }));
 }
 
 /** A place's name and what goes with it: they fold together, as the list goes under the bar and in a narrow list. */
