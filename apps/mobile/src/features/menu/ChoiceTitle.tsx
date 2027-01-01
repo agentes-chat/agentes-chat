@@ -52,7 +52,7 @@ export function ChoiceTitle({
             adjustsFontSizeToFit
             minimumFontScale={0.8}
             accessibilityRole="header"
-            style={[BAR_NAME, { flexShrink: 1 }]}
+            style={[BAR_NAME, COUNT]}
           >
             {title}
           </Text>
@@ -64,4 +64,6 @@ export function ChoiceTitle({
 
 /** Nothing stands past them, as the dot past a name's arrow does. */
 const WORDS = { paddingRight: 0 };
+/** As tall as its letters: in a line of a fixed height, an iPhone sets what it makes smaller under the middle. */
+const COUNT = { flexShrink: 1, lineHeight: undefined };
 const PRESSED = { opacity: 0.5 };

@@ -70,10 +70,10 @@ describe("the count of what is picked", () => {
     return { ends: 16 + Number(marginLeft) + Number(maxWidth), room: Number(maxWidth) - LEAD - Number(paddingRight) };
   };
 
-  // As wide as the system draws the button around each: read off the Simulator, and worked out for the German one.
+  // As wide as the system draws the button around each: read off the Simulator.
   for (const [action, button] of [
     ["Restaurar", 106],
-    ["Wiederherstellen", 158],
+    ["Wiederherstellen", 162],
   ] as const)
     test(`leaves "${action}" its room at the bar's end`, async () => {
       expect(END - button - (await count(action)).ends).toBeGreaterThanOrEqual(16);
