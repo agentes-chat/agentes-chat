@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-20
 - Code: the columns `apps/mobile/src/features/columns/*` (`logic.ts` `columnsOf`, `store.ts`, `open.ts` `openBeside`,
-  `Columns.tsx`, `Ground.tsx`, `ListButton.ts`, `focus.tsx`; addendum of 2026-12-31), laid out by
+  `Columns.tsx`, `Divider.tsx`, `useStand.ts`, `Ground.tsx`, `focus.tsx`; addendum of 2026-12-31), laid out by
   `apps/mobile/app/(app)/(main)/_layout.tsx`; the width a screen has `src/ui/area.ts`; side insets `useSideInsets` in
   `src/ui/navigation.tsx` (the screen option presets); orientation `src/lib/orientation.ts` (`homeOrientation`,
   `followScreens`, `holdOrientation`, used by `src/features/computer/useSideways.ts`); the window's size class and fold
@@ -122,46 +122,53 @@ line and its half of the handoff are gone. Every conversation pushed over the ta
 is now Conversas' to take into its pane when the device opens (§8); Conversations, Agents, You and the workspace's
 settings keep their two panes as before.
 
-## Addendum (2026-12-31): the places in a column, and what they open beside it
+## Addendum (2026-12-31): the places, and what they open beside them
 
 §4, §7 and §8 put a list and its detail side by side screen by screen: Conversations, Agents, You and the settings each
 had a split of its own, with its own store, its own bar in the pane and its own way of handing a page over as the
 device closed. On a real device that failed where people hold it most. Open upright, the window is 669 points wide: the
 list kept 40% of it for good, the conversation had what was left, and the system's tab bar floated over both. Nobody
-could put the list away. Gone with this addendum: `TwoPane`, `SplitPanes`, the split stores, `Pane` and its bar, the
-place read kept across sizes. The rest of this ADR stands.
+could make the list narrower or put it away. Gone with this addendum: `TwoPane`, `SplitPanes`, the split stores, `Pane`
+and its bar, the place read kept across sizes. The rest of this ADR stands.
 
-1. **The app's places stand in a column; what they open is the page.** The column holds the very screens a phone has
-   under its pages, with the bar at their foot (ADR 0035, addendum of 2026-12-22), so a wide window has no tab bar of
-   the system's nor a work line of its own any more. The page is the main stack, whole: a conversation, an agent, a
-   file, You, a section of the settings. Any row of any place opens beside it, and a new screen needs nothing for it.
-2. **The window says how the two share it** (`columnsOf`), by its width and the fold, never by the device's pose:
-   - **Beside**: the list takes 40% of the width, from 320 to 380 points, while the page keeps 460 or more. The iPhone
-     Duo open on its side, an iPad, folded like a book: then they part at the fold, nothing in the curve.
-   - **Over**: with less than that, the page has the whole window and the list comes over it from the left, 380 wide,
-     the page darkened under it. The iPhone Duo open upright.
+1. **The app's places are the very screens a phone has under its pages; what they open is the page.** They keep the bar
+   at their foot (ADR 0035, addendum of 2026-12-22), so a wide window has no tab bar of the system's nor a work line of
+   its own any more. The page is the main stack, whole: a conversation, an agent, a file, You, a section of the
+   settings. Any row of any place opens beside it, and a new screen needs nothing for it.
+2. **The window parts for what is open** (`columnsOf`), by its width and the fold, never by the device's pose:
+   - **Parts**: the places have the whole window, as on a phone. As something is opened they narrow to a column, and the
+     page slides in beside them, the system's own slide in its own part of the window. Once it goes, they have the window
+     back. The iPhone Duo open upright.
+   - **Beside**: where the page keeps 460 points beside the list, the list is a column always. The iPhone Duo open on its
+     side, an iPad, folded like a book: then they part at the fold, nothing in the curve. With nothing open, the page's
+     side says in one line that what is opened comes there.
    - **One**: compact width, a phone's app as it was.
-3. **One button calls the list and puts it away**, first in the page's bar, where a phone's has the way back, in the
-   system's mark for a sidebar. Beside the page it is the person's choice, kept on the device, and the menu or "New"
-   open in it closes with a touch on the page. Over it the list leaves by itself once something is picked, and with a
-   tap on the page, a finger, or Android's back. On an iPhone a finger from the page's edge pulls it out. With nothing
-   open the list is always there, and the page says in one line where what is opened comes. A picture, a presentation
-   and the usage's story take the whole window.
-4. **What is picked in the list takes the page's place**, with no slide, and the row of what is open stays marked. What
-   the page itself opens is pushed over it, as on a phone, and its bar has the way back. Which of the two a press meant
-   is where the finger came down (`columns.touched`). A sheet asked for on either side comes over the window, the page
-   under it as it was. A form not saved asks before it is left, as it does going back.
+
+   A picture, a presentation and the usage's story take the whole window from beside the list, and give it back.
+3. **The divider between the two is the person's.** The list goes with the finger and stays as wide as it is let go of,
+   from 284 to 470 points while the page keeps 368. Towards the window's side it is put away under the page, which has
+   the whole window then, and towards the other side the page closes. A tap on the divider's bar puts the list away and
+   brings it back, and a screen reader makes it wider and narrower in steps. The window upright and on its side keep a
+   width each, on this phone. The page is laid out again once, where the finger leaves it, never on the way.
+4. **A page opens and goes as on a phone**: the system's own slide, its back button, its swipe and Android's back. What is
+   picked in the list next takes its place, with no slide, and the row of what is open stays marked. What the page itself
+   opens is pushed over it, and its bar has the way back. Which of the two a press meant is where the finger came down
+   (`columns.touched`). A sheet asked for on either side comes over the window, the page under it as it was. A form not
+   saved asks before it is left, as it does going back. The menu or "New" open in the list closes with a touch on the
+   page.
 5. **Folding, opening and turning move nothing.** The page's stack keeps its place in the app's tree in all three
    layouts, so what is open stays as it was: the scroll, what is being typed, what stands over it. Closed, the page is
-   the phone's screen and the way back leads to the places. Only the column is drawn again.
-6. **The places in the column count as in sight.** The router has one screen in front, the page, and would tell the
-   lists beside it that nobody sees them: they hear the list come and go as focus instead (`ListFocus`).
+   the phone's screen and the way back leads to the places. Only the places are drawn again in their column.
+6. **The places beside a page count as in sight.** The router has one screen in front, the page, and would tell the lists
+   beside it that nobody sees them: they hear the list come and go as focus instead (`ListFocus`).
 7. **A screen reads the width it has** (`useContentWidth`, `useReadableSide`), its column's or the window's, less what
    the system keeps at its sides. A sky runs under that too (`useAreaWidth`, `useBleed`): open on its side, the iPhone
    Duo keeps its clock and the bar's buttons in a strip on the right. What floats at a page's foot starts at its
    readable column or past the fold, whichever is further in (`footSides`). What floats over the whole app has its words
    and buttons clear of that strip, which holds the camera too, closed: a toast (`toastInsets`), a notice, whose glass
-   runs on under it (`islandSides`). What a request leaves as it waits stands over the page alone.
+   runs on under it (`islandSides`). What a request leaves as it waits stands over the page alone. Closed, a place's
+   words come before its cards (`PlaceTop`): the words end before the clock, and the cards, which run to the window's
+   edge, begin under it.
 8. **A page's bar keeps its title.** Left to the system, an iPhone Duo (iOS 27, closed or open on its side) puts the
    bar's title away as the page scrolls down and leaves its buttons in their strip. A conversation opens at its end, so
    it had no name, and what the pages draw under the bar follows the bar's height. Our patch of react-native-screens
@@ -171,8 +178,10 @@ place read kept across sizes. The rest of this ADR stands.
    clock is on that line and the top inset is as tall as the bar. `pageBarLines` says where the line is and how much of
    the page the bar covers. Until the system has told the bar's height, the stack takes an ordinary iPhone's for it, and
    each page opened 30 or 54 points off and then moved: `useBarHeight` knows a Duo's from the first frame.
-
-T3 Code's app, which lays out the same device well, was read for this: its conversation has the whole width upright and
-its list is a drawer. Ours adds the row that stays marked, the choice kept on its side and the fold.
+9. **What stands in a bar fits in it on every frame.** The system lays a bar out as its part of the window narrows, and
+   puts a name and a face with less than 20 points between them away in a "…" of its own. A place's name has the room of
+   the narrowest its list is on the way (`useBarWidth`), and is drawn as small in a narrow list as it is once scrolled.
+   Upright, the clock takes the end of the page's bar (`clockOnBar`): a conversation's name stands between its two
+   buttons, without the face where both don't fit (`duoRoom`).
 
 Web: its sidebar already folds away.
