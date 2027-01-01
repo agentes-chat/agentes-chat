@@ -1,9 +1,9 @@
-import { describe, expect, test } from "bun:test";
-import { useCallback } from "react";
+import { afterEach, describe, expect, test } from "bun:test";
+import { useCallback, useLayoutEffect } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { drag } from "../chat";
 import { AtFoot } from "../foot";
-import { spokenActions } from "../native";
+import { busy, motion, spokenActions } from "../native";
 import {
   ENG_ID,
   type FakeState,
@@ -54,16 +54,20 @@ function Places() {
   );
 }
 
+/** Every width the page was laid out at, in order. */
+let laid: number[] = [];
 function Chat() {
   const { channelId } = useLocalSearchParams<{ channelId: string }>();
   const files = () => router.push("/files");
+  const width = useContentWidth();
+  useLayoutEffect(() => void laid.push(width), [width]);
   return (
     <>
       <PushedHeader
         title={channelId}
         actions={[{ icon: "drive", sf: "folder", label: `Files of ${channelId}`, onPress: files }]}
       />
-      <Text>{`The page: ${useContentWidth()}.`}</Text>
+      <Text>{`The page: ${width}.`}</Text>
       <Button variant="secondary" label={`See the files of ${channelId}`} onPress={files} />
     </>
   );
@@ -82,6 +86,7 @@ const alone = { isFocused: () => true, addListener: () => () => {} };
 
 async function open(width: number, places = <Places />, state: FakeState = seedState()) {
   heard = [];
+  laid = [];
   await show(
     <Stacked
       first={<PlacesSeat navigation={alone}>{places}</PlacesSeat>}
@@ -110,6 +115,10 @@ const pull = async (by: number) => {
   await held?.lift();
 };
 const say = (action: string) => act(async () => spokenActions.get(divider() as HTMLElement)?.run(action));
+
+afterEach(() => {
+  motion.less = true;
+});
 
 describe("a large window in columns (ADR 0212)", () => {
   for (const [way, width] of [
@@ -182,6 +191,24 @@ describe("a large window in columns (ADR 0212)", () => {
     await tap();
     expect(list()).toBe(true);
     expect(page()).toBe("Design");
+  });
+
+  test("put away and called back, the page is laid out again once each way, never as it will be there and back", async () => {
+    motion.less = false;
+    await open(SIDE);
+    await press("Open Eng");
+    const beside = wide("page");
+    const moved = async () => {
+      laid = [];
+      const arrives = busy();
+      await tap();
+      const onItsWay = [...laid];
+      await act(async () => arrives());
+      return { onItsWay, in: laid };
+    };
+    // The list away, it has its new width at once. The list back, once it is there.
+    expect(await moved()).toEqual({ onItsWay: [SIDE], in: [SIDE] });
+    expect(await moved()).toEqual({ onItsWay: [], in: [beside] });
   });
 
   test("dragged, the divider gives the list its width, puts it away past its least and closes the page at the far side", async () => {
