@@ -53,9 +53,23 @@ export const UNSEEN: Record<string, string> = {
     "the live connection lost for two minutes before the band shows: no story waits that long",
   "css/html[data-desktop][data-reconnecting] .titlebar":
     "the live connection lost for two minutes before the band shows: no story waits that long",
-  "css/html[data-desktop][data-reconnecting] .workspace-sky--bar":
+  "css/html[data-desktop][data-reconnecting] .titlebar::after":
     "the live connection lost for two minutes before the band shows: no story waits that long",
   "css/html[data-desktop] .reconnect-band":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-window-buttons]:not([data-system-bar], [data-fullscreen]) .reconnect-band":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop] .reconnect-band::before, html[data-desktop] .reconnect-band::after":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop] .reconnect-band::after":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop] .reconnect-band__text":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop][data-reconnecting]:has(.call-mini--float) .titlebar__nav":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop]:has(.call-mini--float) .reconnect-band":
+    "the live connection lost for two minutes before the band shows: no story waits that long",
+  "css/html[data-desktop=mac]:has(.call-mini--float) .reconnect-band":
     "the live connection lost for two minutes before the band shows: no story waits that long",
 };
 

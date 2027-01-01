@@ -2140,6 +2140,7 @@ describe("calls in a conversation", () => {
 
   test("at the page's top, the small window comes down under a band that takes it, and goes back up after", async () => {
     const root = document.documentElement;
+    const bar = document.createElement("style");
     const state = withCall(seedState());
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (eng) eng.voice = false;
@@ -2163,7 +2164,18 @@ describe("calls in a conversation", () => {
       await act(async () => void root.style.removeProperty("--window-top"));
       await settle(2);
       expect(top()).toBe(free);
+      // In the desktop app the attribute alone makes the room, and its going gives it back.
+      bar.textContent = "html[data-reconnecting] { --window-top: 48px }";
+      document.head.append(bar);
+      await act(async () => root.setAttribute("data-reconnecting", ""));
+      await settle(2);
+      expect(top()).toBe(free + 48);
+      await act(async () => void delete root.dataset.reconnecting);
+      await settle(2);
+      expect(top()).toBe(free);
     } finally {
+      bar.remove();
+      delete root.dataset.reconnecting;
       root.style.removeProperty("--window-top");
       localStorage.removeItem("agentes.call.mini");
     }

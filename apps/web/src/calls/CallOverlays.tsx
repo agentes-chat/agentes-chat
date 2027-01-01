@@ -170,7 +170,7 @@ const windowTop = () =>
 /** Told as what makes `--window-top` changes: the app's zoom, the band that says the connection is down. */
 function onWindowTop(tell: () => void) {
   const watch = new MutationObserver(tell);
-  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-reconnecting"] });
   return () => watch.disconnect();
 }
 /** The page less the app's own title bar or that band (`--window-top`), and what stands at its foot under the window at

@@ -14134,7 +14134,6 @@ html:not([data-pointer]) .store-back:focus-visible {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--space-3);
   /* Under a tablet's status bar, whose height the page then starts under too. */
   padding: calc(env(safe-area-inset-top, 0px) + var(--space-2)) var(--space-4) var(--space-2);
   background: var(--warn-soft);
@@ -14145,6 +14144,7 @@ html:not([data-pointer]) .store-back:focus-visible {
 }
 .reconnect-band__text {
   min-width: 0;
+  margin-inline-end: var(--space-3);
 }
 .reconnect-band__out {
   color: inherit;
@@ -14161,22 +14161,34 @@ html:not([data-desktop]) .shell {
 @media (max-width: 760px) {
   /* A border, so the room it is given (`clientHeight`) leaves the notch out: each header keeps clear of it by itself. */
   .reconnect-band {
-    gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border-top: env(safe-area-inset-top, 0px) solid transparent;
+  }
+  .reconnect-band__text {
+    margin-inline-end: var(--space-2);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-desktop]) .shell {
     transition: padding-top var(--dur-panel) var(--out);
   }
-  .reconnect-band {
+  .reconnect-band,
+  html[data-desktop][data-reconnecting] .titlebar::after {
     animation: reconnect-band-in var(--dur-panel) var(--out) both;
   }
+  .reconnect-band[data-leaving],
+  html[data-desktop][data-reconnecting="leaving"] .titlebar::after {
+    animation-name: reconnect-band-out;
+  }
 }
-/* As the page under it goes down by as much. */
+/* As the page under it goes down by as much, and back up. */
 @keyframes reconnect-band-in {
   from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes reconnect-band-out {
+  to {
     transform: translateY(-100%);
   }
 }

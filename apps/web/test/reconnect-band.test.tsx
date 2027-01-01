@@ -8,7 +8,7 @@ import type { ptBR } from "@agenteschat/i18n";
 import { loadStrings } from "@agenteschat/i18n/load";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { contrastRatio } from "@agenteschat/ui";
-import { applyStyles, px, seen, styleOf } from "@agenteschat/ui/testing";
+import { applyStyles, box, drawn, px, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
 import { appCss } from "./app-css";
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
@@ -22,6 +22,31 @@ afterEach(() => {
 
 const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
 const band = () => document.querySelector(".reconnect-band");
+/** `applyStyles` with the motion too, which happy-dom keeps none of: in custom properties, `--animation-name` the one
+ *  that plays, which is what `leaveAnimated` asks the page. */
+function applyMoving(css: string) {
+  const unstyle = applyStyles(
+    css
+      .replaceAll("(prefers-reduced-motion: no-preference)", "(min-width: 1px)")
+      .replace(/(?<![-\w])animation(-name)?:/g, "--animation$1:"),
+  );
+  const real = window.getComputedStyle;
+  const read: typeof real = (el, pseudo) => {
+    const style = real.call(window, el, pseudo);
+    return new Proxy(style, {
+      get(_, key) {
+        const value =
+          key === "animationName" ? style.getPropertyValue("--animation-name") : Reflect.get(style, key, style);
+        return typeof value === "function" ? value.bind(style) : value;
+      },
+    });
+  };
+  window.getComputedStyle = globalThis.getComputedStyle = read;
+  return () => {
+    window.getComputedStyle = globalThis.getComputedStyle = real;
+    unstyle();
+  };
+}
 /** The app with its live connection down for two minutes. */
 async function down(path: string) {
   const app = await renderApp(path, { api: createFakeApi(seedState()) });
@@ -161,14 +186,20 @@ test.each(["mac", "windows", "linux"])(
     w.__TAURI_INTERNALS__ = { invoke: async () => null };
     const root = document.documentElement;
     root.dataset.desktop = platform;
-    const unstyle = applyStyles(await appCss("desktop.css"));
+    const unstyle = applyMoving(await appCss("desktop.css"));
     try {
       const { sockets } = await down(`/org/${ORG_ID}/c/${ENG_ID}`);
       const bar = document.querySelector(".titlebar") as HTMLElement;
-      const ground = (el: Element) => styleOf(el, "background-color") || styleOf(el, "background");
+      // The colour lies over the bar's sky and under its buttons, as tall as the bar.
+      const colour = drawn(bar, "after");
+      const ground = () => styleOf(colour, "background-color") || styleOf(colour, "background");
       const amber = styleOf(root, "--warn-soft");
-      expect(ground(bar)).toBe(amber);
-      expect(seen(bar.querySelector(".workspace-sky--bar") as Element)).toBe(false);
+      expect(ground()).toBe(amber);
+      expect(styleOf(colour, "z-index")).toBe("-1");
+      expect(styleOf(colour, "height")).toBe(styleOf(root, "--titlebar-h"));
+      // It comes with the words, by the same motion, never before them.
+      expect(styleOf(colour, "--animation")).toContain("reconnect-band-in");
+      expect(styleOf(colour, "--animation")).toBe(styleOf(band() as Element, "--animation"));
       expect(seen(bar.querySelector("button") as Element)).toBe(true);
       // Nothing that covers the window covers it, and all of it starts under the bar.
       expect(styleOf(bar, "z-index")).toBe(styleOf(band() as Element, "z-index"));
@@ -178,11 +209,139 @@ test.each(["mac", "windows", "linux"])(
       expect(styleOf(band()?.querySelector("button") as Element, "pointer-events")).toBe("auto");
 
       await act(async () => sockets.last().open());
-      expect(ground(bar)).not.toBe(amber);
+      // And leaves with them.
+      expect(ground()).toBe(amber);
+      expect(styleOf(colour, "--animation-name")).toBe("reconnect-band-out");
+      expect(styleOf(band() as Element, "--animation-name")).toBe("reconnect-band-out");
+      await wait(400);
+      expect(band()).toBeNull();
+      expect(ground()).not.toBe(amber);
     } finally {
       delete w.__agentesDesktop;
       delete w.__TAURI_INTERNALS__;
       delete root.dataset.desktop;
+      unstyle();
+    }
+  },
+);
+
+test("back online: the band slides out over the page taking its room back, out of reach, and is gone", async () => {
+  const unstyle = applyMoving(await appCss());
+  const root = document.documentElement;
+  try {
+    const { sockets } = await down(`/org/${ORG_ID}/c/${ENG_ID}`);
+    await act(async () => sockets.last().open());
+    expect(root.style.getPropertyValue("--reconnect-room")).toBe("");
+    expect(band()?.hasAttribute("inert")).toBe(true);
+    expect(styleOf(band() as Element, "--animation-name")).toBe("reconnect-band-out");
+    await wait(400);
+    expect(band()).toBeNull();
+    expect(root.hasAttribute("data-reconnecting")).toBe(false);
+  } finally {
+    unstyle();
+  }
+});
+
+/** What shows of the band, by its parts, in a window of `width`: 7px a character, a 24px icon, 12 before the link. */
+async function shownAt(width: () => number) {
+  const proto = HTMLElement.prototype;
+  const rect = proto.getBoundingClientRect;
+  const client = Object.getOwnPropertyDescriptor(proto, "clientWidth") as PropertyDescriptor;
+  const Observer = globalThis.ResizeObserver;
+  const told: (() => void)[] = [];
+  const hidden = (el: Element) => el.closest(".ac-visually-hidden") !== null;
+  const parts = () => {
+    const [text, out] = [...(band()?.children ?? [])] as [Element, Element];
+    const words = [...(text.lastElementChild?.children ?? [])].filter((el) => !hidden(el));
+    return { icon: !hidden(text), words: words.map((el) => el.textContent).join(""), out: out.textContent ?? "" };
+  };
+  Object.defineProperty(proto, "clientWidth", { ...client, get: width });
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    if (!this.closest(".reconnect-band")) return rect.call(this);
+    const { icon, words, out } = parts();
+    const text = icon ? 24 + words.length * 7 + 12 : 0;
+    return this.matches(".reconnect-band__out") ? box(text, 0, out.length * 7, 18) : box(0, 0, text, 18);
+  };
+  globalThis.ResizeObserver = class extends Observer {
+    constructor(seen: ResizeObserverCallback) {
+      super(seen);
+      told.push(() => seen([], this));
+    }
+  };
+  await down(`/org/${ORG_ID}/c/${ENG_ID}`);
+  return {
+    parts,
+    resized: () => act(async () => told.forEach((tell) => void tell())),
+    undo: () => {
+      proto.getBoundingClientRect = rect;
+      Object.defineProperty(proto, "clientWidth", client);
+      globalThis.ResizeObserver = Observer;
+    },
+  };
+}
+
+test("too narrow for its line: the why goes first, then the words, then the icon, never the way out; all still read aloud", async () => {
+  let width = 1000;
+  const shown = await shownAt(() => width);
+  const at = async (to: number) => {
+    width = to;
+    await shown.resized();
+    return shown.parts();
+  };
+  try {
+    expect(shown.parts()).toEqual({ icon: true, words: "Reconectando… Servidor sem resposta", out: "Tentar já" });
+    expect(await at(300)).toEqual({ icon: true, words: "Reconectando…", out: "Tentar já" });
+    expect(await at(150)).toEqual({ icon: true, words: "", out: "Tentar já" });
+    expect(await at(80)).toEqual({ icon: false, words: "", out: "Tentar já" });
+    expect(band()?.textContent).toBe("Reconectando… Servidor sem respostaTentar já");
+    // Other words in the same window: fitted again. Then the room is back.
+    expect((await at(300)).words).toBe("Reconectando…");
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    width = 325;
+    await wait(15_000);
+    await act(async () => {});
+    expect(shown.parts().words).toBe("Reconectando… Sem internet");
+    expect((await at(1000)).words).toBe("Reconectando… Sem internet");
+  } finally {
+    shown.undo();
+  }
+});
+
+test.each([
+  ["mac", false],
+  ["windows", true],
+])(
+  "the %s app: one line, each end keeping only its own buttons' room; in a call's floating window the bar's buttons give theirs",
+  async (platform, buttons) => {
+    const root = document.documentElement;
+    root.dataset.desktop = platform;
+    root.toggleAttribute("data-window-buttons", buttons);
+    const unstyle = applyStyles(await appCss("desktop.css"));
+    const call = document.createElement("div");
+    call.className = "call-mini--float";
+    const bar = document.createElement("header");
+    bar.className = "titlebar";
+    bar.innerHTML = '<nav class="titlebar__nav"></nav>';
+    try {
+      await down(`/org/${ORG_ID}/c/${ENG_ID}`);
+      const strip = band() as Element;
+      document.body.append(bar);
+      const end = (name: string) => px(styleOf(strip, name));
+      const nav = 3 * 32 + 2 * 8;
+      expect(styleOf(strip, "white-space")).toBe("nowrap");
+      const start = end("--start");
+      expect(start).toBeGreaterThan(nav);
+      if (buttons) expect(end("--end")).toBeGreaterThan(3 * 46);
+      else expect(end("--end")).toBeLessThan(nav);
+      expect(seen(bar.firstElementChild as Element)).toBe(true);
+      document.body.append(call);
+      expect(seen(bar.firstElementChild as Element)).toBe(false);
+      expect(end("--start")).toBeLessThanOrEqual(start - nav);
+    } finally {
+      call.remove();
+      bar.remove();
+      delete root.dataset.desktop;
+      root.removeAttribute("data-window-buttons");
       unstyle();
     }
   },
@@ -229,6 +388,8 @@ test.each(LOCALE_CODES)("%s: the cause and its way out are one line on a phone",
   const wide = /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/g;
   for (const line of [said.device + said.retry, said.server + said.retry, said.signedOut + said.signIn])
     expect(line.length + (line.match(wide)?.length ?? 0)).toBeLessThanOrEqual(45);
+  // What is going on, then why: where the line has no room, the why goes first (`fitWords`).
+  for (const line of [said.device, said.server]) expect(line).toMatch(/^[^…]+… [^…]+$/);
 });
 
 test("signed out while it was down: the band says so and offers Entrar", async () => {
