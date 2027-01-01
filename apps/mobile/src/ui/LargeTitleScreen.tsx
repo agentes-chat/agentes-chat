@@ -438,7 +438,7 @@ function DrawnTitleScreen({
   useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
   const least = useHeldPlace({ of, shows, y, screen: nearEnd.screen, inset: IOS ? headerHeight + endInset : 0 });
   const lead = barTitle ? barTitle(y) : left;
-  const rest = useWidthAtRest();
+  const resizes = useResizes();
   const actionOptions = useHeaderActionOptions({ right: actions, tail, left: lead, leftActions });
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
@@ -453,10 +453,10 @@ function DrawnTitleScreen({
           ? NO_TITLE
           : () => <FadingHeaderTitle y={y} from={FOLD.barFrom} to={FOLD.barTo} text={title} />,
       // The size of a large title this bar never shows: as it changes the system is given the bar's items again
-      // (`useWidthAtRest`).
-      ...(IOS && inBar ? { headerLargeTitleStyle: { fontSize: Math.round(rest) } } : {}),
+      // (`useResizes`).
+      ...(IOS && inBar ? { headerLargeTitleStyle: { fontSize: 1 + resizes } } : {}),
     }),
-    [actionOptions, collapsed, title, inBar, y, rest],
+    [actionOptions, collapsed, title, inBar, y, resizes],
   );
   const ground = grouped ? colors.grouped : colors.bg;
   const art = Boolean(backdrop) || told;
@@ -591,18 +591,25 @@ function DrawnTitleScreen({
 /** How long a window keeps its width before it is at rest there. */
 const RESTS = 50;
 /**
- * The window's width, once it has come to rest. As an iPad's window is made narrower the system lays its bar out before
- * the app has heard of it, and puts what it has no room for then in a "…" of its own, which opens nothing. It looks again
- * at what fits only when it is given its items again, which any change of the bar's own settings does.
+ * How many times the window has come to rest after its width changed. As an iPad's window is made narrower the system
+ * lays its bar out before the app has heard of it, and puts what it has no room for then in a "…" of its own, which opens
+ * nothing. It looks again at what fits only when it is given its items again, which any change of the bar's own settings
+ * does. Counted, for a window taken back to the width it had was narrower on the way.
  */
-function useWidthAtRest(): number {
+function useResizes(): number {
   const { width } = useWindowDimensions();
-  const [rest, setRest] = useState(width);
+  const [resizes, setResizes] = useState(0);
+  const opens = useRef(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each width, its first aside
   useEffect(() => {
-    const waits = setTimeout(setRest, RESTS, width);
+    if (opens.current) {
+      opens.current = false;
+      return;
+    }
+    const waits = setTimeout(() => setResizes((n) => n + 1), RESTS);
     return () => clearTimeout(waits);
   }, [width]);
-  return rest;
+  return resizes;
 }
 
 /** Another list in the same place (`of`) starts at its top, `rest` over it, with nothing seen to scroll. */

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { AtFoot } from "../foot";
-import { styleOf } from "../native";
-import { controls, pressable, seedState, show } from "../render";
+import { barOptions, resizeWindow, styleOf } from "../native";
+import { controls, pressable, seedState, show, tell, until } from "../render";
 
 const { Platform } = await import("react-native");
 const { useSharedValue } = await import("react-native-reanimated");
@@ -10,6 +10,15 @@ const { AreaContext, ListContext } = await import("../../src/ui/area");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { MenuHost } = await import("../../src/features/menu/MenuHost");
+
+/** Conversas as the tabs hold it, over the bar at its foot. */
+const Home = () => (
+  <AtFoot>
+    <MenuHost>
+      <ChatsScreen />
+    </MenuHost>
+  </AtFoot>
+);
 
 /** Two agents picked to come back, and the word that ends the bar. */
 function Picked({ action }: { action: string }) {
@@ -82,11 +91,11 @@ const WINDOWS = [
   },
 ];
 
+afterEach(() => void Object.assign(Platform, { isPad: false }));
+
 // With too little air between the two, an iPhone puts what starts a bar and what ends it away in a "…" of its own: the
 // menu, the workspace's name and the way to Você were gone, and the "…" opened nothing.
 describe("a workspace's name longer than the bar", () => {
-  afterEach(() => void Object.assign(Platform, { isPad: false }));
-
   for (const {
     of,
     screen,
@@ -111,11 +120,7 @@ describe("a workspace's name longer than the bar", () => {
         <SafeAreaInsetsContext.Provider value={{ top, left: 0, right, bottom: 34 }}>
           <AreaContext.Provider value={list}>
             <ListContext.Provider value={list !== null}>
-              <AtFoot>
-                <MenuHost>
-                  <ChatsScreen />
-                </MenuHost>
-              </AtFoot>
+              <Home />
             </ListContext.Provider>
           </AreaContext.Provider>
         </SafeAreaInsetsContext.Provider>,
@@ -130,6 +135,19 @@ describe("a workspace's name longer than the bar", () => {
       });
       expect(end - Number(you.width) - (starts + Number(maxWidth))).toBeGreaterThanOrEqual(air);
     });
+});
+
+// An iPad lays its bar out before the app hears that the window is narrower, and leaves what had no room for a moment in
+// its "…" until it is given the bar again, which any change of what it was told of it does.
+test("a window made narrower has its bar given again at rest, and so has one taken back to the width it had", async () => {
+  Object.assign(Platform, { isPad: true });
+  await show(<Home />, { width: 517, screen: IPAD });
+  const told = () => JSON.stringify(barOptions());
+  for (const widths of [[375], [517, 375]]) {
+    const before = told();
+    for (const width of widths) await tell(() => resizeWindow(width));
+    await until(() => expect(told()).not.toBe(before));
+  }
 });
 
 describe("the count of what is picked", () => {

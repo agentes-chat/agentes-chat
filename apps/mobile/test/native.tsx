@@ -837,6 +837,11 @@ export const pullDown = () => {
   scroll({ eventName: "onScrollEndDrag", contentOffset: down, targetContentOffset: down });
 };
 
+/** The window taken to another width, as an iPad's is by its corner. */
+export const resizeWindow = (width: number) => {
+  phone.width = width;
+  tell("window");
+};
 const WINDOW = {
   get width() {
     return phone.width;
@@ -972,7 +977,13 @@ standIn("react-native", () => ({
   }),
   Appearance: { getColorScheme: () => "light", setColorScheme: noop, addChangeListener: listener },
   I18nManager: { isRTL: false },
-  useWindowDimensions: () => WINDOW,
+  useWindowDimensions: () => {
+    useSyncExternalStore(
+      (changed) => hear("window", changed).remove,
+      () => phone.width,
+    );
+    return WINDOW;
+  },
   useColorScheme: () => "light",
   processColor: (c: unknown) => c,
 }));
@@ -1282,8 +1293,14 @@ function BarItems({ items }: { items: BarItem[] }) {
     );
   });
 }
+/** What the bar drawn last was told: as any of it changes, the system is given its items again. */
+let barTold: Props = {};
+export const barOptions = (): Readonly<Props> => barTold;
 /** A screen's native bar: its title a heading, its items buttons and menus. */
 function Bar({ options: o = {} }: { options?: Props }) {
+  useEffect(() => {
+    barTold = o;
+  }, [o]);
   const slot = (render: Any) => (typeof render === "function" ? render({}) : null);
   return (
     <div data-bar="" data-tint={o.headerTintColor}>
