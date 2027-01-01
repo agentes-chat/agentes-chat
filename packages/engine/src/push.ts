@@ -1066,6 +1066,8 @@ export async function deliverPush(
   let phoneFailed = false;
   /** The phones' tokens whose sender may take the push later. */
   const later = new Set<string>();
+  /** The tokens of a phone's own rings (`voip`) that are refused for good. */
+  const refused: string[] = [];
 
   if (deps.push && phones.length > 0) {
     // How it presents and groups on an iPhone; Android takes neither.
@@ -1101,7 +1103,11 @@ export async function deliverPush(
     try {
       const results = await deps.push.send(messages);
       sent += results.filter((r) => r.ok).length;
-      gone.push(...results.filter((r) => r.unregistered).map((r) => r.token));
+      const rings = new Set(phones.filter(voip).map(tokenOf));
+      gone.push(...results.filter((r) => r.unregistered && !rings.has(r.token)).map((r) => r.token));
+      refused.push(
+        ...results.filter((r) => rings.has(r.token) && !r.ok && !r.skipped && !r.retryable).map((r) => r.token),
+      );
       // Phones answer one by one (FCM, APNs): one that may take it later (429, 5xx) lets the outbox try again. A
       // platform this server sends nothing to (`skipped`) is no failure: it would keep the others from a retry.
       for (const r of results) {
@@ -1159,10 +1165,14 @@ export async function deliverPush(
   if (gone.length > 0) {
     await db.delete(pushDevices).where(and(eq(pushDevices.userId, row.userId), inArray(pushDevices.token, gone)));
   }
-  // The token of its system's rings alone: the phone is there, and this call rings on it as a notification, at once.
-  const asNotice = phones.filter((d) => voip(d) && gone.includes(tokenOf(d))).map((d) => d.id);
-  if (asNotice.length > 0) {
-    await db.update(pushDevices).set({ voipToken: null }).where(inArray(pushDevices.id, asNotice));
+  // Its system's rings alone: the phone is there, and this call rings on it as a notification, at once. By the token
+  // itself: one the phone registered meanwhile stays, and rings.
+  if (refused.length > 0) {
+    const asNotice = phones.filter((d) => refused.includes(tokenOf(d))).map((d) => d.id);
+    await db
+      .update(pushDevices)
+      .set({ voipToken: null })
+      .where(and(inArray(pushDevices.id, asNotice), inArray(pushDevices.voipToken, refused)));
     await enqueue(db, {
       orgId: row.orgId,
       kind: "push.send",
@@ -1194,7 +1204,7 @@ export async function deliverPush(
       throw new PushError(`push not delivered: ${failures.map((f) => f.error).join("; ")}`, retryable, status);
     }
   }
-  return { sent, removed: gone.length - asNotice.length, failed: failures.length };
+  return { sent, removed: gone.length, failed: failures.length };
 }
 
 /** A notification in the words of its push, named after its workspace. */

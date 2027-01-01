@@ -1591,17 +1591,39 @@ describe("Android push (FCM)", () => {
     expect(await drain()).toEqual(["ios call_incoming"]);
   });
 
-  test("an iPhone whose system takes no ring any more rings as the others at once, and from then on", async () => {
+  test.each([
+    ["is gone", { unregistered: true }],
+    ["is refused, as by a key that can't send one", { unregistered: false, retryable: false, status: 403 }],
+  ])("an iPhone whose address for its own rings %s rings as the others at once, and from then on", async (_, answer) => {
     const { bia, push, drain, start, invite } = await called();
     const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
     await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });
-    push.unregistered.add(VOIP_BIA);
+    const { send } = push;
+    push.send = async (messages) =>
+      messages.some((m) => m.voip) ? messages.map((m) => ({ token: m.to, ok: false, ...answer })) : send(messages);
     await invite(await start());
     await drain();
     const [device] = await listPushDevices(f.db, bia.id);
     expect(device).toMatchObject({ token: TOKEN_BIA, voipToken: null });
     expect(push.sent).toMatchObject([{ to: TOKEN_BIA, category: "call_incoming" }]);
     expect((await pushJobs()).filter((p) => p.ring)).toHaveLength(1);
+  });
+
+  test("an iPhone given another address for its own rings as one was on its way to the old one rings there", async () => {
+    const { bia, push, drain, start, invite } = await called();
+    const iphone = { token: TOKEN_BIA, platform: "ios", locale: "en", appVersion: "0.1.40" } as const;
+    await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: VOIP_BIA });
+    const next = "c".repeat(64);
+    const { send } = push;
+    push.unregistered.add(VOIP_BIA);
+    push.send = async (messages) => {
+      await registerPushDevice(f.db, bia.id, { ...iphone, voipToken: next });
+      return send(messages);
+    };
+    await invite(await start());
+    await drain();
+    expect(push.sent).toMatchObject([{ to: next, voip: true }]);
+    expect(await listPushDevices(f.db, bia.id)).toMatchObject([{ token: TOKEN_BIA, voipToken: next }]);
   });
 
   test("a server that sends no Android push: the phone stays registered, and it is no failure", async () => {
