@@ -167,8 +167,7 @@ and its bar, the place read kept across sizes. The rest of this ADR stands.
    layouts, so what is open stays as it was: the scroll, what is being typed, what stands over it. Closed, the page is
    the phone's screen and the way back leads to the places. Only the places are drawn again in their column. A large
    screen is turned by whoever holds it, never by the app: a presentation and an agent's computer, which lay a phone
-   down, neither ask nor offer it there. Asked, an iPhone Duo goes white for a moment and stays as it was, and an
-   Android turns the whole app around.
+   down, neither ask nor offer it there. Asked, an iPhone Duo stays as it is, and an Android turns the whole app around.
 6. **The places beside a page count as in sight.** The router has one screen in front, the page, and would tell the lists
    beside it that nobody sees them: they hear the list come and go as focus instead (`ListFocus`).
 7. **A screen reads the width it has** (`useContentWidth`, `useReadableSide`), its column's or the window's, less what

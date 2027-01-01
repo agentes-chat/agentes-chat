@@ -58,7 +58,8 @@ export function ShowScreen({ id, at, follow }: { id: string; at: string | null; 
   const ready = !closed && live.room && live.loaded ? live.room : null;
   return (
     <View style={styles.screen}>
-      {inFront ? <StatusBar hidden animated style="light" /> : null}
+      {/* At once: with an animation, an iPhone lays the slides out inside it, and they flew in over white. */}
+      {inFront ? <StatusBar hidden style="light" /> : null}
       {ready ? (
         <Show room={ready} fileId={id} at={at} follow={follow} sideways={sideways} />
       ) : (

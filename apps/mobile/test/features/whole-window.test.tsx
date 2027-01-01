@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { openLive } from "../live";
+import { resizeWindow } from "../native";
 import { controls, phone, Stacked, show, swipeBack, until, words } from "../render";
 
 const { ImageViewer } = await import("../../src/features/files/ImageViewer");
@@ -26,12 +27,27 @@ for (const [what, screen] of [
     expect(phone.clock).toBe("light");
   });
 
+/** A presentation opened on a screen that size. */
+async function present(width: number, height: number) {
+  await openLive("slides", (id) => <ShowScreen id={id} at={null} follow={null} />, { width, height });
+  await until(() => expect(controls()).toContain("Notes"));
+}
+const turning = () => controls().includes("Turn the phone sideways");
+
 test("on a phone a presentation lies down as it opens; a large screen is turned by whoever holds it alone", async () => {
-  const opened = async (width: number, height: number) => {
-    await openLive("slides", (id) => <ShowScreen id={id} at={null} follow={null} />, { width, height });
-    await until(() => expect(controls()).toContain("Notes"));
-    return { laid: phone.turns.includes("lying down"), offered: controls().includes("Turn the phone sideways") };
-  };
-  expect(await opened(390, 844)).toEqual({ laid: true, offered: true });
-  expect(await opened(669, 951)).toEqual({ laid: false, offered: false });
+  await present(390, 844);
+  expect(phone.turns).toContain("lying down");
+  expect(turning()).toBe(true);
+  await present(669, 951);
+  expect(phone.turns).not.toContain("lying down");
+  expect(turning()).toBe(false);
+});
+
+test("a presentation that laid the closed device down lets go of it as the device opens", async () => {
+  await present(390, 844);
+  await act(async () => {
+    phone.height = 951;
+    resizeWindow(669);
+  });
+  expect(phone.turns.at(-1)).toBe("any way");
 });
