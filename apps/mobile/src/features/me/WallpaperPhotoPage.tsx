@@ -7,7 +7,6 @@ import { WALLPAPER_PAGE, wallpaperStrength } from "@agenteschat/ui/sky/wallpaper
 import { Canvas, Fill, Image } from "@shopify/react-native-skia";
 import { Stack, useIsFocused } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
@@ -20,6 +19,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { PageStatusBar } from "@/features/shared/UnderBar";
 import { useOrg } from "@/providers/org";
 import { Button, Glass, haptics, Text, useTheme, useToast } from "@/ui";
 import { goBack } from "@/ui/navigation";
@@ -205,7 +205,7 @@ function PhotoPreview({ photo }: { photo: NonNullable<ReturnType<typeof pickedWa
   );
   return (
     <View style={[styles.fill, { backgroundColor: page }]}>
-      {focused ? <StatusBar style="light" /> : null}
+      {focused ? <PageStatusBar style="light" /> : null}
       {ANDROID ? <Stack.Screen options={WHITE_BACK} /> : null}
       <PushedHeader
         title={

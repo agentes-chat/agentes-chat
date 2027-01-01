@@ -6,6 +6,7 @@ import { CallTop } from "@/features/calls/CallBar";
 import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
+import { ReconnectTop } from "@/features/shared/ReconnectBand";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
@@ -109,9 +110,11 @@ export default function AppScreens() {
   return (
     <AndroidTabsShown.Provider value={tabsShown}>
       <CallTop inside>
-        <Stack screenOptions={screenOptions} screenListeners={stackListeners} screenLayout={screenLayout}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        <ReconnectTop>
+          <Stack screenOptions={screenOptions} screenListeners={stackListeners} screenLayout={screenLayout}>
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </ReconnectTop>
       </CallTop>
     </AndroidTabsShown.Provider>
   );

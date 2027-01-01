@@ -55,7 +55,7 @@ import { withAlpha } from "@/ui/palette";
 import { os } from "@/ui/Text";
 import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
-import { useCallBarRoom } from "../calls/bar";
+import { useTopRoom } from "../calls/bar";
 import { useRowDirectory } from "../chat/row-data";
 import { isDashboardNotice } from "../dashboards/logic";
 import { notificationHref, notificationWebPath } from "../links/logic";
@@ -145,15 +145,16 @@ export function NoticeIsland() {
     if (snap.items.length) haptics.medium();
   }, [snap.seq, snap.items.length]);
 
-  // Never on the call's own buttons, nor on its green beside the camera: with a call on, all of it is under its bar.
-  const call = useCallBarRoom();
-  const camera = os === "ios" && insets.top >= CAMERA_INSET && call === 0;
+  // Never on a bar's own buttons (a call's, the dropped connection's), nor on its color beside the camera: with one up,
+  // all of it is under it.
+  const bars = useTopRoom();
+  const camera = os === "ios" && insets.top >= CAMERA_INSET && bars === 0;
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  const top = islandTop(shape, insets.top + call, camera, os);
+  const top = islandTop(shape, insets.top + bars, camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);
@@ -235,7 +236,7 @@ export function NoticeIsland() {
             {shape === "small" ? (
               <ReminderBackdrop camera={camera} width={width} />
             ) : (
-              <NoticeBackdrop n={lead.n} width={width} top={call ? top - insets.top - call : top} height={h} />
+              <NoticeBackdrop n={lead.n} width={width} top={bars ? top - insets.top - bars : top} height={h} />
             )}
             <Animated.View style={[styles.content, reveal]}>
               <Animated.View
@@ -294,7 +295,7 @@ function useAgentColor(n: AppNotification) {
 }
 
 /**
- * The glass reaches the top edge, or the call's bar, `top` over it, and fades back into the conversation, beyond the
+ * The glass reaches the top edge, or a bar of the app's, `top` over it, and fades back into the conversation, beyond the
  * touch area.
  */
 function NoticeBackdrop({

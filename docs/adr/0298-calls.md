@@ -233,8 +233,9 @@ over every page with the call's name, its clock, the microphone and Leave; a tap
 out under it, native bars too, as under a taller status bar (`CallTop`): once around the workspace's own pages, and
 once around the whole app for the sign-in, the first run, an invitation or a suspended workspace. A sheet, the call's
 page among them, comes over it, and slides shown or a computer lying down have the screen to themselves
-(`useNoCallBar`). There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds
-the one that is up, or on its way, and shows the call in it, and a second ring waits for the first. One on its way out
+(`useNoTopBar`). The band of a dropped connection (`ReconnectBand.tsx`) makes its room the same way (`UnderBar`), under
+the call's bar while both are up.
+There is one call page at most (`page.ts`): every way to a call, a link or a notification too, finds the one that is up, or on its way, and shows the call in it, and a second ring waits for the first. One on its way out
 takes no call: the next one opens a page of its own. The app has no screens yet as a call's link starts it: another call
 asked for then shows in the page they bring, or opens once they are up. One other person or agent fills the page, their
 face, name and state where the ring had them (`RingPage`, `RingScene`), so answering or unlocking the phone moves
