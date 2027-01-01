@@ -59,11 +59,36 @@ public class SystemCallsModule: Module {
       AsyncFunction("forget") { (server: String, user: String) in
         SystemCalls.shared?.desk.forget(server: server, user: user)
       }.runOnQueue(.main)
+
+      // Whether the person lets Siri use the app; nil: they weren't asked yet.
+      Function("siri") { () -> Bool? in
+        let said = INPreferences.siriAuthorizationStatus()
+        return said == .notDetermined ? nil : said == .authorized
+      }
+
+      AsyncFunction("askSiri") { (promise: Promise) in
+        INPreferences.requestSiriAuthorization { promise.resolve($0 == .authorized) }
+      }.runOnQueue(.main)
+
+      // Whom Siri can call by name, whoever they talk to most first: it may learn to hear only the first ones.
+      AsyncFunction("names") { (people: [CallName]) in
+        let names = CallNames(people: people.map { CallNames.Someone(id: $0.id, name: $0.name, target: $0.target) })
+        names.leave()
+        INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: names.people.map(\.name)), of: .contactName)
+      }
     #else
       Constant("on") { false }
     #endif
   }
 }
+
+#if SYSTEM_CALLS
+  struct CallName: Record {
+    @Field var id = ""
+    @Field var name = ""
+    @Field var target: [String: String] = [:]
+  }
+#endif
 
 /// Made as the app launches: the system closes an app that a call was pushed to and that doesn't take it at once.
 public class SystemCallsAppDelegate: ExpoAppDelegateSubscriber {
@@ -75,15 +100,11 @@ public class SystemCallsAppDelegate: ExpoAppDelegateSubscriber {
       return true
     }
 
-    /// A call pressed in the Phone app's list.
     public func application(
       _ application: UIApplication, continue userActivity: NSUserActivity,
       restorationHandler: @escaping ([any UIUserActivityRestoring]?) -> Void
     ) -> Bool {
-      let call = userActivity.interaction?.intent as? INStartCallIntent
-      guard let handle = call?.contacts?.first?.personHandle?.value else { return false }
-      SystemCalls.shared?.desk.callBack(handle)
-      return true
+      PhoneCalls.take(userActivity)
     }
   #endif
 }
