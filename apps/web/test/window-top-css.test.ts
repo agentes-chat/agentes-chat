@@ -31,7 +31,7 @@ test("one token for the room the Mac app's window buttons take: 0 in a browser, 
 const UNDER_THE_BUTTONS = new Set([
   ".ac-winbtns", // the buttons themselves
   ".titlebar-strip", // what drags the window
-  ".reconnect-pill", // in the title bar's middle, between the two sides' buttons
+  ".reconnect-band", // the title bar itself while it shows, its words between the two sides' buttons
   ".sky-boot", // the start's picture, nothing to press
   ".ac-tip", // its place is set in script
   ".call-mini--window", // a window of its own, which the call fills

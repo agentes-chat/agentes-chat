@@ -171,14 +171,34 @@ html[data-desktop] .shell {
 html[data-desktop] :is(.sidebar__collapse, .sidebar__head-collapse) {
   display: none;
 }
-/* What floats at the window's top middle (the notice island, the reconnecting line) stays in the bar's middle, as on a
-   Mac, and centred, as far from the window's left edge as from Windows' buttons: a small window zoomed in narrows it
-   before its end would go under them. */
+/* The notice island stays in the bar's middle, as on a Mac, and centred, as far from the window's left edge as from
+   Windows' buttons: a small window zoomed in narrows it before its end would go under them. */
 html[data-window-buttons]:not([data-system-bar], [data-fullscreen]) .ni-wrap {
   padding-inline: calc(var(--titlebar-buttons) + var(--space-2));
 }
-html[data-window-buttons]:not([data-system-bar], [data-fullscreen]) .reconnect-pill {
-  max-width: calc(100vw - 2 * (var(--titlebar-buttons) + var(--space-2)));
+/* The live connection down (ReconnectBand's `data-reconnecting`): the whole bar is the band, over whatever covers the
+   window, and its words stand in the bar's middle, clear of the buttons at both its ends. */
+html[data-desktop][data-reconnecting] {
+  --window-top: var(--titlebar-h);
+}
+html[data-desktop][data-reconnecting] .titlebar {
+  z-index: var(--z-toast);
+  background: var(--warn-soft);
+  border-bottom-color: transparent;
+}
+html[data-desktop][data-reconnecting] .workspace-sky--bar {
+  display: none;
+}
+html[data-desktop] .reconnect-band {
+  align-items: center;
+  height: var(--titlebar-h);
+  padding-block: 0;
+  /* The longer of the two ends: the three buttons of the bar after a Mac's own, or Windows'. */
+  padding-inline: calc(
+    max(var(--titlebar-lights) + 3 * var(--control-h-sm) + 2 * var(--space-2), var(--titlebar-buttons)) +
+    var(--space-2)
+  );
+  background: none;
 }
 /* A new agent: the rail's logo starts under the window's bar, out of the strip that drags it (Linux keeps the system's
    title bar above the page). */
