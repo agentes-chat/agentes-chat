@@ -2,7 +2,7 @@ import { createContext, useContext, useLayoutEffect, useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { type SharedValue, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { barSides, clockOnBar } from "./bar-size";
+import { barSides, clockAtSide, clockOnBar } from "./bar-size";
 import { readableSide } from "./readable";
 
 const OS = Platform.OS === "android" ? "android" : "ios";
@@ -103,6 +103,17 @@ export function useBarSides(): SharedValue<{ start: number; end: number }> {
   const now = useAreaNow();
   const pad = isPad();
   return useDerivedValue(() => barSides(OS, { width: now.get(), right, clock, pad }), [right, clock, pad]);
+}
+
+/**
+ * What that bar keeps before what stands in it where its buttons are under the clock, past the screen's end (an iPhone
+ * Duo closed or on its side): after it, it keeps nothing. 0 where they stand on its line.
+ */
+export function useBarAside(): number {
+  const insets = useSafeAreaInsets();
+  const width = useAreaWidth();
+  if (insets.right === 0 || !clockAtSide(OS, insets)) return 0;
+  return barSides(OS, { width, right: insets.right, clock: 0, pad: isPad() }).start;
 }
 
 /**

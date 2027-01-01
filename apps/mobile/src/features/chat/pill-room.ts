@@ -88,6 +88,13 @@ export function duoRoom(screen: number, clock: number, back = 0): number {
 }
 
 /**
+ * The same room where an iPhone Duo keeps the bar's buttons under the clock, at the window's side (closed, or on its
+ * side): all of the line but what the bar keeps before it (`start`). It keeps nothing after it, so what it sets in its
+ * middle stands half of `start` past the page's: the pill leaves that much at its end.
+ */
+export const asideRoom = (screen: number, start: number): number => Math.max(0, screen - start - 2 * CENTRED_AIR);
+
+/**
  * The conversation pill's room between the back button and the right buttons (`HeaderPill` on iOS): `extra` system
  * buttons besides "…" and `lead` points of our own views first in their group. `liquid`: iOS 26's glass bar; otherwise
  * 44-point buttons side by side (iOS before 26). Android's title has no pill to size: it takes the room its native bar

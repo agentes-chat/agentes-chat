@@ -26,7 +26,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { useClockOnBar, useContentWidth } from "@/ui/area";
+import { useBarAside, useClockOnBar, useContentWidth } from "@/ui/area";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
 import { WordCutText } from "@/ui/WordCutText";
@@ -34,6 +34,7 @@ import { useBarStill } from "../shared/useBarStill";
 import { type StatusWords, wordsOf } from "../status/logic";
 import { StatusWordsText } from "../status/StatusWords";
 import {
+  asideRoom,
   centredRoom,
   duoRoom,
   materialBarTitleRoom,
@@ -205,11 +206,16 @@ function GlassPill({
   const reduced = useReducedMotion();
   const screen = useContentWidth();
   const clock = useClockOnBar();
-  const room = !sides
+  const aside = useBarAside();
+  const past = sides ? aside : 0;
+  const slot = !sides
     ? pillRoom(screen - clock, extraActions, leadRoom, LIQUID)
     : clock > 0
       ? duoRoom(screen, clock, sides.back)
-      : centredRoom(screen, sides.left, sides.right, LIQUID, sides.back);
+      : past > 0
+        ? asideRoom(screen, past)
+        : centredRoom(screen, sides.left, sides.right, LIQUID, sides.back);
+  const room = slot - past;
 
   const [nameWidth, setNameWidth] = useState<number | null>(null);
   const [lineWidth, setLineWidth] = useState(0);
@@ -241,7 +247,7 @@ function GlassPill({
     set(Math.ceil(e.nativeEvent.layout.width));
 
   return (
-    <View style={[styles.slot, { width: room }]} pointerEvents="box-none">
+    <View style={[styles.slot, { width: slot, paddingEnd: past }]} pointerEvents="box-none">
       {/* What the words measure, whole, with no room limit. */}
       <View
         style={styles.measure}
