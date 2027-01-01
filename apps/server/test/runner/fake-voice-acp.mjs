@@ -64,6 +64,7 @@ else {
     start: "acp",
     args,
     cwd: process.cwd(),
+    project: existsSync(".git/HEAD"),
     home: HOME,
     configDir: process.env.OPENCODE_CONFIG_DIR ?? null,
     agent,

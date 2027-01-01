@@ -29,6 +29,7 @@ import {
   withSignIn,
   yieldRoute,
 } from "./accounts";
+import { markAgyProject } from "./agy-folder";
 import { agySignInOf, agyVoiceHome } from "./agy-home";
 import {
   type BrainManagerOptions,
@@ -982,7 +983,7 @@ export class VoiceBrains implements RouteHolder {
   private async openAcp(kind: VoiceKind, launch: Launch, dir: string, id: string, how: OpenHow) {
     const code = randomUUID().slice(0, 8);
     const system = withCheck(plainFileMentions(voiceSystem(launch)), code);
-    const voice = await this.acpLaunch(kind, launch, { dir, system });
+    const voice = await this.acpLaunch(kind, launch, { dir, cwd: how.cwd, system });
     if (!voice) return "never";
     // Some leave files in the temp folder that nothing deletes: 5 MB for each OpenCode that is killed.
     const env = { ...voice.env, ...runTmpEnv(this.tmpOf(id)) };
@@ -990,7 +991,11 @@ export class VoiceBrains implements RouteHolder {
   }
 
   /** What that CLI is started with in `dir`, its own home; null for a sign-in it can't stay open on. */
-  private async acpLaunch(kind: VoiceKind, launch: Launch, at: { dir: string; system: string }) {
+  private async acpLaunch(
+    kind: VoiceKind,
+    launch: Launch,
+    { cwd, ...at }: { dir: string; cwd: string; system: string },
+  ) {
     const { home, opencodeKey: key } = launch.signIn;
     // The computer's own sign-ins and the free tier, which may train on what it reads, start for each answer.
     if (kind === "opencode")
@@ -1003,6 +1008,7 @@ export class VoiceBrains implements RouteHolder {
     const signIn = home ? agySignInOf(home) : null;
     if (!signIn) return null;
     agyVoiceHome(at.dir, signIn, at.system);
+    markAgyProject(cwd);
     return { ...AGY_VOICE, env: accountEnv("antigravity", at.dir, withoutContainers(withoutSignIns(process.env))) };
   }
 

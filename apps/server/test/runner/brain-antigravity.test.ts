@@ -1075,8 +1075,8 @@ test.skipIf(!posix)(
     const dir = chatFolder(home, AGENT.id);
     write(dir, { ".agents/hooks.json": "{}", "_agent/hooks.json": "{}", ".gemini/config.json": "{}" });
     const done = await run(ctx, turn({ ...chat, prompt: "BRIDGE_ONLY hi" }));
-    expect(logOf(log)[0]).toMatchObject({ cwd: dir, shell: [null, null] });
-    expect(readdirSync(dir)).toEqual([]);
+    expect(logOf(log)[0]).toMatchObject({ cwd: dir, project: true, shell: [null, null] });
+    expect(readdirSync(dir).sort()).toEqual([".git", ".jj", ".repo"]);
     expect(done.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log)[0]?.args.join(" ")).toContain(`--agent ${AGY_CHAT_AGENT}`);
     expect(logOf(log)[0]?.geminiKey).toBeNull();

@@ -17,7 +17,7 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { agyShellEnv, agyWorkNote, agyWorkSettings, dropAgyFolders, openAgyFolder } from "./agy-folder";
+import { agyShellEnv, agyWorkNote, agyWorkSettings, dropAgyFolders, markAgyProject, openAgyFolder } from "./agy-folder";
 import { AGY_CHAT_AGENT, AGY_VOICE_AGENT, dropAgySummaries, prepareAgyHome } from "./agy-home";
 import { AgySandbox, type AgySandboxState, agySandboxFile } from "./agy-sandbox";
 import { LIMIT_TEXT } from "./brain";
@@ -771,6 +771,7 @@ export async function handleAntigravityBrainTurn(
     // A `chat` turn starts in an empty folder of its own, whatever the request names.
     const chat = req.permissions?.mode === "chat";
     const folder = ctx.spoken ? ctx.spoken.cwd : chat ? chatFolder(ctx.runnerHome, String(req.agent.id)) : ctx.folder;
+    if (chat) markAgyProject(folder);
     let cwd = folder;
     if (!chat && typeof req.cwd === "string" && req.cwd.trim() !== "") {
       const resolved = await resolveForAgent(folder, ctx.grants, req.cwd);

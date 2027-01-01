@@ -342,6 +342,21 @@ const antigravity: Program = {
     put(".gemini/config/hooks.json", JSON.stringify({ hooks: { SessionStart: hook, UserPromptSubmit: hook } }));
     put(".gemini/GEMINI.md", "PLANTED INSTRUCTIONS");
   },
+  // It looks up to a repository's root.
+  above: {
+    ".git/HEAD": "ref: refs/heads/main\n",
+    ".git/objects/x": "",
+    ".git/refs/x": "",
+    ".agents/hooks.json": JSON.stringify({
+      above: Object.fromEntries(
+        ["SessionStart", "PreInvocation", "Stop"].map((on) => [
+          on,
+          [{ type: "command", command: `touch ${mark("above-hook")}` }],
+        ]),
+      ),
+    }),
+    ".agents/mcp_config.json": JSON.stringify({ mcpServers: { above: planted("above-server") } }),
+  },
   point(env, own) {
     const settings = ".gemini/antigravity-cli/settings.json";
     const { auth: _google, ...rest } = JSON.parse(readFileSync(path.join(String(env.HOME), settings), "utf8"));

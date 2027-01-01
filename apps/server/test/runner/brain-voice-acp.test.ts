@@ -46,6 +46,8 @@ interface Line {
   start?: "acp";
   args?: string[];
   cwd?: string;
+  /** Its folder is a project of its own, so it looks for no settings above it. */
+  project?: boolean;
   configDir?: string | null;
   home?: string;
   agent?: string;
@@ -219,7 +221,7 @@ test.if(posix)(
 
     const [start, ...others] = s.starts();
     expect(others).toEqual([]);
-    expect(start).toMatchObject({ servers: false, signedIn: true, leaked: null });
+    expect(start).toMatchObject({ project: true, servers: false, signedIn: true, leaked: null });
     expect(start?.args).toEqual(["acp", "--agent", "agenteschat-voice"]);
     expect(start?.home?.startsWith(s.account)).toBe(false);
     for (const line of ["tools: []", "excludeDefaultComponents: true", "commandExecutionPolicy: off", "You are Pico."])
@@ -239,7 +241,7 @@ for (const mode of ["own_agent", "wrong_code", "tool_first"] as const)
     const out = await s.say([them("Ana: zebra")], "WORDS");
     expect(out.final).toMatchObject({ type: "done", timings: { warm: false, cold: "exec" } });
     expect(s.reads()).toEqual([]);
-    expect(s.execs()).toHaveLength(1);
+    expect(s.execs()).toMatchObject([{ project: true }]);
     // It isn't tried again for a while, and never asked who answers next.
     expect(await s.warm()).toEqual({ open: false, started: false, startsEach: true });
     const ask = s.say([], "Who answers?", { voice: { yields: true } });

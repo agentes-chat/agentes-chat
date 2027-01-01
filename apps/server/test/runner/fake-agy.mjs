@@ -56,6 +56,7 @@ if (env.FAKE_AGY_LOG) {
     `${JSON.stringify({
       args,
       cwd: process.cwd(),
+      project: existsSync(".git/HEAD"),
       home: env.HOME ?? null,
       run: env.AGENTES_MCP_RUN ?? null,
       token: env.AGENTES_MCP_TOKEN ?? null,
