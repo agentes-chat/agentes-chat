@@ -381,7 +381,7 @@ const bareEmoji = (e: string) => e.trim().replace(/\uFE0F/g, "");
 export const socialChoice = (emoji: string) =>
   Object.keys(SOCIAL_REACTIONS).find((e) => bareEmoji(e) === bareEmoji(emoji)) ?? null;
 /** The social reactions as stored (`normalizeReaction`), with and without the variation selector. */
-const SOCIAL_REACTION_VALUES = [
+const socialReactionValues = () => [
   ...new Set(Object.keys(SOCIAL_REACTIONS).flatMap((e) => [normalizeReaction(e), bareEmoji(e)])),
 ];
 
@@ -1534,7 +1534,7 @@ export async function routeMessage(
           eq(messageReactions.orgId, message.orgId),
           sql`${messageReactions.agentId} is not null`,
           gt(messageReactions.createdAt, since),
-          inArray(messageReactions.reaction, SOCIAL_REACTION_VALUES),
+          inArray(messageReactions.reaction, socialReactionValues()),
           eq(messages.channelId, message.channelId),
           eq(messages.authorUserId, message.authorUserId ?? ""),
           gt(messages.createdAt, since),

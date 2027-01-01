@@ -416,7 +416,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         approvedReach(db, appId),
         carried.length > 0
           ? db
-              .select({ id, broken, answer: workspaceAppLending, isLent: isLentNowSql })
+              .select({ id, broken, answer: workspaceAppLending, isLent: isLentNowSql() })
               .from(workspaceAppAccounts)
               .leftJoin(workspaceAppLending, itsAnswer)
               .where(inArray(id, carried))

@@ -40,7 +40,7 @@ const mayShowSql = () => sql`(${visits.certificateAccountId} is null or exists (
   join workspace_app_browsers b on b.app_id = workspace_app_accounts.app_id and b.need = ${visits.need}
     and b.certificates ? workspace_app_accounts.account
   where workspace_app_accounts.id = ${visits.certificateAccountId} and workspace_app_accounts.broken is null
-    and (workspace_app_accounts.person_user_id is null or ${isLentNowSql})))`;
+    and (workspace_app_accounts.person_user_id is null or ${isLentNowSql()})))`;
 /** A person's word for it stands: its Need is on that computer still, and so is what it shows. */
 export const isApprovedSql = () => sql`(exists (select 1 from workspace_app_browsers b
   join machines m on m.id = b.machine_id and m.deleted_at is null

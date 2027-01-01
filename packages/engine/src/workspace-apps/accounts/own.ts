@@ -72,11 +72,12 @@ export function whoseOwn(caller: AppCaller, named: string | undefined): string |
  * Over a row of `workspace_app_accounts`: whether the app may be lent it now by whoever's own it is. A member whose account
  * is in use (ADR 0414 §5), and whom the app is open to. What isn't so now may be so again, and nothing is removed for it here.
  */
-export const isLentNowSql: SQL<boolean> = lendsNowSql({
-  orgId: sql`workspace_app_accounts.org_id`,
-  person: sql`workspace_app_accounts.person_user_id`,
-  appId: sql`workspace_app_accounts.app_id`,
-});
+export const isLentNowSql = (): SQL<boolean> =>
+  lendsNowSql({
+    orgId: sql`workspace_app_accounts.org_id`,
+    person: sql`workspace_app_accounts.person_user_id`,
+    appId: sql`workspace_app_accounts.app_id`,
+  });
 
 /** What a person agreed to of an account of theirs, once for all they have by its name (ADR 0408 §7). */
 export interface AccountYes {
@@ -451,7 +452,7 @@ export async function awaitingYes(db: Executor, appId: string, declared: Declare
         inArray(accounts.account, names),
         eq(lending.away, true),
         isNull(accounts.broken),
-        isLentNowSql,
+        isLentNowSql(),
       ),
     )
     .orderBy(accounts.account, accounts.personUserId);

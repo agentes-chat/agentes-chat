@@ -10,11 +10,11 @@ import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps
  * Where it is: what it runs or waits for now, the first of them, or the Step it halted on. The table is named in full: a
  * select from it alone writes its columns bare, and in there `id` is the Step's.
  */
-const step = sql<string | null>`coalesce(${executions.halt}->>'op', (
+const stepSql = () => sql<string | null>`coalesce(${executions.halt}->>'op', (
   select s.name from ${steps} s where s.execution_id = workspace_app_executions.id and s.state = 'open'
   order by s.aside, s.kind = 'do' desc, s.created_at, s.id limit 1))`;
 /** The agent whose answer it waits for (ADR 0409 §12), and whether that began. */
-const agent = sql<{ need: string; state: "waiting" | "working" } | null>`(
+const agentSql = () => sql<{ need: string; state: "waiting" | "working" } | null>`(
   select json_build_object('need', a.need, 'state', case when a.state = 'running' then 'working' else 'waiting' end)
   from ${steps} s join ${assignments} a on a.id = s.waits_for_assignment
   where s.execution_id = workspace_app_executions.id and s.state = 'open' and ${isOpenSql(sql`a.state`)}
@@ -25,8 +25,8 @@ const listed = () => ({
   title: executions.title,
   link: executions.link,
   state: executions.state,
-  step,
-  agent,
+  step: stepSql(),
+  agent: agentSql(),
   browser: waitOfSql(sql`workspace_app_executions.id`),
   startedAt: executions.createdAt,
   endedAt: executions.endedAt,
