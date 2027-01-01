@@ -4988,7 +4988,8 @@ export const ptBR = {
       title: "Assinatura",
       of: "Assinatura de {{name}}",
       everyones: "Assinatura padrão",
-      everyonesHelp: "Para mudar a de um agente só, abra E-mail na página dele e depois Configurações de e-mail.",
+      everyonesHelp:
+        "Para mudar a assinatura de um agente só, abra E-mail na página dele e depois Configurações de e-mail.",
       made: "Feita para {{name}}",
       madeOne: "Feita para o agente",
       madeEach: "Feita para cada agente",

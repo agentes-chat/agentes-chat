@@ -4565,7 +4565,7 @@
       "title": "Handtekening",
       "of": "Handtekening van {{name}}",
       "everyones": "Standaardhandtekening",
-      "everyonesHelp": "Om alleen die van één agent te wijzigen, open je E-mail op de pagina van die agent en dan E-mailinstellingen.",
+      "everyonesHelp": "Wil je alleen de handtekening van één agent wijzigen? Open dan E-mail op zijn pagina en daarna E-mailinstellingen.",
       "made": "Gemaakt voor {{name}}",
       "madeOne": "Gemaakt voor de agent",
       "madeEach": "Gemaakt voor elke agent",
@@ -4591,7 +4591,7 @@
       "use": "Deze afbeelding gebruiken",
       "follow": "Die van de werkruimte gebruiken",
       "follows": "{{name}} ondertekent zoals de werkruimte",
-      "madeForIt": "Een afbeelding voor elke agent"
+      "madeForIt": "Voor elke agent een eigen afbeelding"
     },
     "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {

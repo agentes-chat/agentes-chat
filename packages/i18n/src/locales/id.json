@@ -4395,7 +4395,7 @@
       "title": "Tanda tangan",
       "of": "Tanda tangan {{name}}",
       "everyones": "Tanda tangan bawaan",
-      "everyonesHelp": "Untuk mengubah milik satu agen saja, buka Email di halamannya, lalu Pengaturan email.",
+      "everyonesHelp": "Untuk mengubah tanda tangan satu agen saja, buka Email di halamannya, lalu Pengaturan email.",
       "made": "Dibuat untuk {{name}}",
       "madeOne": "Dibuat untuk agen",
       "madeEach": "Dibuat untuk setiap agen",

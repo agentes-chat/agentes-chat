@@ -288,7 +288,7 @@ describe("the workspace's", () => {
     expect(on().getAllByRole("img", { name: /, Acme$/ }).length).toBeGreaterThan(1);
     expect(words()).not.toContain("To change just one agent's");
     await press("About Default signature");
-    expect(words()).toContain("To change just one agent's, open Email on its page, then Email settings.");
+    expect(words()).toContain("To change just one agent's signature, open Email on their page, then Email settings.");
     await press("A picture made for each agent");
     expect(phone.opened.at(-1)).toBe("/settings/email-signature");
   });

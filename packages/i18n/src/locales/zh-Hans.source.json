@@ -11109,7 +11109,7 @@
     "value": "Default signature"
   },
   "agentEmail.signature.everyonesHelp": {
-    "value": "To change just one agent's, open Email on its page, then Email settings."
+    "value": "To change just one agent's signature, open Email on their page, then Email settings."
   },
   "agentEmail.signature.made": {
     "value": "Made for {{name}}"

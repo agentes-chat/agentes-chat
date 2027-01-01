@@ -22,7 +22,7 @@ export type AgentMailPicture = schema.AgentMailPicture;
 
 const { agentMailItems } = schema;
 
-/** What every agent signs with until somebody chooses. */
+/** What an agent signs with until somebody chooses. */
 const MADE: AgentSignature = { kind: "made", background: "color", logo: true, line: null };
 /** The lines a signature of words alone has, its name and the last one aside. */
 const TEXT_LINES = 2;

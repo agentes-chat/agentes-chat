@@ -5332,7 +5332,7 @@ export const en = {
       /** What an agent signs with until it has its own: a card of the workspace's settings, and the editor it opens. */
       everyones: "Default signature",
       /** Behind its ⓘ: where one agent's is, `agentPage.tabs.email` then `agentEmail.settings`. */
-      everyonesHelp: "To change just one agent's, open Email on its page, then Email settings.",
+      everyonesHelp: "To change just one agent's signature, open Email on their page, then Email settings.",
       /** Which of the three it is: three tabs side by side, and a line in the settings. */
       made: "Made for {{name}}",
       /** The first tab again: for an agent whose name is too long to stand in it, and for all of them at once. */
