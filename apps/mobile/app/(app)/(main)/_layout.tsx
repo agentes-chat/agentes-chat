@@ -28,9 +28,10 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 /**
  * The stack's listeners: the slide's hold on the shared clock (`slideListeners`), the lightbox told as a screen
  * starts to come or go (`noteScreenMove`: it comes back as the screen it opened over slides back in), a large window's
- * list told as the page beside it goes (`columns.leaves`), and a screen opened in place (`stillHref`) dropping that mark once it is up, so going back slides as from any pushed screen. A
- * conversation drops it itself too (`useSettleStill`); any other page opened beside a large window's list (ADR 0212)
- * and a start screen that isn't a conversation have only this.
+ * list told as the page beside it goes (`columns.leaves`), and a screen opened in place (`stillHref`) dropping that mark
+ * once it is up, so going back slides as from any pushed screen. A conversation drops it itself too (`useSettleStill`);
+ * any other page opened beside a large window's list (ADR 0212) and a start screen that isn't a conversation have only
+ * this.
  */
 const stackListeners = ({
   navigation,
@@ -93,7 +94,8 @@ const screenLayout = ({
 
 /** The stack in the window's columns (ADR 0212), and there nothing of its own behind its screens: the places are. */
 const layout = (stack: ComponentProps<typeof Columns>) => <Columns {...stack} />;
-const SEEN_THROUGH = { nativeContainerStyle: { backgroundColor: "transparent" } } as const;
+const NOTHING = { backgroundColor: "transparent" } as const;
+const SEEN_THROUGH = { nativeContainerStyle: NOTHING } as const;
 
 /**
  * The app's screens: the tabs, and the screens pushed over them and over the bar at their foot with the platform's push
@@ -169,8 +171,7 @@ function useScreenOptions() {
     // Screens that only find where to go and replace themselves: no bar, no slide.
     const bare = { ...base, animation: "none" as const };
     const own: Record<string, NativeStackNavigationOptions> = {
-      // In a large window's columns the places stand under the stack, seen through its root.
-      "(tabs)": inColumns ? { ...base, contentStyle: { backgroundColor: "transparent" } } : base,
+      "(tabs)": base,
       "chat/[channelId]": chat,
       "block/[id]": solid,
       // A message's table in full screen: its header row stands below an opaque bar as the rows scroll under it.
@@ -222,7 +223,10 @@ function useScreenOptions() {
     };
     return ({ route }: { route: NativeStackRoute }): NativeStackNavigationOptions => {
       const options = own[route.name] ?? page;
-      if (isStill(route.params) || (taken !== null && route.key === taken)) return { ...options, animation: "none" };
+      if (isStill(route.params)) return { ...options, animation: "none" };
+      if (route.key === taken) return { ...options, animation: "none" };
+      // In a large window's columns the places stand under the stack, seen through its root.
+      if (inColumns && route.name === "(tabs)") return { ...options, contentStyle: NOTHING };
       if (route.name === CONVERSATION) {
         const slide = conversationSlide(iosVersion, reducedMotion, route.params);
         if (slide) return { ...options, ...slide };
