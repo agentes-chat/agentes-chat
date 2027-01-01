@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fakeBillingService } from "../../../web/test/billing-service";
 import { asked, controls, leavable, press, seedState, settle, show, tell, type, words } from "../render";
 
+const { Platform } = await import("react-native");
 const { DeletingNotice } = await import("../../src/features/chats/DeletingNotice");
 const { DeleteWorkspaceScreen } = await import("../../src/features/settings/DeleteWorkspaceScreen");
 
@@ -28,7 +29,7 @@ const said = () => plain(words());
 /** What is drawn unseen, its room kept. */
 const unseen = () => plain([...document.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent).join());
 const ON_WEB = "To cancel the renewal, use the web.";
-const RENEWS = `Paid until Aug 20, 2027, then renews for $360. ${ON_WEB}`;
+const RENEWS = `Paid until Aug 20, 2027, then renews. ${ON_WEB}`;
 const SHORT = `Your plan is paid until Aug 20, 2027, then renews. ${ON_WEB}`;
 const MOVE = "Move plan to Northwind Support";
 const renewing = { name: "Team", next: { on: "2027-08-20", amount: "$360" } };
@@ -57,6 +58,20 @@ const deleting = (minutes = 0) => ({
     requestedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
     requestedBy: null,
   },
+});
+
+test("what the renewal costs is said on Android alone", async () => {
+  const { OS } = Platform;
+  Platform.OS = "android";
+  try {
+    await show(<DeleteWorkspaceScreen />, { state: billed(renewing) });
+    expect(said()).toContain(RENEWS.replace("renews.", "renews for $360."));
+  } finally {
+    Platform.OS = OS;
+  }
+  await show(<DeleteWorkspaceScreen />, { state: billed(renewing) });
+  expect(said()).toContain(RENEWS);
+  expect(said()).not.toContain("$");
 });
 
 test("deleting the only workspace tells its payer the plan goes on renewing, with nothing to press toward a payment", async () => {

@@ -7,6 +7,7 @@ import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { planPriceShowsHere } from "@/lib/store";
 import { Button, GroupedList, GroupedRow, useToast, WordsBones } from "@/ui";
 import { ROW_SMALL } from "@/ui/Grouped";
 import { useRefetchOnReturn } from "../shared/hooks";
@@ -37,7 +38,7 @@ export function usePlanKept(orgId: string) {
     late,
     renews: !facts?.ends,
     date: day && keepWhole(planDay(i18n.language, day)),
-    price: facts?.next?.amount,
+    price: planPriceShowsHere() ? facts?.next?.amount : undefined,
     onWeb: t("mobile.settings.plan.onWeb"),
   };
 }
