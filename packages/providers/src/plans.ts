@@ -153,7 +153,9 @@ export const CODING_PLANS = {
       // Every M Plan tier has M4 (platform.minimax.io/docs/coding-plan/intro, read 2026-12-16). Its list
       // (`/v1/models`) needs the key, which only the computer holds, so this table is the plan's whole list.
       models: [
-        { id: "MiniMax-M3.1-Flash[1m]", label: "MiniMax M3.1 Flash", alias: "sonnet" },
+        // DeepSeek-Flash is DeepSeek V4.1 Flash served on the M Plan (platform.minimax.io/docs/m-plan/intro).
+        { id: "DeepSeek-Flash[1m]", label: "DeepSeek Flash", alias: "sonnet" },
+        { id: "MiniMax-M3.1-Flash[1m]", label: "MiniMax M3.1 Flash" },
         { id: "MiniMax-M4[1m]", label: "MiniMax M4", alias: "opus", tag: "smart" },
       ],
     },
