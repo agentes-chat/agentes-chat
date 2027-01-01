@@ -12,6 +12,7 @@ import { Glob } from "bun";
 import { MessageBody } from "@/chat/MessageBody";
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
 import { TableEditor, TableView } from "@/components/artifacts/views";
+import { MarkedProse, ProseDiff } from "@/components/ProseDiff";
 import { createI18n } from "@/i18n";
 import { inlineWords, Markdown, renderInline } from "@/lib/markdown";
 import { appCss } from "./app-css";
@@ -578,6 +579,21 @@ describe("Markdown tables", () => {
       expect(cells(body([wide, small, wide, closed].join("\n\n")))).toEqual([20, 3, 20, 20]);
       cleanup();
       expect(cells(render(<Markdown source={[small, wide, closed].join("\n\n")} />).container)).toEqual([3, 20, 20]);
+    }, 60_000);
+
+    test("a change to a text shares it between its blocks", () => {
+      const before = [wide, "old", wide].join("\n\n");
+      const after = before.replace("old", "new");
+      const marked = render(<MarkedProse before={before} after={after} label="c" />).container;
+      expect(cells(marked)).toEqual([20, 20]);
+      cleanup();
+      const lines = ["add", "del"].flatMap((kind) =>
+        wide.split("\n").map((text) => ({ kind: kind as "add" | "del", text })),
+      );
+      expect(cells(render(<ProseDiff lines={lines} label="c" />).container)).toEqual([20, 20]);
+      cleanup();
+      const alone = lines.filter((l) => l.kind === "add");
+      expect(cells(render(<ProseDiff lines={alone} label="c" />).container)).toEqual([1_000 * 10]);
     }, 60_000);
 
     test("ordinary ones are each as they are alone", () => {

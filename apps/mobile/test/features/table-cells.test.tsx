@@ -6,6 +6,7 @@ import { press, show, tell } from "../render";
 const { Table } = await import("../../src/features/chat/MessageSpans");
 const { MessageText } = await import("../../src/features/chat/MessageText");
 const { WikiDoc } = await import("../../src/features/wiki/WikiDoc");
+const { MarkedProse, ProseDiff } = await import("../../src/features/shared/ProseDiff");
 
 const { fitTableColumns, tableColumnWidths } = await import("../../src/features/chat/logic");
 
@@ -100,6 +101,15 @@ describe("several tables in one text", () => {
     },
     60_000,
   );
+
+  test("a change to a text shares it between its blocks", async () => {
+    const before = [wide, "old", wide].join("\n\n");
+    await show(<MarkedProse before={before} after={before.replace("old", "new")} />, { seed: false });
+    expect(document.querySelectorAll("*").length).toBeLessThan(2 * 3 * 1_000);
+    const lines = (["add", "del"] as const).flatMap((kind) => wide.split("\n").map((text) => ({ kind, text })));
+    await show(<ProseDiff lines={lines} />, { seed: false });
+    expect(document.querySelectorAll("*").length).toBeLessThan(2 * 3 * 1_000);
+  }, 60_000);
 
   test("one in a collapsed block counts with the others", async () => {
     await show(<MessageText body={`${wide}\n\n<details>\n<summary>More</summary>\n\n${wide}\n\n</details>`} />, {
