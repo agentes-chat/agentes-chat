@@ -33,7 +33,7 @@ export function BuildingGuideScreen({ topic }: { topic?: string }) {
       {guide.isSuccess && !guide.data ? <EmptyState size="inline" title={t("skills.one.goneTitle")} /> : null}
       {guide.data && !topic ? (
         <>
-          <GroupedHeader>{t("skills.one.who")}</GroupedHeader>
+          <GroupedHeader>{t("skills.one.agents")}</GroupedHeader>
           <GroupedList>
             <GroupedRow label={names.length > 0 ? joinNames(names, t) : t("skills.one.nobody")} labelLines={0} />
           </GroupedList>
