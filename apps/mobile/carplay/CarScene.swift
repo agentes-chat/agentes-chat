@@ -29,7 +29,12 @@ final class CarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
       hear(CarParts.sessionChanged) { [weak self] in
         if let self, CarParts.session() != session { start() }
       },
-      hear(CarParts.callChanged) { [weak self] in self?.home?.show(on: CarParts.current()) },
+      hear(CarParts.callChanged) { [weak self] in
+        guard let self else { return }
+        home?.show(on: CarParts.current())
+        // A channel's that ended with it isn't to be pressed: that would begin another. The server hears of it first.
+        if CarParts.current() == nil, reading != nil { read(after: 2) }
+      },
     ]
     taken = false
     start()
@@ -99,9 +104,10 @@ final class CarSceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     read()
   }
 
-  private func read() {
+  private func read(after seconds: Double = 0) {
     stopReading()
     reading = Task { [weak self] in
+      try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
       while !Task.isCancelled {
         await self?.readOnce()
         try? await Task.sleep(nanoseconds: UInt64(Self.every * 1_000_000_000))

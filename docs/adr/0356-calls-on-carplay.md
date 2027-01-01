@@ -28,7 +28,7 @@ nothing of people. A communication app has to place its calls through the phone'
    somebody is or what they do, never what a message says, which Apple forbids on that screen.
 3. **The car's side is Swift and needs none of the app's JavaScript.** The system opens it with the phone locked in a
    pocket and the app closed. It reads the server by itself, with the session the app leaves in the keychain
-   (`modules/car-link`), again every 15 seconds while it is in sight.
+   (`modules/car-link`), again every 15 seconds while it is in sight, and as a call of theirs ends.
 4. **Nothing on it sends the person to the phone.** Signed out, no connection, a server too old for it, calls off or no
    microphone are each told as they are, in one line.
 5. **Siri calls by name**: "Call Iris on agentes". Without an answer to that intent CarPlay doesn't list the app at all,
