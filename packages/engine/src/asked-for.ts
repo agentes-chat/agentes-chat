@@ -215,8 +215,9 @@ export async function tellOpened(
       union select i.id, ${says} from ${contextItems} i
         join ${messages} m on m.org_id = i.org_id and m.channel_id = any(i.channel_ids) and ${mayTell}
           and m.created_at <= i.covers_until
-          and case when i.kind = 'thread_summary' then coalesce(m.thread_id, m.id)::text = i.scope_id
-            else m.created_at >= i.created_at - make_interval(days => ${PERIOD_SUMMARY_READS_DAYS}) end
+          and m.created_at >= case when i.kind = 'thread_summary' then '-infinity'::timestamptz
+            else i.created_at - make_interval(days => ${PERIOD_SUMMARY_READS_DAYS}) end
+          and (i.kind <> 'thread_summary' or coalesce(m.thread_id, m.id)::text = i.scope_id)
         where i.org_id = ${ctx.orgId}::uuid and i.id = any(${uuidArray(more)})`),
   );
   const quotedIn = (quotes: QuoteRef[] | null) =>
