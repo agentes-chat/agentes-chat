@@ -30,8 +30,9 @@ scene() {
 }
 trouble=0
 wrong() { echo "::error::$*"; trouble=1; }
-# only_in <scene> <language>: what no other scene shows, a name or the last of what the app says there. An accent is read
-# as anything.
+# only_in <scene> <language>: what no other scene shows, a name or the last of what the app says there. An accent is
+# read as anything. `list` has nothing of its own, as its agents are on `live` too: those two are told apart by the app
+# having been left and opened again.
 only_in() {
   python3 - "$1" "$here/../../assets/locales/$2.json" << 'PY'
 import json, re, sys

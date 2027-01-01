@@ -62,10 +62,11 @@ final class CallDesk {
   static let ringSeconds: TimeInterval = 45
   /// What a request needs to reach the server once nothing else keeps the app at work.
   static let sendSeconds: TimeInterval = 20
-  /// How long a call is asked for again where the system takes none yet.
+  /// How long a call is asked for again where the system takes none yet, and how soon after each refusal.
   static let earlySeconds: TimeInterval = 4
-  /// What the system is asked first has gone by then.
-  static let leadSeconds: TimeInterval = 0.1
+  static let againSeconds: TimeInterval = 0.1
+  /// A refusal comes within this: an asking that has no answer by then is being taken.
+  static let refusalSeconds: TimeInterval = 0.3
 
   private(set) var calls: [Call] = [] {
     didSet { if Self.on(oldValue) != Self.on(calls) { changed() } }
@@ -224,9 +225,16 @@ final class CallDesk {
   /// Asks the system for a call that begins here, and again where it takes none yet. Not once the person hung up.
   private func askToBegin(_ id: UUID, until end: Date, then: @escaping (Bool) -> Void) {
     guard let line = calls.first(where: { $0.id == id })?.line else { return then(false) }
+    var waits = true
     system.begin(id, line) { [weak self] said in
+      waits = false
       guard let self, said == .early, system.now < end else { return then(said == .taken) }
-      system.after(0.5) { [weak self] in self?.askToBegin(id, until: end, then: then) }
+      system.after(Self.againSeconds) { [weak self] in self?.askToBegin(id, until: end, then: then) }
+    }
+    // The system takes about a second to take a call, and the app's code as long to start where it doesn't run: both at
+    // once, then. Only when there is no other asking to come, as that code starts on the thread it would leave by.
+    system.after(Self.refusalSeconds) { [weak self] in
+      if let self, waits, hear == nil { wake() }
     }
   }
 
@@ -351,11 +359,6 @@ final class CallDesk {
       drop(id, .failed)
       // The system takes none now: the app calls without it.
       if here { tell("call", ["target": target, "name": name]) }
-    }
-    // The app's code makes the call once the system took it, and starts meanwhile: each takes about a second. A moment
-    // later, as what the system is asked, and what the car shows of it, leave by the thread it starts on.
-    system.after(Self.leadSeconds) { [weak self] in
-      if let self, hear == nil { wake() }
     }
   }
 
