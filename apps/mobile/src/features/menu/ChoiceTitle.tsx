@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
 import { SPACE, TOUCH } from "@/ui/rhythm";
+import { os } from "@/ui/Text";
 import { widthOf } from "@/ui/word-width";
 import { BAR_NAME, barTitle, GLYPH, useBarRoom } from "./BarTitle";
 import { titleScale } from "./logic";
@@ -66,6 +67,9 @@ export function ChoiceTitle({
 
 /** Nothing stands past them, as the dot past a name's arrow does. */
 const WORDS = { paddingRight: 0 };
-/** As tall as its letters: in a line of a fixed height, an iPhone sets what it makes smaller under the middle. */
-const COUNT = { flexShrink: 1, lineHeight: undefined };
+/**
+ * As tall as its letters on an iPhone, which sets what it makes smaller under the middle of a line of a fixed height.
+ * Android keeps it in the middle, and sets letters that have no such line a little low.
+ */
+const COUNT = os === "ios" ? { flexShrink: 1, lineHeight: undefined } : { flexShrink: 1 };
 const PRESSED = { opacity: 0.5 };
