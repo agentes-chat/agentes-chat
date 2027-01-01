@@ -16,14 +16,14 @@ export const AUDIENCE_MAX = 200;
 
 /** A row of `channels` an administrator reads without being in it (ADR 0151): every channel, never a DM. */
 export const adminChannelSql = (orgId: unknown, userId: unknown) =>
-  and(eq(channels.kind, "channel"), adminReadsSql(orgId, userId));
+  and(eq(channels.kind, "channel"), adminReadsSql(orgId, userId, sql`${channels.id}`));
 
 /**
  * An administrator's part of the reading rules below. `asAdmin` false: what the person sees as anyone else would, which is
- * all that an app reads in their name (ADR 0409 §7).
+ * all that an app reads in their name (ADR 0409 §7). `id`: the row read, which a call of an agent's may open (`adminReads`).
  */
-export const administersSql = (orgId: unknown, userId: string | SQL, asAdmin: boolean) =>
-  asAdmin ? adminReadsSql(orgId, userId) : sql`false`;
+export const administersSql = (orgId: unknown, userId: string | SQL, asAdmin: boolean, id?: SQL) =>
+  asAdmin ? adminReadsSql(orgId, userId, id) : sql`false`;
 
 /**
  * Whether `userId` sees the `issues` row `alias` (ADR 0151): an administrator always; a limited task, who it names; else
@@ -34,10 +34,11 @@ export function taskSeenSql(alias: string, userId: SQL, asAdmin = true): SQL {
   const t = sql.raw(alias);
   // An administrator who limits a task to others isn't put on its list, since they always see it: read for by an agent
   // (`withOwnReach`), what they made is still theirs.
+  const admin = administersSql(sql`${t}.org_id`, userId, asAdmin, sql`${t}.id`);
   const always =
     asAdmin && ownReachOnly()
-      ? sql`(${t}.created_by_type = 'person' and ${t}.created_by_id = ${userId})`
-      : administersSql(sql`${t}.org_id`, userId, asAdmin);
+      ? sql`((${t}.created_by_type = 'person' and ${t}.created_by_id = ${userId}) or ${admin})`
+      : admin;
   return sql`(${always}
     or (${t}.restricted and ${userId} = any(${t}.audience_user_ids))
     or (not ${t}.restricted and (${t}.channel_id is null

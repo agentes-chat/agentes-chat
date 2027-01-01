@@ -39,11 +39,12 @@ export interface ResolvedWikiLink {
 export function wikiPageVisibleSql(userId: string | SQL, asAdmin = true) {
   // An administrator who limits a page to others isn't put on its list, since they always see it: read for by an agent
   // (`withOwnReach`), what they wrote is still theirs.
+  const admin = administersSql(wikiPages.orgId, userId, asAdmin, sql`${wikiPages.id}`);
   const always =
     asAdmin && ownReachOnly()
-      ? sql`(${wikiPages.createdByType} = 'person' and ${wikiPages.createdById} = ${userId}
-      and ${wikiPages.audienceChannelId} is null)`
-      : administersSql(wikiPages.orgId, userId, asAdmin);
+      ? sql`((${wikiPages.createdByType} = 'person' and ${wikiPages.createdById} = ${userId}
+      and ${wikiPages.audienceChannelId} is null) or ${admin})`
+      : admin;
   return sql<boolean>`(not ${wikiPages.restricted}
     or (${userId} = any(${wikiPages.audienceUserIds}) and (${wikiPages.audienceChannelId} is null
       or exists (select 1 from channel_members vm
