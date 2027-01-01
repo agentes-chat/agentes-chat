@@ -202,8 +202,10 @@ export async function tellOpened(
     .from(contextItems)
     .where(and(eq(contextItems.orgId, ctx.orgId), inArray(contextItems.id, ids)));
   const more = items.filter(mayCoverMore).map((i) => i.id);
-  const says = sql`m.agent_run_id as run_id, m.meta->'quotes' as quotes`;
-  const mayTell = sql`(m.agent_run_id is not null or m.meta->'quotes' is not null)`;
+  // No other agent opens anything by name (`openedFor`): the steps of their runs, most of a busy channel's, go unread.
+  const own = sql`case when m.author_agent_id = ${ctx.agentId}::uuid then m.agent_run_id end`;
+  const says = sql`${own} as run_id, m.meta->'quotes' as quotes`;
+  const mayTell = sql`(${own} is not null or m.meta->'quotes' is not null)`;
   const read = rowsOf<{ id: string; run_id: string | null; quotes: QuoteRef[] | null }>(
     await ctx.db.execute(sql`select m.id, ${says} from ${messages} m
       where m.org_id = ${ctx.orgId}::uuid and m.id = any(${uuidArray(ids)}) and ${mayTell}
