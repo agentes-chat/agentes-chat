@@ -3246,7 +3246,8 @@ export function attachedLine(m: Pick<Message, "meta">, past = false): string {
 }
 
 /** On a message said by somebody who hears the reply (`meta.aloud`, ADR 0354), whenever it reaches the agent. */
-const ALOUD_LINE = "\n(said while driving: a voice reads the reply to it aloud)";
+const ALOUD_LINE =
+  "\n(said while driving and written down by the phone: a name or a number may be misheard, so match a name to the people and agents here. A voice reads the reply to it aloud)";
 
 /**
  * The turn that answers one: the person can't look at a screen, so the reply is written to be heard. `sayNow`: the run
@@ -3258,7 +3259,7 @@ They said this while driving, through the car, and a voice reads your reply to t
 - Answer in one to three short sentences, as you would say them to someone beside you: what they asked first, then only what they must know now. In their language.
 - Nothing a voice would spell out: no lists, tables, headings, bold, links, addresses, code, file names, ids or emoji. Say a number the way people say it, rounded unless they asked for the exact one.
 - Work that ends in something to read (a document, a table, a change to review): do it, leave it in the chat as you always would, and tell them in one sentence that it is there for later.
-- Ask at most one question, and only one that a few spoken words answer.${
+- Ask at most one question, and only one that a few spoken words answer. Before anything that can't be undone, that question is whether you understood: say what you will do and to whom, and wait for their yes.${
     sayNow
       ? `\n- Before work that takes more than a few seconds, say in a few words what you will do with \`say_now\`: they hear it at once instead of silence.`
       : ""

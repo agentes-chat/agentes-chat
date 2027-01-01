@@ -3,6 +3,8 @@ import { createFakePushSender, createMemoryPresence } from "@agenteschat/adapter
 import { eq, schema } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
+  addChannelMember,
+  createChannel,
   createJobHandlers,
   drainOutbox,
   heardInCar,
@@ -14,6 +16,7 @@ import {
   PUSH_RELAY_LIMITS,
   postPersonMessage,
   registerPushDevice,
+  removeChannelMember,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -47,24 +50,30 @@ async function driving(locale = "en", options: Parameters<typeof setup>[0] = {})
         clientId: crypto.randomUUID(),
         ...(aloud ? { meta: { aloud } } : {}),
       }),
-    /** @dev writes this there, and it is told as `kind`. */
-    hears: async (body: string, meta: Record<string, unknown> = {}, kind: NotificationKind = "agent_reply") => {
+    /** @dev writes this there, or in a channel, and it is told as `kind`; null: by a notice this one isn't. */
+    hears: async (
+      body: string,
+      meta: Record<string, unknown> = {},
+      kind: NotificationKind | null = "agent_reply",
+      channelId = dm.id,
+    ) => {
       const message = await insertMessage(f.db, {
         orgId: f.org.id,
-        channelId: dm.id,
+        channelId,
         author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
         body,
         meta,
       });
+      if (!kind) return;
       await notify(
         { db: f.db, pubsub: f.pubsub },
         {
           orgId: f.org.id,
           userIds: [f.owner.id],
           kind,
-          groupKey: kind === "agent_reply" ? `agent_reply:${dm.id}:top` : `${kind}:${message.id}`,
+          groupKey: kind === "agent_reply" ? `agent_reply:${channelId}:top` : `${kind}:${message.id}`,
           actor: { type: "agent", id: f.agent.id },
-          source: { channelId: dm.id, dmId: dm.id, messageId: message.id },
+          source: { channelId, ...(channelId === dm.id ? { dmId: dm.id } : {}), messageId: message.id },
           latest: { text: body },
         },
       );
@@ -146,6 +155,8 @@ test("heard in the car, a conversation is read that far: what the agent answered
   await drain();
   // A phone is told of the first alone: one notice stands for all of them until it is read.
   await hears("Found **three** problems.");
+  // A request has to be seen: its card is never among what is told.
+  await hears("Deploy to production?", { approvalId: crypto.randomUUID() }, null);
   await hears("All fixed.");
   await drain();
   expect(push.sent.map((m) => m.data.spoken)).toEqual(["I'm on it."]);
@@ -153,11 +164,31 @@ test("heard in the car, a conversation is read that far: what the agent answered
   await heard();
   expect(push.sent.map((m) => m.data.spoken)).toEqual(["I'm on it.", "Found three problems.\nAll fixed."]);
   expect(push.sent.at(-1)).toMatchObject({ body: "All fixed.", priority: "high" });
-  expect(await unread()).toBe(3);
+  expect(await unread()).toBe(4);
 
   await heard();
   expect(push.sent).toHaveLength(2);
   expect(await unread()).toBe(0);
+});
+
+test("whoever left a private channel hears nothing more of it, not even what was on its way", async () => {
+  const { push, hears, drain } = await driving();
+  const marina = await addMember(f.db, f.org.id, "member", "Marina");
+  const { id } = await createChannel(f.db, marina.id, f.org.id, { name: "pay", visibility: "private" });
+  await addChannelMember(f.db, marina.id, f.org.id, id, { userId: f.owner.id });
+  await hears("The new salaries are in.", {}, "agent_reply", id);
+  await drain();
+  await hears("Nina's is 9,000.", {}, "agent_reply", id);
+  await hears("Otto, look at Bento's.", {}, "mention", id);
+  await removeChannelMember(f.db, f.owner.id, f.org.id, id, { userId: f.owner.id });
+  const [first] = push.sent;
+  await heardInCar({ db: f.db, pubsub: f.pubsub }, f.owner.id, {
+    orgId: f.org.id,
+    notificationId: String(first?.data.notificationId),
+    messageId: String(first?.data.messageId),
+  });
+  await drain();
+  expect(push.sent.map((m) => m.data.spoken)).toEqual(["The new salaries are in."]);
 });
 
 test("what a colleague wrote while their first message was read aloud stays unread", async () => {

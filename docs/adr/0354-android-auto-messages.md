@@ -33,7 +33,9 @@ it reads them with, found the name of the style they had before, and nothing on 
    so each finds the one before.
 4. **The agent knows it is heard.** An answer given in the car is an ordinary message through the chat's own route, marked
    `aloud` (`meta.aloud`). The turn that answers it asks for one to three short sentences and leaves what has to be read
-   in the chat. The conversation is the one the person has on every other screen.
+   in the chat. The phone wrote those words down, so a name or a number may be misheard: the agent matches names to the
+   people there, and says back what it understood before anything that can't be undone. The conversation is the one the
+   person has on every other screen.
 5. **The answer is sent by the app's own code, with no screen opened, and is never lost.** From Android 12 on it goes in a
    job that starts at once, since Android stops a service a few seconds after the app leaves the screen; before, in a
    service, and in a plain job where Android refuses that one. With no network the job waits for it. Where the server
