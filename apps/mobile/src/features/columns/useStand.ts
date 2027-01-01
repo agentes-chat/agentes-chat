@@ -83,7 +83,7 @@ export function useStand({
    * sight, where it has its new width before the page leaves it or once it is covered.
    */
   const way = (before: Seen, from: number | undefined): { page: boolean; list: "at once" | "covered" | "glides" } => {
-    const inPlace = reduced || !inOneWindow(before, now) || (still && !before.open);
+    const inPlace = reduced || !inOneWindow(before, now) || (still && open && !before.open);
     if (inPlace) return { page: false, list: "at once" };
     return { page: open, list: start === 0 ? "covered" : from === 0 ? "at once" : "glides" };
   };

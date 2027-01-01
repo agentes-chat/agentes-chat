@@ -23,6 +23,7 @@ const { useFocusEffect } = await import("expo-router/react-navigation");
 const { useLocalSearchParams } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
+const { columns } = await import("../../src/features/columns/store");
 const { PushedHeader } = await import("../../src/features/shared/parts");
 const { useBarWidth, useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
@@ -239,6 +240,20 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(wide("bar")).toBeLessThanOrEqual(was - 60);
     await held?.lift();
     expect(wide("bar")).toBe(wide("places"));
+  });
+
+  test("as the page goes, what stands in the list's bar has its whole room back only once the list is whole", async () => {
+    motion.less = false;
+    await open(UPRIGHT);
+    await press("Open Eng");
+    const column = wide("bar");
+    expect(column).toBe(wide("places"));
+    const arrives = busy();
+    await act(async () => columns.leaves(columns.get().page?.key ?? "", true));
+    const onItsWay = { places: wide("places"), bar: wide("bar") };
+    await act(async () => arrives());
+    expect(onItsWay).toEqual({ places: UPRIGHT, bar: column });
+    expect(wide("bar")).toBe(UPRIGHT);
   });
 
   test("a screen reader makes the list wider and narrower, and puts it away past its least", async () => {
