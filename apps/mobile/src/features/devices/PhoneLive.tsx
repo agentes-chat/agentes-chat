@@ -286,7 +286,10 @@ function Whole({ children }: { children: ReactNode }) {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={[styles.full, { backgroundColor: c.bg, paddingTop: insets.top }]}
+      style={[
+        styles.full,
+        { backgroundColor: c.bg, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
     >
       {/* Its own ground is behind the clock. Said again after a bar that comes up later, which says its own. */}
       <StatusBar key={bars} style={scheme === "dark" ? "light" : "dark"} />

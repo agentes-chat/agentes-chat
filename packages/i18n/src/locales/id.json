@@ -419,7 +419,7 @@
     "manage_credentials": {
       "title": "Kunci AI",
       "desc": "Kunci API yang dipakai agen untuk berpikir.",
-      "short": "kunci AI"
+      "short": "kelola kunci AI"
     },
     "edit_wiki": {
       "title": "Ubah wiki",
@@ -449,12 +449,12 @@
     "view_audit": {
       "title": "Lihat log audit",
       "desc": "Semua yang dilakukan orang dan agen, lengkap dengan tanggal.",
-      "short": "log audit"
+      "short": "lihat log audit"
     },
     "configure": {
-      "title": "Ubah nama, logo, dan konteks",
-      "desc": "Apa yang diketahui setiap agen tentang ruang kerja.",
-      "short": "nama dan konteks"
+      "title": "Atur ruang kerja",
+      "desc": "Pengaturan umum, email agen, penyimpanan, dan perangkat.",
+      "short": "atur ruang kerja"
     },
     "manage_members": {
       "title": "Kelola orang",
@@ -469,7 +469,7 @@
     "manage_billing": {
       "title": "Paket dan tagihan",
       "desc": "Paket, kartu, dan faktur.",
-      "short": "tagihan"
+      "short": "kelola tagihan"
     }
   },
   "hosting": {
@@ -23838,7 +23838,6 @@
     "renewsThen": "Paket ini tetap diperpanjang pada tanggal itu.",
     "cancel": "Batalkan perpanjangan",
     "warning": "Paketmu tetap milikmu dan tetap diperpanjang, kecuali kamu sudah membatalkannya atau pembayaran terakhirnya gagal. Kamu bisa memakainya di ruang kerja lain.",
-    "deleting": "Paketmu tetap milikmu dan tetap diperpanjang. Kamu bisa memakainya di ruang kerja lain.",
     "late": "Pembayaran terakhir paketmu gagal, jadi paket itu berakhir bersama ruang kerja ini.",
     "how": "Paket ini bisa dipindahkan ke ruang kerja lain yang kamu kelola dan belum punya paket, dengan kartu dan periode yang sudah dibayar, serta perpanjangannya jika masih aktif. Tidak ada tagihan sekarang dan tidak ada pengembalian dana.",
     "button": "Pindahkan paketku ke {{name}}",

@@ -653,10 +653,11 @@ places under it as icons alone. Here that field is the search.
 
 - **One bar on every phone** (`features/tabs`). The search's field, on the page's 20 from the sides and 48 tall like a
   conversation's, over four icons: Conversas, Drive, Agentes, Caixa. It replaces the iPhone's toolbar with its sheets,
-  UIKit's tab bar before iOS 26 and Material's bar on Android. A wide window (an iPad, an unfolded iPhone Duo) keeps the
-  system's own tab bar. Every place is a tab again, with a stack of its own and where it was left, and what opens from
-  the menu is an ordinary pushed screen. So every screen of the app has one route, where the sheets needed two, and
-  expo-router sorts half as many for each link.
+  UIKit's tab bar before iOS 26 and Material's bar on Android. A wide window (an iPad, an unfolded iPhone Duo) kept the
+  system's own tab bar until its places stood in a column with this same bar (ADR 0212, addendum of 2026-12-31). Every
+  place is a tab again, with a stack of its own and where it was left, and what opens from the menu is an ordinary
+  pushed screen. So every screen of the app has one route, where the sheets needed two, and expo-router sorts half as
+  many for each link.
 - **The field** is Liquid Glass on iOS 26, the rows passing behind its upper edge, and elsewhere the message field's own
   fill, edge and shadow. At its end stands the face of who is at work, in the aura that says so (it opens that work, or
   the task manager when there are several), then "+", the one mark in the ink. The "+" does what the place in front
@@ -856,3 +857,20 @@ with the word in it. The strip is back, without what was wrong with it then: its
 Web: a finger's swipe is the phone's.
 
 Code: `src/ui/swipe.ts` (`keySpan`, `keyMiddle`), `SwipeKeys.tsx`; tests `apps/mobile/test/swipe.test.ts`.
+
+## Addendum (2027-01-01): on Android a page's bar is there again once what was opened over it closes
+
+A page opened over the tabs (a folder of the Drive, an agent, a section of the settings) came back with no way back and no
+buttons once what was opened over it closed: the system's own back was all it had from then on. Over the tabs, a page is
+given to the native stack as see-through, so they stay under it as it slides in (`androidStackProps`). What opens over
+the page takes both away, and as it closes react-native-screens puts both in place again and brings the page's content to
+the front: of the page's own two parts, the toolbar and the content, so the content covered the toolbar. A conversation
+showed nothing of it, as its bar has a ground of its own and its content begins under that. A page's bar is clear and
+stands over its content (ADR 0339).
+
+- **The whole page comes to the front**, its toolbar with it, by our patch of react-native-screens. Its version 4.31
+  still brings the content alone.
+
+Web: a page's bar is part of the page.
+
+Code: `patches/react-native-screens` (`ScreenStack.kt`), `src/lib/nav.ts`.

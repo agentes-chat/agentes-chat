@@ -75,10 +75,7 @@ const MORE_GLYPH = 20;
 /** On a sheet a pressed row lights inside the glass: a rounded box this far from its edges, with this corner. */
 const LIT = { inset: 10, corner: 16 } as const;
 
-/**
- * The row whose page stands beside the list (`selected`, ADR 0212): the ink this faint over the row, in both themes, as
- * the open conversation's row beside Conversations.
- */
+/** The chosen row (`selected`): the ink this faint over it, in both themes, as an open conversation's in its list. */
 const SELECTED_TINT = 0.08;
 /** Android's press on a row's icon buttons: Material's 40dp circle of the state layer around the glyph. */
 const ICON_RIPPLE = { borderless: true, radius: 20 } as const;
@@ -563,11 +560,7 @@ interface RowProps {
   menu?: boolean;
   /** A chevron: it opens a screen. */
   chevron?: boolean;
-  /**
-   * A row of a split's list (ADR 0212: two panes on a regular-width window), whose page opens beside the list instead
-   * of over it: lit while that page shows (true), plain otherwise (false), and never a chevron or the held light of a
-   * row that opens a screen. Left out everywhere else.
-   */
+  /** One of a list where one is chosen, and whether it is this one: the chosen row stays lit. */
   selected?: boolean;
   /** Three dots: it opens a sheet of actions. */
   more?: boolean;
@@ -667,10 +660,17 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
   // Follows the label, or shares the controls' line when accessibility text needs the whole width.
   const info = useInfoHint({ ...hint, variant: "body" });
   const sides = useRowSides();
+  const { width, fontScale } = useRowType();
+  // From where the row's words start, unless they go under what leads it (a media row, the largest letters).
+  const under = props.media || iconOverWords(width, fontScale);
+  const wide = useContext(WideLead);
+  const lead = leads(props) && !under ? (wide ? LEAD : ICON_COLUMN) + LEAD_GAP : 0;
   return (
     <View>
       <Row {...props} said={hint.text} labelAfter={info.button} />
-      <View style={[{ paddingHorizontal: sides }, info.open ? styles.hintOpen : null]}>{info.text}</View>
+      <View style={[{ paddingLeft: sides + lead, paddingRight: sides }, info.open ? styles.hintOpen : null]}>
+        {info.text}
+      </View>
     </View>
   );
 }
@@ -696,7 +696,7 @@ function Row({
   valueLeading,
   wholeValue = false,
   figure = false,
-  chevron: opensScreen = false,
+  chevron = false,
   selected,
   menu = false,
   more = false,
@@ -747,8 +747,6 @@ function Row({
   const onSheet = useContext(SheetInset) !== null;
   const sides = useRowSides();
   const wideLead = useContext(WideLead);
-  // A split's row opens its page beside the list: no chevron, it isn't a screen over this one (ADR 0212).
-  const chevron = opensScreen && selected === undefined;
   const quiet = c.muted;
   // Off, the row's marks fade and its words go faint, never fainter: what says why it is off stays readable.
   const dim = disabled ? styles.off : null;
@@ -1213,7 +1211,6 @@ function Row({
         flat || separate ? styles.media : tall ? [styles.tall, { paddingVertical: tallPad }] : null,
         tree === "mid" || tree === "end" ? styles.nested : null,
         depth > 0 ? { paddingLeft: sides + depth * NEST } : null,
-        // The open page's row: the ink faint over it.
         selected ? { backgroundColor: withAlpha(c.ink, SELECTED_TINT) } : null,
       ]}
     >

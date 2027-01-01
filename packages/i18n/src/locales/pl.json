@@ -449,7 +449,7 @@
     "manage_credentials": {
       "title": "Klucze AI",
       "desc": "Klucze API, którymi myślą agenci.",
-      "short": "klucze AI"
+      "short": "zarządzanie kluczami AI"
     },
     "edit_wiki": {
       "title": "Edycja wiki",
@@ -479,12 +479,12 @@
     "view_audit": {
       "title": "Dziennik audytu",
       "desc": "Wszystko, co zrobiły osoby i agenci, z datami.",
-      "short": "dziennik audytu"
+      "short": "wgląd w dziennik audytu"
     },
     "configure": {
-      "title": "Zmiana nazwy, logo i kontekstu",
-      "desc": "To, co każdy agent wie o przestrzeni roboczej.",
-      "short": "nazwa i kontekst"
+      "title": "Konfiguracja przestrzeni roboczej",
+      "desc": "Ustawienia ogólne, e-mail agentów, miejsce na dane i urządzenia.",
+      "short": "konfiguracja przestrzeni roboczej"
     },
     "manage_members": {
       "title": "Zarządzanie osobami",
@@ -499,7 +499,7 @@
     "manage_billing": {
       "title": "Plan i płatności",
       "desc": "Plan, karta i faktury.",
-      "short": "płatności"
+      "short": "zarządzanie płatnościami"
     }
   },
   "hosting": {
@@ -26150,7 +26150,6 @@
     "renewsThen": "Nadal się odnawia w tym dniu.",
     "cancel": "Anuluj odnawianie",
     "warning": "Twój plan pozostaje Twój i nadal się odnawia, chyba że został już anulowany lub ostatnia płatność się nie powiodła. Możesz użyć go w innej przestrzeni roboczej.",
-    "deleting": "Twój plan pozostaje Twój i nadal się odnawia. Możesz użyć go w innej przestrzeni roboczej.",
     "late": "Ostatnia płatność za Twój plan nie przeszła, więc kończy się on razem z tą przestrzenią roboczą.",
     "how": "Może przejść do innej przestrzeni roboczej, którą zarządzasz i która nie ma planu, z tą samą kartą, opłaconym okresem i odnawianiem, jeśli jest nadal włączone. Teraz nic nie zostanie pobrane ani zwrócone.",
     "button": "Przenieś mój plan do {{name}}",

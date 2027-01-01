@@ -145,6 +145,15 @@ export const featureKeysEn = {
     allWorkspaces: "See all",
     unreadElsewhere: "Unread in other workspaces",
   },
+  /** A large screen's two columns (the iPhone Duo open, a tablet): the app's places on the left, the open page beside. */
+  columns: {
+    /** The divider between the two, for a screen reader, and what a tap on it does next. */
+    width: "List width",
+    show: "Show the list",
+    hide: "Hide the list",
+    /** The page beside the list while nothing is open. */
+    empty: "What you open shows up here.",
+  },
   home: {
     greeting: {
       morning: "Good morning, {{name}}",
@@ -263,8 +272,6 @@ export const featureKeysEn = {
     },
     /** Under Recentes' first rows: the whole list. */
     seeAll: "See all chats",
-    /** On a large screen (the iPhone Duo open), where the open chat stands beside the list while there is none yet. */
-    splitEmpty: "Your chats open here.",
     /** A row whose field still holds words I typed and didn't send, before them. */
     draft: "Draft:",
     wait: {
@@ -357,21 +364,17 @@ export const featureKeysEn = {
     chat: "Chat with",
     name: "Name",
     channelFine: "For a team or a topic.",
-    /** A personal workspace's (ADR 0159): the New sheet's row and the line under the name. */
+    /** A personal workspace's (ADR 0159): the tile in "New" and the line under the name. */
     channelPersonal: "Group conversation",
     channelFinePersonal: "For one subject, with several agents.",
     chatSearch: "Search for a person or an agent",
-    /** The field on top of the New sheet, as a new message's: whom it is for. */
-    to: "To:",
     people: "People",
     search: "Person or agent",
     create: "Create",
-    routineHint: "An agent does it on their own, on a schedule",
     wikiPage: "Wiki page",
     event: "Event",
     /** The strip of people and agents under what there is to start. */
     talk: "Chat with someone",
-    inviteHint: "By email or link",
     agent: {
       question: "What will this agent do?",
     },
@@ -393,7 +396,6 @@ export const featureKeysEn = {
   /** The line over the tab bar that goes with you while an agent does long work or waits on you. */
   along: {
     agent: "An agent",
-    waits: "{{name}} · waiting for you",
     on: "{{name}} · {{what}}",
     working: "{{name}} is working",
     more: "+{{count}}",
@@ -931,8 +933,6 @@ export const featureKeysEn = {
   },
   agents: {
     title: "Agents",
-    /** On a large screen (the iPhone Duo open), where an agent's page stands beside the list while the team has none. */
-    splitEmpty: "Your agents' pages open here.",
     subtitle_one: "{{count}} on the team · {{working}} working",
     subtitle_other: "{{count}} on the team · {{working}} working",
     free: "Free",
@@ -1217,7 +1217,6 @@ export const featureKeysEn = {
     title: "Search",
     short: "Search",
     recent: "Recent",
-    placeholder: "Search people, agents, messages",
     actions: "Actions",
     /** The workspace's people whose name or handle has the words; a tap opens the DM with them. */
     people: "People",
@@ -1390,24 +1389,12 @@ export const featureKeysEn = {
     /** The bar's word on Você: it opens Conta. */
     edit: "Edit",
     status: "Status",
-    workspace: "Workspace",
     /** Você's Help: Contact us, Help center, Send feedback, What's new. */
     help: "Help",
     /** The docs on the site. */
     helpCenter: "Help center",
     /** The site's changelog. */
     whatsNew: "What's new",
-    /** Under the workspace's name on Você: the other workspaces, all on this server. */
-    workspaceMore_one: "{{count}} more",
-    workspaceMore_other: "{{count}} more",
-    /** The other workspaces, some on one other server (ADR 0154). */
-    workspaceMoreElsewhere_one: "{{count}} more, on another server",
-    workspaceMoreElsewhere_other: "{{count}} more, on another server",
-    workspaceMoreServers_one: "{{count}} more, on other servers",
-    workspaceMoreServers_other: "{{count}} more, on other servers",
-    /** The last row of your agents on Você: the Agents tab. */
-    /** The group of what you work on (tasks, routines, wiki, drive, dashboards, memory). */
-    work: "Work",
     dashboards: "Dashboards",
     agentStyle: "How agents talk",
     workspaces: "Workspaces",
@@ -1658,7 +1645,6 @@ export const featureKeysEn = {
   },
   drive: {
     title: "Drive",
-    search: "Search the Drive",
     type: {
       all: "All",
       documents: "Docs",
@@ -2784,6 +2770,36 @@ export const featureKeysEn = {
     deleteAction: "Delete",
     /** The last step: what deleting it does, the proof it's you and the hold. */
     deleteIntro: "{{name}} turns read-only for everyone right away and is deleted for good in 7 days.",
+    /**
+     * The plan of a workspace being deleted, to its payer. Where the workspace is deleted: `name` over one of the lines
+     * after it, `onWeb` following one that renews (a sentence of its own, since the stores may ask to leave it out).
+     * `{{date}}`: with its year.
+     */
+    plan: {
+      name: "Your plan",
+      renews: "Paid until {{date}}, then renews for {{price}}.",
+      /** The same with no price known. */
+      renewsThen: "Paid until {{date}}, then renews.",
+      /** Its renewal was canceled. */
+      ends: "Paid until {{date}}. It doesn't renew.",
+      /** Its day couldn't be read. */
+      unknown: "It goes on renewing, unless you've canceled it or its last payment failed.",
+      late: "Its last payment didn't go through, so it ends with this workspace.",
+      /** The same over the button that moves it. */
+      lateMove: "Its last payment didn't go through. It ends with this workspace unless you move it first.",
+      onWeb: "To cancel the renewal, use\u00a0the\u00a0web.",
+      /** A small button. `{{name}}`: another workspace. */
+      move: "Move plan to {{name}}",
+      /** On top of the conversations of a workspace being deleted: one short thought, two lines with `onWeb` after it. */
+      short: {
+        renews: "Your plan is paid until {{date}}, then renews.",
+        ends: "Your plan is paid until {{date}} and doesn't renew.",
+        /** Its day couldn't be read, nor whether it was canceled or its last payment failed. */
+        unknown: "Your plan may still renew.",
+        /** Its payment failed after the workspace was deleted: the card is still tried again. */
+        late: "Your plan's last payment didn't go through. Without it, the plan ends.",
+      },
+    },
     holdDelete: "Hold to delete",
     deleteFailed: "Couldn't delete the workspace. Try again.",
     holdReset: "Hold to reset",

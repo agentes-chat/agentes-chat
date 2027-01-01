@@ -429,7 +429,7 @@
     "manage_credentials": {
       "title": "Yapay zeka anahtarları",
       "desc": "Ajanların düşünmek için kullandığı API anahtarları.",
-      "short": "yapay zeka anahtarları"
+      "short": "yapay zeka anahtarlarını yönetme"
     },
     "edit_wiki": {
       "title": "Wiki'yi düzenleme",
@@ -459,12 +459,12 @@
     "view_audit": {
       "title": "Denetim kaydını görme",
       "desc": "Kişilerin ve ajanların yaptığı her şey, tarihleriyle.",
-      "short": "denetim kaydı"
+      "short": "denetim kaydını görme"
     },
     "configure": {
-      "title": "Ad, logo ve bağlamı değiştirme",
-      "desc": "Her ajanın çalışma alanı hakkında bildikleri.",
-      "short": "ad ve bağlam"
+      "title": "Çalışma alanını yapılandırma",
+      "desc": "Genel ayarlar, ajanların e-postası, depolama ve cihazlar.",
+      "short": "çalışma alanını yapılandırma"
     },
     "manage_members": {
       "title": "Kişileri yönetme",
@@ -479,7 +479,7 @@
     "manage_billing": {
       "title": "Plan ve faturalandırma",
       "desc": "Plan, kart ve faturalar.",
-      "short": "faturalandırma"
+      "short": "faturalandırmayı yönetme"
     }
   },
   "hosting": {
@@ -24504,7 +24504,6 @@
     "renewsThen": "O tarihte yenilenmeye devam eder.",
     "cancel": "Yenilemeyi iptal et",
     "warning": "Planınız sizde kalır, iptal etmediyseniz ve son ödemesi başarısız olmadıysa yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
-    "deleting": "Planınız sizde kalır ve yenilenmeye devam eder. Onu başka bir çalışma alanında kullanabilirsiniz.",
     "late": "Planınızın son ödemesi gerçekleşmedi, bu yüzden plan bu çalışma alanıyla birlikte sona erer.",
     "how": "Yönettiğiniz ve planı olmayan başka bir çalışma alanına aynı kart, ödenmiş dönem ve hâlâ açıksa yenilemeyle geçebilir. Şimdi ücret alınmaz ve iade yapılmaz.",
     "button": "Planımı {{name}} alanına taşı",
