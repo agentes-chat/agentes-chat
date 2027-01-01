@@ -1,7 +1,6 @@
 import { Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSystemBar } from "@/features/shared/UnderBar";
-import { iphoneBar } from "./bar-size";
+import { barUnder, iphoneBar } from "./bar-size";
 
 const IPHONE = Platform.OS === "ios" && !Platform.isPad;
 
@@ -11,8 +10,8 @@ const IPHONE = Platform.OS === "ios" && !Platform.isPad;
  * system's stands at its top, a title or a button at its start.
  */
 export function useBarHeight(titled = true): number {
-  const said = useSystemBar().height ?? 0;
-  const { top } = useSafeAreaInsets();
+  const { told = 0, under, moved, status } = useSystemBar();
   const { width, height } = useWindowDimensions();
-  return IPHONE ? iphoneBar(said, top, titled, Math.min(width, height)) : said;
+  const end = !IPHONE ? told : under ? barUnder(told) : iphoneBar(told, status, titled, Math.min(width, height));
+  return end && end + moved;
 }

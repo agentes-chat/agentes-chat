@@ -1,18 +1,20 @@
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { StatusBar, type StatusBarProps } from "expo-status-bar";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 // Not among the library's exports: what tells its Android toolbars that the status bar's room is taken above them.
 import { EdgeInsetApplicationContext } from "react-native-screens/src/components/contexts/EdgeInsetApplicationContext";
 import { needsHeaderBlur } from "@/lib/nav";
+import { BAR_LOWERED, clockAtSide, DUO_BAR } from "@/ui/bar-size";
+import { os } from "@/ui/Text";
 import { useTopRoom } from "../calls/bar";
 
-/** Whether a bar is over the pages, and the status bar's room, which it takes from them. */
-const Over = createContext({ up: false, status: 0 });
+/** Whether a bar is over the pages, and the status bar's room, which it takes from them (null where none can be). */
+const Over = createContext<{ up: boolean; status: number | null }>({ up: false, status: null });
 
-/** With no status bar over it, iOS 26 puts its own bar this much under the page's top. */
-const LOWERED = Platform.OS === "ios" && !needsHeaderBlur(Platform.OS, Platform.Version) ? 10 : 0;
+/** How far under the page's top the system's bar starts under ours. */
+const LOWERED = Platform.OS === "ios" && !needsHeaderBlur(Platform.OS, Platform.Version) ? BAR_LOWERED : 0;
 
 /**
  * The pages, under a bar of the app's own while there is one (a call's, the dropped connection's): they are laid out
@@ -42,27 +44,52 @@ export function UnderBar({ bar, children }: { bar: ReactNode; children: ReactNod
 }
 
 /**
- * The height of the system's bar over a page, as the stack measures it (undefined with no stack). That comes a moment
- * after the page is laid out: with a bar of the app's arriving or leaving, the page stood that long with its top in the
- * wrong place. Here the status bar's room goes or comes back with it, and the next measure takes over. `lowered`: how
- * far under the page's top that bar starts, past the status bar's room.
+ * The system's bar over a page, as the stack tells where it ends (`told`, undefined with no stack): a moment after the page
+ * is laid out. With a bar of the app's arriving or leaving, the page stood that long with its top in the wrong place, so
+ * the number is read for what was there as it was told (`under`: a bar of the app's was over the page) and `moved` by what
+ * the system's bar has moved by since.
+ *
+ * `status`: the top inset with no bar of the app's over the page; `top`: the one it has now. The system's tabs give their
+ * places theirs a moment late. Under a bar of the app's, `lowered`: how far under the page's top the system's bar starts,
+ * past the status bar's room, and `sooner`: how much nearer to it than with none.
  */
-export function useSystemBar(): { height: number | undefined; lowered: number } {
-  const measured = useContext(HeaderHeightContext);
-  const { up, status } = useContext(Over);
-  const [known, setKnown] = useState({ measured, up, moved: 0 });
-  // A phone lying down has no status bar: nothing of its bar's place changes.
-  const freed = status && status - LOWERED;
-  let now = known;
-  if (known.measured !== measured) now = { measured, up, moved: 0 };
-  else if (known.up !== up) now = { measured, up, moved: known.moved + (up ? -freed : freed) };
-  if (now !== known) setKnown(now);
-  return { height: measured && measured + now.moved, lowered: up ? LOWERED : 0 };
+export function useSystemBar() {
+  const height = useContext(HeaderHeightContext);
+  const { up, status: room } = useContext(Over);
+  const { top, left, right } = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const status = room ?? top;
+  // The first is a guess from the inset the page opens with: taken for the one of a page with no bar of ours over it.
+  const [told, setTold] = useState(() => ({ height, end: height && height - top + status, under: false }));
+  let last = told;
+  if (told.height !== height) {
+    last = { height, end: height, under: up };
+    setTold(last);
+  }
+  // The system's bar starts where the status bar ends, and an iPhone Duo's where it always does. Wider than tall, that one
+  // and a phone lying down keep theirs in its place.
+  const duo = os === "ios" && (status >= DUO_BAR.end || clockAtSide(os, { top: status, left, right }));
+  const starts = duo ? (window.height > window.width ? DUO_BAR.top : 0) : status;
+  const sooner = starts && starts - LOWERED;
+  return {
+    told: last.end,
+    under: last.under,
+    moved: last.under === up ? 0 : up ? -sooner : sooner,
+    status,
+    top: up ? 0 : top,
+    lowered: up ? LOWERED : 0,
+    sooner: up ? sooner : 0,
+  };
 }
 
-/** The status bar of a page with a ground of its own, while that ground lies behind it: under a bar, the bar's does. */
+/**
+ * The status bar of a page with a ground of its own, while that ground lies behind it: under a bar, the bar's does, but
+ * for an iPhone Duo's clock at the window's side, which is over the page.
+ */
 export function PageStatusBar(props: StatusBarProps) {
-  const covered = useTopRoom() > 0;
+  const { left, right } = useSafeAreaInsets();
+  const { status } = useContext(Over);
+  const covered = useTopRoom() > 0 && !clockAtSide(os, { top: status ?? 0, left, right });
   return covered ? null : <StatusBar {...props} />;
 }
 

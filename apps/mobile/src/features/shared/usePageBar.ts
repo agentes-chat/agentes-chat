@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { needsHeaderBlur } from "@/lib/nav";
 import { PAGE_X } from "@/ui/page";
 import { useBarHeight } from "@/ui/useBarHeight";
@@ -46,15 +45,14 @@ export interface PageBar extends PageBarLines {
  * has a title of the system's instead.
  */
 export function usePageBar(titled = false): PageBar {
-  const { top } = useSafeAreaInsets();
   const bar = useBarHeight(titled);
-  const { lowered } = useSystemBar();
+  const { top, lowered, sooner } = useSystemBar();
   const { fontScale } = useWindowDimensions();
   return useMemo(() => {
-    const lines = pageBarLines(bar, top + (bar ? lowered : 0), UNDER_BUTTONS);
+    const lines = pageBarLines(bar, top + (bar ? lowered : 0), UNDER_BUTTONS, sooner);
     if (lines.beside === "nothing") return { ...lines, start: PAGE_X, end: () => PAGE_X };
     const room = bar && UNDER_BUTTONS ? capsuleRoom(fontScale) : endRoom;
     const past = lines.beside === "clock" ? CLOCK : 0;
     return { ...lines, start: BACK_ROOM, end: (buttons: number, word?: string) => room(buttons, word) + past };
-  }, [bar, top, lowered, fontScale]);
+  }, [bar, top, lowered, sooner, fontScale]);
 }

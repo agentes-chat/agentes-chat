@@ -35,6 +35,13 @@ describe("a page's own small title in the bar", () => {
     const duo = pageBarLines(24, 0, 10);
     expect(duo.bar).toBeLessThan(duo.row.top);
   });
+
+  test("under a bar of the app's, a closed iPhone Duo's page goes up whole with the line of its bar", () => {
+    const sooner = 14;
+    const was = pageBarLines(24, 0, 10);
+    const now = pageBarLines(24 - sooner, 10, 10, sooner);
+    expect([now.row.top - now.bar, now.covers - now.bar]).toEqual([was.row.top - was.bar, was.covers - was.bar]);
+  });
 });
 
 describe("a page as it opens, before the system has told where its bar ends", () => {
@@ -50,6 +57,10 @@ describe("a page as it opens, before the system has told where its bar ends", ()
   test.each(TOLD)("%s: it is where it will be, and never moves", (_, { inset, side, titled, guess, said }) => {
     expect(iphoneBar(guess, inset, titled, side)).toBe(said);
     expect(iphoneBar(said, inset, titled, side)).toBe(said);
+  });
+
+  test("an iPhone that doesn't fold is never taken for a Duo: in a call it has no top inset either, nor lying down", () => {
+    for (const side of [402, 440]) for (const guess of [54, 32]) expect(iphoneBar(guess, 0, false, side)).toBe(guess);
   });
 
   test("where no stack has a bar there is none, on an iPhone Duo upright too", () => {
