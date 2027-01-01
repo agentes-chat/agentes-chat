@@ -463,7 +463,7 @@
     },
     "configure": {
       "title": "Workspace konfigurieren",
-      "desc": "Allgemeine Einstellungen, E-Mail der Agenten, Speicher und verbundene Computer.",
+      "desc": "Allgemeine Einstellungen, E-Mail der Agenten, Speicher und Geräte.",
       "short": "den Workspace konfigurieren"
     },
     "manage_members": {

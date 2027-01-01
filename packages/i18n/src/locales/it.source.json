@@ -1074,7 +1074,7 @@
     "value": "Configure the workspace"
   },
   "permissions.configure.desc": {
-    "value": "General settings, agents' email, storage and connected computers."
+    "value": "General settings, agents' email, storage and devices."
   },
   "permissions.configure.short": {
     "value": "configure the workspace"

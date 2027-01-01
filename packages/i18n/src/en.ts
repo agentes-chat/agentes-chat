@@ -504,7 +504,7 @@ export const en = {
     },
     configure: {
       title: "Configure the workspace",
-      desc: "General settings, agents' email, storage and connected computers.",
+      desc: "General settings, agents' email, storage and devices.",
       short: "configure the workspace",
     },
     manage_members: {

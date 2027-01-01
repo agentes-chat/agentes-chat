@@ -463,7 +463,7 @@
     },
     "configure": {
       "title": "Çalışma alanını yapılandırma",
-      "desc": "Genel ayarlar, ajanların e-postası, depolama ve bağlı bilgisayarlar.",
+      "desc": "Genel ayarlar, ajanların e-postası, depolama ve cihazlar.",
       "short": "çalışma alanını yapılandırma"
     },
     "manage_members": {

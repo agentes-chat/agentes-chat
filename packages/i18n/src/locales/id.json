@@ -453,7 +453,7 @@
     },
     "configure": {
       "title": "Atur ruang kerja",
-      "desc": "Pengaturan umum, email agen, penyimpanan, dan komputer yang terhubung.",
+      "desc": "Pengaturan umum, email agen, penyimpanan, dan perangkat.",
       "short": "atur ruang kerja"
     },
     "manage_members": {

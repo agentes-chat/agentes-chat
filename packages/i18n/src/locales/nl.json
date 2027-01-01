@@ -463,7 +463,7 @@
     },
     "configure": {
       "title": "De werkruimte instellen",
-      "desc": "Algemene instellingen, e-mail van agents, opslag en gekoppelde computers.",
+      "desc": "Algemene instellingen, e-mail van agents, opslag en apparaten.",
       "short": "de werkruimte instellen"
     },
     "manage_members": {

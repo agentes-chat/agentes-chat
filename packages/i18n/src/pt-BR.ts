@@ -492,7 +492,7 @@ export const ptBR = {
     },
     configure: {
       title: "Configurar o workspace",
-      desc: "Configurações gerais, e-mail dos agentes, armazenamento e computadores conectados.",
+      desc: "Configurações gerais, e-mail dos agentes, armazenamento e dispositivos.",
       short: "configurar o workspace",
     },
     manage_members: {

@@ -473,7 +473,7 @@
     },
     "configure": {
       "title": "Configurer l'espace de travail",
-      "desc": "Paramètres généraux, e-mail des agents, stockage et ordinateurs connectés.",
+      "desc": "Paramètres généraux, e-mail des agents, stockage et appareils.",
       "short": "configurer l'espace de travail"
     },
     "manage_members": {

@@ -473,7 +473,7 @@
     },
     "configure": {
       "title": "Configurar el espacio de trabajo",
-      "desc": "Configuración general, correo de los agentes, almacenamiento y computadoras conectadas.",
+      "desc": "Configuración general, correo de los agentes, almacenamiento y dispositivos.",
       "short": "configurar el espacio de trabajo"
     },
     "manage_members": {

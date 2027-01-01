@@ -483,7 +483,7 @@
     },
     "configure": {
       "title": "Konfiguracja przestrzeni roboczej",
-      "desc": "Ustawienia ogólne, e-mail agentów, miejsce na dane i podłączone komputery.",
+      "desc": "Ustawienia ogólne, e-mail agentów, miejsce na dane i urządzenia.",
       "short": "konfiguracja przestrzeni roboczej"
     },
     "manage_members": {

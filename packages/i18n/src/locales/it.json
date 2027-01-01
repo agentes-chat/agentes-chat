@@ -473,7 +473,7 @@
     },
     "configure": {
       "title": "Configurare lo spazio di lavoro",
-      "desc": "Impostazioni generali, email degli agenti, archiviazione e computer collegati.",
+      "desc": "Impostazioni generali, email degli agenti, archiviazione e dispositivi.",
       "short": "configurare lo spazio di lavoro"
     },
     "manage_members": {
