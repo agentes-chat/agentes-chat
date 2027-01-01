@@ -19,8 +19,8 @@ const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
 /**
- * What the bar's end takes of its width: you, and the air before that. An iPhone keeps some 20 points between the two:
- * with 12 it put both away in a "…" of its own.
+ * What the bar's end takes of its width, with the air before it: you. The air is 22 points: with less than 20 between
+ * what starts a bar and what ends it, an iPhone puts both away in a "…" of its own.
  */
 const YOU = 78;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */

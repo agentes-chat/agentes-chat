@@ -185,6 +185,7 @@ import type {
   ConnectionAudience,
   ConnectionResources,
   CustomServer,
+  DeleteWorkspaceInput,
   DeletionProofInput,
   DirectMessage,
   DmRead,
@@ -1218,7 +1219,7 @@ export function useDeleteWorkspace(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (proof: DeletionProofInput) => api.orgs.deleteWorkspace(orgId, proof),
+    mutationFn: (input: DeleteWorkspaceInput) => api.orgs.deleteWorkspace(orgId, input),
     meta: { silent: true },
     onSuccess: ({ dueAt }) => {
       const me = qc.getQueryData<Me | null>(keys.me);
@@ -3794,6 +3795,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
     ...(askOnce?.length ? { askOnce } : {}),
     ...(meta?.untyped === true ? UNTYPED : {}),
+    ...(meta?.aloud === true ? { aloud: true as const } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -9355,6 +9357,27 @@ export function useSetAgentOwnMcp(orgId: string, agentId: string) {
     meta: { silent: true },
     onSuccess: (ownMcp) =>
       qc.setQueryData<AgentComputer>(keys.computer(orgId, agentId), (old) => (old ? { ...old, ownMcp } : old)),
+  });
+}
+
+/** The tool servers of the viewer's own right hand; a server from before them has none. */
+export const useRightHandServers = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.rightHandServers(orgId),
+    queryFn: () => api.sandbox.rightHandServers(orgId),
+    retry: false,
+    meta: { quiet: true },
+  });
+};
+
+export function useSetRightHandServer(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ server, on }: { server: string; on: boolean }) => api.sandbox.setRightHandServer(orgId, server, on),
+    meta: { silent: true },
+    onSuccess: (servers) => qc.setQueryData(keys.rightHandServers(orgId), servers),
   });
 }
 
