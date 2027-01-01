@@ -21,6 +21,7 @@ import { BarMenu, type HeaderAction, type HeaderMenuItem, type SFSymbolName } fr
 import { IconButton } from "./IconButton";
 import type { IconName } from "./icons.data";
 import { HeaderSlot, type HeaderSlotStore, useHeaderSlot } from "./navigation";
+import { barSide } from "./page";
 import { withAlpha } from "./palette";
 import {
   MATERIAL_PANE_BAR,
@@ -32,6 +33,7 @@ import {
   paneTitleRoom,
 } from "./pane-bar";
 import { readableSide } from "./readable";
+import { SCREEN_X } from "./rhythm";
 import { os, Text } from "./Text";
 import { useTheme } from "./theme";
 
@@ -191,6 +193,13 @@ export function useContentWidth(): number {
   const pane = usePane();
   const { width } = useWindowDimensions();
   return pane ? pane.width : width;
+}
+
+/** What the bar over the screen keeps at each of its sides (`barSide`); a pane draws its own, the same on every one. */
+export function useBarSide(): number {
+  const pane = usePane();
+  const { width } = useWindowDimensions();
+  return pane ? SCREEN_X : barSide(os, width);
 }
 
 /** The margin each side of a screen's content gets on a large screen (`readableSide` of its width): 0 on a phone. */

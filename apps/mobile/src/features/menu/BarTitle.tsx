@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_OUT, Icon, PAGE_X, POP_IN, PressScale, useOwnFoot, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useContentWidth } from "@/ui/pane";
-import { SCREEN_X, SPACE, TOUCH } from "@/ui/rhythm";
+import { useBarSide, useContentWidth } from "@/ui/pane";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { systemText } from "@/ui/Text";
 import { scaleMetrics, weights } from "@/ui/type-scale";
 import { useAfterLaunch } from "../launch/after-launch";
@@ -13,17 +13,19 @@ import { useWorkspacesAcross } from "../me/WorkspacesPages";
 import { useMenu } from "./control";
 import { TITLE, titleScale } from "./logic";
 
+const ANDROID = Platform.OS === "android";
 /** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
 export const GLYPH = 24;
 const GLYPH_AIR = 4;
 /** What waits past the menu's glyph, or past the title's arrow: a dot as the lists' own. */
 const DOT = 8;
 /**
- * What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. The air is
- * 22 points: with less than 20 between what starts a bar and what ends it, an iPhone puts both away in a "…" of its own.
+ * What ends the bar, with the air before it: you, and beside you the "+" of a wide window. An iPhone wants some 16 points
+ * between the box of what starts a bar and that of what ends it, or it puts both away in a "…" of its own, which opens
+ * nothing: here they are 18 apart.
  */
-const YOU = 78;
-const YOU_AND_NEW = 130;
+const YOU = ANDROID ? 52 : 62;
+const YOU_AND_NEW = ANDROID ? 96 : 114;
 /** The hold that opens the workspaces as a sheet (ADR 0154). */
 const HOLD_MS = 350;
 
@@ -31,10 +33,15 @@ const LARGE = systemText("title1", weights.bold);
 /** A place's name in its bar: a step under a large title, as a mark beside it is a step under a row's picture. */
 export const BAR_NAME = { ...LARGE, ...scaleMetrics(LARGE.fontSize ?? 28, LARGE.lineHeight ?? 34, TITLE.size) };
 
-/** How wide what names the bar may be: all of it but what its end takes (you, unless said). */
-export function useBarRoom(end?: number): number {
+/**
+ * The room of what names the bar: from over the list's pictures, whatever the bar keeps at its sides, to what ends it
+ * (you, unless said).
+ */
+export function useBarRoom(end?: number): { marginLeft: number; maxWidth: number } {
   const atFoot = useOwnFoot();
-  return useContentWidth() - PAGE_X - (end ?? (atFoot ? YOU : YOU_AND_NEW));
+  const side = useBarSide();
+  const room = useContentWidth() - PAGE_X - side;
+  return { marginLeft: PAGE_X - side, maxWidth: room - (end ?? (atFoot ? YOU : YOU_AND_NEW)) };
 }
 
 const openWorkspaces = () => router.push("/workspaces-sheet");
@@ -81,11 +88,7 @@ export function BarTitle({
   const opens = menu ? { said: t("mobile.menu.title"), open: menu.open } : without;
   if (!opens)
     return (
-      <View
-        accessibilityRole="header"
-        accessibilityLabel={said}
-        style={[barTitle.press, barTitle.row, { maxWidth: room }]}
-      >
+      <View accessibilityRole="header" accessibilityLabel={said} style={[barTitle.press, barTitle.row, room]}>
         {name}
       </View>
     );
@@ -98,7 +101,7 @@ export function BarTitle({
       accessibilityRole="button"
       accessibilityLabel={[said, opens.said, ...(elsewhere ? [t("mobile.menu.unreadElsewhere")] : [])].join(", ")}
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
-      style={[barTitle.press, { maxWidth: room }]}
+      style={[barTitle.press, room]}
     >
       <View style={barTitle.row}>
         {menu ? (
@@ -115,8 +118,7 @@ export function BarTitle({
 
 /** Where the glyph and the name stand in the bar, the same whoever leads it. */
 export const barTitle = StyleSheet.create({
-  // The bar holds a view 16 in: 4 more, and what leads it stands over the list's pictures.
-  press: { marginLeft: PAGE_X - SCREEN_X, borderRadius: SPACE[3] },
+  press: { borderRadius: SPACE[3] },
   row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3] },
   // Its lines, not its box, stand over the list's pictures.
   glyph: { marginLeft: -GLYPH_AIR },

@@ -3,6 +3,7 @@ import { styleOf } from "../native";
 import { controls, pressable, seedState, show } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
+const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { barParts } = await import("../../src/features/tabs/bar");
 const { createBarControl } = await import("../../src/features/tabs/control");
 const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
@@ -21,14 +22,21 @@ function Home() {
   );
 }
 
-/** Your photo at the bar's end: 36 wide, 20 from the edge. */
-const PHOTO = 20 + 36;
+/** How wide an iPhone is, and what its bar keeps at each side: read off the Simulator. */
+const IPHONES = [
+  [375, 16],
+  [402, 16],
+  [420, 20],
+  [440, 20],
+] as const;
+/** Where the list's pictures start and its controls end. */
+const EDGE = 20;
 
-// With less than some 20 points between what starts a bar and what ends it, an iPhone puts both away in a "…" of its
+// With less than some 16 points between the two, an iPhone puts what starts a bar and what ends it away in a "…" of its
 // own: the menu, the workspace's name and the way to Você were gone, and the "…" opened nothing.
 describe("a workspace's name longer than the bar", () => {
-  for (const width of [375, 402, 440])
-    test(`on a screen ${width} wide it ends before your photo, with room between the two`, async () => {
+  for (const [width, side] of IPHONES)
+    test(`on a screen ${width} wide it starts on the list's edge and leaves your photo its room`, async () => {
       const state = seedState();
       const org = state.me?.organizations[0];
       if (!org) throw new Error("no workspace in the seed");
@@ -36,7 +44,10 @@ describe("a workspace's name longer than the bar", () => {
       await show(<Home />, { state, width });
       const name = controls().find((c) => c.startsWith(org.name)) ?? "";
       const { maxWidth, marginLeft } = styleOf(pressable(name)?.parentElement as HTMLElement);
-      // The bar holds what it is given 16 in.
-      expect(width - PHOTO - (16 + Number(marginLeft) + Number(maxWidth))).toBeGreaterThanOrEqual(20);
+      const starts = side + Number(marginLeft);
+      expect(starts).toBe(EDGE);
+      const you = styleOf(pressable("You") as HTMLElement);
+      expect(width - side - Number(you.width) - starts - Number(maxWidth)).toBeGreaterThanOrEqual(16);
+      expect(side + Number(you.paddingEnd)).toBe(EDGE);
     });
 });

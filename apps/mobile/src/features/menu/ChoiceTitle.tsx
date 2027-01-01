@@ -2,18 +2,15 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { Icon, Pressable, TakesOver, Text, useTheme } from "@/ui";
+import { lettersOf } from "@/ui/button-sizes";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { BAR_NAME, barTitle, GLYPH, useBarRoom } from "./BarTitle";
 import { titleScale } from "./logic";
 
-/** What the bar's end takes beside its word ("Change"): the system's button around that, and the air before it. */
-const BUTTON = 70;
-/** The most a letter of it takes in the system's 17-point type, and one of a wide script. */
+/** What ends the bar beside its word ("Change"): the system's button around that, and the air before it. */
+const BUTTON = 54;
+/** The most a letter of it takes, in the system's 17-point type. */
 const LETTER = 10;
-const WIDE_LETTER = 18;
-const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/;
-const wordRoom = (word: string) =>
-  [...word].reduce((room, letter) => room + (WIDE.test(letter) ? WIDE_LETTER : LETTER), 0);
 /** What the glyph lacks of a finger's room, on each side of it. */
 const AROUND = (TOUCH - GLYPH) / 2;
 
@@ -35,11 +32,11 @@ export function ChoiceTitle({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const room = useBarRoom(BUTTON + wordRoom(action));
+  const room = useBarRoom(BUTTON + LETTER * lettersOf(action));
   const folds = useAnimatedStyle(() => ({ transform: [{ scale: titleScale(y.get()) }] }));
   return (
     <TakesOver>
-      <View style={[barTitle.press, barTitle.row, { maxWidth: room }]}>
+      <View style={[barTitle.press, barTitle.row, room]}>
         <Pressable
           onPress={onClose}
           accessibilityRole="button"

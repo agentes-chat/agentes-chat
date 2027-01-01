@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet } from "react-native";
 import { type HeaderAction, PersonAvatar, useOwnFoot } from "@/ui";
 import { router } from "@/ui/navigation";
 import { PAGE_X } from "@/ui/page";
+import { useBarSide } from "@/ui/pane";
 import { TOUCH } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { tabCreateAction } from "../tabs/logic";
@@ -52,13 +53,15 @@ function You() {
   const { t } = useTranslation();
   const c = useColors();
   const face = useMyFace();
+  const side = useBarSide();
+  const ends = ANDROID ? styles.inBar : { paddingEnd: PAGE_X - side };
   return (
     <Pressable
       onPress={() => router.push("/me")}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.me.title")}
       android_ripple={rippleOf(c.ripple, { borderless: true, radius: RIPPLE_RADIUS })}
-      style={({ pressed }) => [styles.you, ANDROID ? styles.inBar : null, pressed && !ANDROID ? styles.pressed : null]}
+      style={({ pressed }) => [styles.you, ends, pressed && !ANDROID ? styles.pressed : null]}
     >
       <PersonAvatar name={face.name || "?"} size={PHOTO} photo={face.photo} />
     </Pressable>
@@ -67,8 +70,8 @@ function You() {
 
 const styles = StyleSheet.create({
   // The system's own target around the photo.
-  you: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
-  // The iPhone's bar has it there by itself.
-  inBar: { marginEnd: PAGE_X - BAR_END - (TOUCH - PHOTO) / 2 },
+  you: { width: TOUCH, height: TOUCH, alignItems: "flex-end", justifyContent: "center" },
+  // The iPhone's bar has its box there by itself.
+  inBar: { marginEnd: PAGE_X - BAR_END - (TOUCH - PHOTO) / 2, paddingEnd: (TOUCH - PHOTO) / 2 },
   pressed: { opacity: 0.6 },
 });
