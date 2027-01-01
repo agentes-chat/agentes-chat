@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { styleOf } from "../native";
 import { controls, pressable, seedState, show } from "../render";
 
+const { useSharedValue } = await import("react-native-reanimated");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { ChoiceTitle } = await import("../../src/features/menu/ChoiceTitle");
 const { barParts } = await import("../../src/features/tabs/bar");
@@ -20,6 +21,11 @@ function Home() {
       <ChatsScreen />
     </TabFoot.Provider>
   );
+}
+
+/** Two agents picked to come back, in German: the word that ends the bar is as long as it gets. */
+function Picked() {
+  return <ChoiceTitle y={useSharedValue(0)} title="2 ausgewählt" action="Wiederherstellen" onClose={() => {}} />;
 }
 
 /** How wide an iPhone is, and what its bar keeps at each side: read off the Simulator. */
@@ -50,4 +56,12 @@ describe("a workspace's name longer than the bar", () => {
       expect(width - side - Number(you.width) - starts - Number(maxWidth)).toBeGreaterThanOrEqual(16);
       expect(side + Number(you.paddingEnd)).toBe(EDGE);
     });
+});
+
+test("the count of what is picked leaves a long word at the bar's end its room", async () => {
+  await show(<Picked />, { width: 375 });
+  const { maxWidth, marginLeft } = styleOf(pressable("Cancel")?.parentElement as HTMLElement);
+  // Sixteen letters of some 8 points each, and the 24 that the system's button has around a word.
+  const button = 16 * 8 + 24;
+  expect(375 - 16 - button - (16 + Number(marginLeft) + Number(maxWidth))).toBeGreaterThanOrEqual(16);
 });
