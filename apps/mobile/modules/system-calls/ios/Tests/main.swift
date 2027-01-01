@@ -25,6 +25,8 @@ final class Phone: CallSystem {
   var quiet = false
   /// It takes no call of ours now.
   var refuses = false
+  /// Nor yet, until then.
+  var opens = Date.distantPast
   weak var desk: CallDesk?
   /// What the system knows of, over or not.
   var known: Set<UUID> = []
@@ -58,12 +60,13 @@ final class Phone: CallSystem {
     if isSlow { slow = answer } else { answer() }
   }
 
-  func begin(_ id: UUID, _ line: CallLine, then: @escaping (Bool) -> Void) {
-    if refuses { return then(false) }
+  func begin(_ id: UUID, _ line: CallLine, then: @escaping (CallTaken) -> Void) {
+    if refuses { return then(.refused) }
+    if now < opens { return then(.early) }
     let take = { [self] in
       known.insert(id)
       log.append("calls \(line.name)")
-      then(true)
+      then(.taken)
     }
     if isSlow { slow = take } else { take() }
   }
@@ -477,6 +480,39 @@ test("where the system takes no call now, the app calls without it") {
   let s = Setup()
   s.phone.refuses = true
   s.desk.place(["orgId": "o1", "channelId": "ch1"], name: "Nora")
+  expect(s.told, ["call"])
+  expect(s.desk.calls.count, 0)
+}
+
+test("asked for as the system opens the app, when it takes none yet, a call waits for it and is then the phone's") {
+  let s = Setup()
+  let nora = ["orgId": "o1", "channelId": "ch1"]
+  s.phone.opens = s.phone.now.addingTimeInterval(1.2)
+  s.desk.place(nora, name: "Nora")
+  s.phone.pass(0.5)
+  s.phone.pass(0.5)
+  expect(s.phone.log, [])
+  expect(s.told, [])
+  expect(s.desk.calls.count, 1)
+  s.phone.pass(0.5)
+  expect(s.phone.log, ["calls Nora"])
+  expect(s.told, ["call"])
+  s.phone.pass(5)
+  expect(s.phone.log.count, 1)
+}
+
+test("hung up while the system takes none yet, a call never reaches it; where it goes on taking none, the app calls") {
+  let s = Setup()
+  let nora = ["orgId": "o1", "channelId": "ch1"]
+  s.phone.opens = s.phone.now.addingTimeInterval(1)
+  s.desk.place(nora, name: "Nora")
+  s.desk.over(s.desk.calls[0].id.uuidString, .ended)
+  for _ in 1...4 { s.phone.pass(0.5) }
+  expect(s.phone.log, ["over: ended"])
+  expect(s.told, [])
+  s.phone.opens = .distantFuture
+  s.desk.place(nora, name: "Nora")
+  for _ in 1...10 { s.phone.pass(0.5) }
   expect(s.told, ["call"])
   expect(s.desk.calls.count, 0)
 }

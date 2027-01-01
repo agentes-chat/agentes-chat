@@ -39,12 +39,13 @@ final class CallKitSystem: NSObject, CallSystem {
     }
   }
 
-  func begin(_ id: UUID, _ line: CallLine, then: @escaping (Bool) -> Void) {
+  func begin(_ id: UUID, _ line: CallLine, then: @escaping (CallTaken) -> Void) {
     let start = CXStartCallAction(call: id, handle: CXHandle(type: .generic, value: named(line.handle)))
-    ask(start) { [weak self] done in
+    controller.request(CXTransaction(action: start)) { [weak self] error in
       // The words a call begun here shows, which its start has no place for.
-      if done { self?.rename(id, line) }
-      then(done)
+      if error == nil { self?.rename(id, line) }
+      let early = (error as? CXErrorCodeRequestTransactionError)?.code == .invalidAction
+      then(error == nil ? .taken : early ? .early : .refused)
     }
   }
 

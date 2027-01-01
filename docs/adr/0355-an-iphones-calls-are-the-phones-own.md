@@ -51,4 +51,8 @@ opens the audio of such a call. And mainland China's App Store takes no app that
   says that the audio is open.
 - A call ends when the phone's system says so, a second call included: the app is in one call at a time, and the one
   placed next ends the one before.
+- The system takes a call only from an app in sight, and its calls' side hears that one is up to a second after the app
+  does, which is when a call asked of Siri or pressed in the phone's list comes. On the Simulator it refused, as a wrong
+  action, the first asking of 12 in 17 in a car and of 5 in 12 on the phone, and took each one asked again half a second
+  later. The app asks for four seconds, and then calls without it.
 - With CallKit in it a build can't be offered in mainland China's App Store.

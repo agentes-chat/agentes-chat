@@ -11,6 +11,10 @@ enum CallEnding: String {
   case answered, declined, missed, ended, failed
 }
 
+/// What the system says to a call that begins here. `early`: it takes one only of an app in sight, and hears that this
+/// one is up to a second after the app does, which is when one asked of Siri or pressed in the phone's own list comes.
+enum CallTaken { case taken, early, refused }
+
 /// What the phone's system is asked for this app's calls: CallKit (`CallKitSystem`). `then` says whether it was done.
 protocol CallSystem: AnyObject {
   var now: Date { get }
@@ -18,7 +22,7 @@ protocol CallSystem: AnyObject {
   /// The phone rings. Not for a call it knows, nor where a Focus or a blocked caller keeps it quiet.
   func ring(_ id: UUID, _ line: CallLine, then: @escaping (Bool) -> Void)
   /// What the person would do on the system's own screens, done in the app: the desk hears of it as from there.
-  func begin(_ id: UUID, _ line: CallLine, then: @escaping (Bool) -> Void)
+  func begin(_ id: UUID, _ line: CallLine, then: @escaping (CallTaken) -> Void)
   func answer(_ id: UUID, then: @escaping (Bool) -> Void)
   func hangUp(_ id: UUID, then: @escaping (Bool) -> Void)
   func mute(_ id: UUID, _ on: Bool)
@@ -58,6 +62,8 @@ final class CallDesk {
   static let ringSeconds: TimeInterval = 45
   /// What a request needs to reach the server once nothing else keeps the app at work.
   static let sendSeconds: TimeInterval = 20
+  /// How long a call is asked for again where the system takes none yet.
+  static let earlySeconds: TimeInterval = 4
 
   private(set) var calls: [Call] = []
   private(set) var targets: CallTargets
@@ -182,13 +188,22 @@ final class CallDesk {
     let id = UUID()
     let line = CallLine(name: name, handle: label(target, name))
     calls.append(Call(id: id, callId: callId, push: nil, target: target, line: line, stage: .began))
-    system.begin(id, line) { [weak self] done in
+    askToBegin(id, until: system.now.addingTimeInterval(Self.earlySeconds)) { [weak self] done in
       guard let self else { return then(false) }
       let here = calls.contains { $0.id == id }
       if !done { drop(id, .failed) }
       // Left before the system had it.
       if done, !here { system.over(id, .ended) }
       then(done && here)
+    }
+  }
+
+  /// Asks the system for a call that begins here, and again where it takes none yet. Not once the person hung up.
+  private func askToBegin(_ id: UUID, until end: Date, then: @escaping (Bool) -> Void) {
+    guard let line = calls.first(where: { $0.id == id })?.line else { return then(false) }
+    system.begin(id, line) { [weak self] said in
+      guard let self, said == .early, system.now < end else { return then(said == .taken) }
+      system.after(0.5) { [weak self] in self?.askToBegin(id, until: end, then: then) }
     }
   }
 
@@ -304,7 +319,7 @@ final class CallDesk {
     let id = UUID()
     let line = CallLine(name: name, handle: label(target, name))
     calls.append(Call(id: id, callId: "", push: nil, target: target, line: line, stage: .began))
-    system.begin(id, line) { [weak self] done in
+    askToBegin(id, until: system.now.addingTimeInterval(Self.earlySeconds)) { [weak self] done in
       guard let self else { return }
       let here = calls.contains { $0.id == id }
       if done, here { return tell("call", ["id": id.uuidString.lowercased(), "target": target, "name": name]) }
