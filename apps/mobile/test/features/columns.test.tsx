@@ -91,7 +91,7 @@ async function open(width: number, places = <Places />, state: FakeState = seedS
   await show(
     <Stacked
       first={<PlacesSeat navigation={alone}>{places}</PlacesSeat>}
-      screens={{ "/chat/[channelId]": Chat, "/files": Files }}
+      screens={{ "/chat/[channelId]": Chat, "/files": Files, "/folder/[id]": Files }}
       layout={(stack) => <Columns {...stack} />}
     />,
     { state, width, height: width === SIDE ? 669 : 951 },
@@ -295,6 +295,30 @@ describe("a large window in columns (ADR 0212)", () => {
     expect(heard).toEqual(["in sight", "gone", "in sight"]);
   });
 
+  /** What the list shows as open beside it. */
+  const marked = () =>
+    on()
+      .getAllByRole("button")
+      .filter((row) => row.getAttribute("aria-selected") === "true")
+      .map((row) => row.getAttribute("aria-label"));
+
+  test("of the Drive's folders, the one open beside them is marked", async () => {
+    const { FolderCards } = await import("../../src/features/drive/FolderCards");
+    const folders = ["Campaigns", "Photos"].map((name) => ({
+      id: name,
+      name,
+      parentId: null,
+      createdBy: { type: "person" as const, id: "u-joao" },
+      createdAt: "2026-10-01T12:00:00.000Z",
+      updatedAt: "2026-10-01T12:00:00.000Z",
+    }));
+    await open(SIDE, <FolderCards folders={folders} onHold={() => {}} />);
+    expect(marked()).toEqual([]);
+    await press("Photos");
+    expect(pressable("Upload")).not.toBeNull();
+    expect(marked()).toEqual(["Photos"]);
+  });
+
   test("of two notices about one conversation, only the one opened is marked in the inbox beside it", async () => {
     const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
     const state = seedState();
@@ -303,11 +327,6 @@ describe("a large window in columns (ADR 0212)", () => {
     state.notifications = ["First", "Second"].map((text) =>
       notification({ id: text, source, actors, latest: { text } }),
     );
-    const marked = () =>
-      on()
-        .getAllByRole("button")
-        .filter((row) => row.getAttribute("aria-selected") === "true")
-        .map((row) => row.getAttribute("aria-label"));
     await open(SIDE, <ActivityScreen />, state);
     expect(marked()).toEqual([]);
     await press(/Second/);
