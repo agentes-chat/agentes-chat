@@ -3421,6 +3421,10 @@
       "now": "nu"
     }
   },
+  "car": {
+    "unsentTitle": "Je antwoord aan {{name}} is niet verstuurd",
+    "unsentText": "Tik om het gesprek te openen en het te versturen."
+  },
   "phoneCall": {
     "call": "Bellen",
     "joinCall": "Deelnemen aan gesprek",
