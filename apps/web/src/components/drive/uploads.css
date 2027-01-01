@@ -48,8 +48,8 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-/* In a dialog it is the body that scrolls: a list that did too moved by the 2px a row's × reaches past its line. */
-.ac-dialog__body .drive-uploads__list {
+/* In an app's dialogs it is their body that scrolls: a list that did too moved by the 2px a row's × reaches past its line. */
+:is(.add-files, .record-sound) > .drive-uploads__list {
   margin: 0;
   padding: 0;
   overflow: visible;

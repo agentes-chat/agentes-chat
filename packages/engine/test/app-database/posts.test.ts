@@ -11,7 +11,7 @@ import {
   type AppRefusal,
   createMemoryRateLimiter,
 } from "@agenteschat/adapters";
-import { and, createDatabase, type DatabaseHandle, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, createDatabase, type DatabaseHandle, eq, inArray, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { source } from "../../../adapters/test/app-build-contract";
 import {
   type AppMessageDeps,
@@ -302,6 +302,34 @@ describe.if(SERVER !== undefined)("an app's posts on two servers", () => {
     ).toEqual(["lost room", "lost same"]);
     expect(at).toBeLessThanOrEqual(33);
   }, 120_000);
+
+  test("a message changed as an app loses its channel is changed all the same, and nothing is noted for that app", async () => {
+    const { workspaceAppBoundPlaces: places, workspaceAppTouched: touched } = schema;
+    const app = await appOf(READS);
+    const [id] = await say(app.channelId, 1);
+    const its = eq(places.appId, app.app.id);
+    let change: Promise<unknown> | undefined;
+    await db().transaction(async (tx) => {
+      await tx.delete(places).where(its);
+      change = (handles[1] as DatabaseHandle).db
+        .update(messages)
+        .set({ body: "changed" })
+        .where(eq(messages.id, id as string))
+        .then(() => null)
+        .catch((error: unknown) => error);
+      // Until it waits for the place that goes: it saw it there.
+      const waiting = sql`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+      while (rowsOf(await db().execute(waiting)).length === 0) await Bun.sleep(5);
+    });
+    expect(await change).toBeNull();
+    const [now] = await db()
+      .select({ body: messages.body })
+      .from(messages)
+      .where(eq(messages.id, id as string));
+    expect(now?.body).toBe("changed");
+    expect(await db().$count(places, its)).toBe(0);
+    expect(await db().$count(touched, eq(touched.itemId, id as string))).toBe(0);
+  }, 60_000);
 
   test("an app is told that it lost a Need once the other server is through with what came by it, and hears nothing meanwhile", async () => {
     const app = await appOf(SLOWLY);
