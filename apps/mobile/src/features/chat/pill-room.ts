@@ -68,9 +68,11 @@ export function centredRoom(screen: number, left: number, right: number, liquid 
 
 /**
  * An iPhone Duo's bar held upright, whose line ends at the clock (`clockOnBar`), measured: 16 from the window's side and
- * from the clock, the back button and "…" 49 wide, and a title no nearer to them than 8.
+ * from the clock, and the back button and "…" 49 wide. The title stands 8 from them beside the list, and on a page that
+ * has the whole window 20: any nearer, and it is laid by the back button.
  */
-const DUO_REACH = 16 + 49 + 8;
+const DUO_BUTTON = 16 + 49;
+const DUO_GAP = { beside: 8, middle: 20 } as const;
 /** The least a title is given to stand in the middle of the page there. */
 const DUO_MIDDLE = 200;
 
@@ -80,8 +82,8 @@ const DUO_MIDDLE = 200;
  * under "…".
  */
 export function duoRoom(screen: number, clock: number, back = 0): number {
-  const middle = screen - 2 * (clock + DUO_REACH + CENTRED_AIR);
-  const between = screen - clock - back - 2 * (DUO_REACH + CENTRED_AIR);
+  const middle = screen - 2 * (clock + DUO_BUTTON + DUO_GAP.middle + CENTRED_AIR);
+  const between = screen - clock - back - 2 * (DUO_BUTTON + DUO_GAP.beside + CENTRED_AIR);
   return middle >= DUO_MIDDLE ? middle : Math.max(0, between);
 }
 

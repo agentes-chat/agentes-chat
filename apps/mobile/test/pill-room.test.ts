@@ -88,8 +88,9 @@ test("an iPhone Duo upright: the pill ends before '…', which the clock at the 
   expect(beside).toBeLessThanOrEqual(195 - 65 - 2 * 8);
   // A short name still fits with its face.
   expect(beside).toBeGreaterThan(pillChrome({ lead: true, mark: false }) + 40);
-  // On a page with the whole window "…" starts at 476, and the pill stands in the middle of it.
-  expect(669 / 2 + duoRoom(669, 128) / 2).toBeLessThanOrEqual(476 - 8);
+  // On a page with the whole window "…" starts at 476, and the pill stands in the middle of it. Any nearer to it than 20
+  // the bar lays it by the back button.
+  expect(669 / 2 + duoRoom(669, 128) / 2).toBeLessThanOrEqual(476 - 20);
   expect(duoRoom(669, 128, backGrows("99+"))).toBe(duoRoom(669, 128));
 });
 
