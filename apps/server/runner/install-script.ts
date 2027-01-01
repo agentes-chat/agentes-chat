@@ -1288,9 +1288,10 @@ function Install-AgentesRunner {
   Info "Downloading the runner from $Server"
   Invoke-WebRequest -UseBasicParsing -Uri "$Server/runner/agentes-runner.mjs" -OutFile "$Bundle.download"
   Move-Item -Force "$Bundle.download" $Bundle
-  # Each file written below finds its folder by itself: a user's name in the path can have letters ASCII lacks.
+  # Each file written below finds its folder by itself: a user's name in the path can have letters ASCII lacks. The
+  # command asks in a subroutine: found by the PATH and typed in quotes, %~dp0 is right only there.
   $Launcher = Join-Path $Bin 'agentes-runner.cmd'
-  Set-Content -Path $Launcher -Encoding ASCII -Value @('@echo off', 'for %%I in ("%~dp0..") do set "AGENTES_RUNNER_HOME=%%~fI"', 'set "NODE_USE_SYSTEM_CA=1"', '"%AGENTES_RUNNER_HOME%\\runtime\\bun.exe" "%AGENTES_RUNNER_HOME%\\agentes-runner.mjs" %*')
+  Set-Content -Path $Launcher -Encoding ASCII -Value @('@echo off', 'call :home', 'set "NODE_USE_SYSTEM_CA=1"', '"%AGENTES_RUNNER_HOME%\\runtime\\bun.exe" "%AGENTES_RUNNER_HOME%\\agentes-runner.mjs" %*', 'exit /b %errorlevel%', ':home', 'for %%I in ("%~dp0..") do set "AGENTES_RUNNER_HOME=%%~fI"')
   Step "The runner, from $Server"
   Gap
 
