@@ -37,6 +37,7 @@ import {
 } from "@/features/onboarding/draft";
 import { ServerDownPanel, useServerDown } from "@/features/server/ServerDown";
 import { ScreenError } from "@/features/shared/ScreenError";
+import { workspaceShut } from "@/features/shared/workspace-shut";
 import { useAnalytics } from "@/lib/analytics";
 import { startupRequestCount } from "@/lib/api";
 import { catchGlobalErrors, setErrorScope, startErrorReports } from "@/lib/error-reports";
@@ -147,8 +148,8 @@ function Gate() {
   const asked = useRef({ orgId: "", must: false });
   const lacksTwoStep = Boolean(orgId && me.data?.asksTwoStep?.includes(orgId));
   if (orgId && me.data && asked.current.orgId !== orgId) asked.current = { orgId, must: lacksTwoStep };
-  const asksTwoStep =
-    ready && signedIn && asked.current.must && lacksTwoStep && !accountDeletion && pathname !== "/me/two-step";
+  const needsTwoStep = ready && signedIn && asked.current.must && lacksTwoStep && !accountDeletion;
+  const asksTwoStep = needsTwoStep && pathname !== "/me/two-step";
   // "Criar um workspace novo" from Adicionar workspace (ADR 0154): the first run on that server once signed in there,
   // until the new workspace is chosen or they go back.
   const server = useServer();
@@ -311,6 +312,12 @@ function Gate() {
   const outside = useSegments()[0] !== "(app)";
   const suspendedShown = suspended !== null && !deletingAccount;
   const covered = suspendedShown || asksTwoStep || down !== null || !!accountDeletion;
+  // Shut still while the page that screen steps aside for is open.
+  const shut = covered || suspended !== null || needsTwoStep;
+  useEffect(() => {
+    workspaceShut.set(shut);
+    return () => workspaceShut.set(false);
+  }, [shut]);
   // Conversas is what the splash uncovers: its sky folds into that one's.
   const onHome = pathname === "/" && signedIn && !covered && !entering && !firstRun && !joinFirst;
 

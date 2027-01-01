@@ -149,6 +149,7 @@ export {
   useSideInsets,
 } from "./navigation";
 export { OptionTile } from "./OptionTile";
+export { OverSheets } from "./OverSheets";
 export { OPTION_ROW } from "./option-row";
 export {
   ChipSlot,

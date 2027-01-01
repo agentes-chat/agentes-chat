@@ -15,12 +15,13 @@ import {
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ReconnectLine, useReconnecting } from "@/features/shared/ReconnectPill";
 import { barFadeStops } from "./bar-fade";
 import { DecisionRow } from "./Decision";
 import { IconButton, SOFT_BUTTON } from "./IconButton";
 import { InfoHint } from "./InfoHint";
 import { withAlpha } from "./palette";
-import { SHEET_GAP, SHEET_PICTURE, SHEET_TOP, SHEET_X } from "./rhythm";
+import { SHEET_GAP, SHEET_PICTURE, SHEET_TOP, SHEET_X, SPACE } from "./rhythm";
 import { OnSheet, useSheetBody } from "./SheetContent";
 import { TakesOver } from "./TakesOver";
 import { Text } from "./Text";
@@ -216,12 +217,16 @@ function PinnedHead({ tray, onClose }: { tray: Tray; onClose: () => void }) {
   // The page the sheet opens on has its words there as it comes up; the next ones' take their place.
   const [moved, setMoved] = useState(false);
   if (deep && !moved) setMoved(true);
+  const lined = useReconnecting() !== null;
   if (!head && !deep) return null;
   const { onClose: close = onClose, onBack = deep ? tray.back : undefined, ...rest } = head ?? {};
   return (
-    <View style={styles.pinned}>
-      <SheetHead {...rest} onClose={close} onBack={onBack} page={moved ? key : undefined} />
-    </View>
+    <>
+      <ReconnectLine style={styles.reconnect} />
+      <View style={[styles.pinned, lined && styles.underLine]}>
+        <SheetHead {...rest} onClose={close} onBack={onBack} page={moved ? key : undefined} />
+      </View>
+    </>
   );
 }
 
@@ -273,6 +278,9 @@ const styles = StyleSheet.create({
   comesIn: { height: SHEET_GAP },
   under: { flex: 1 },
   pinned: { paddingTop: SHEET_TOP, paddingHorizontal: SHEET_X, paddingBottom: SHEET_GAP },
+  // Under the grabber, on the head's own sides.
+  reconnect: { marginTop: SHEET_GAP, paddingHorizontal: SHEET_X },
+  underLine: { paddingTop: SPACE[1] },
   head: { gap: SHEET_GAP },
   row: { flexDirection: "row", alignItems: "flex-start", gap: SHEET_GAP, minHeight: SOFT_BUTTON },
   // A file's page stands taller, and the × stays where it is.

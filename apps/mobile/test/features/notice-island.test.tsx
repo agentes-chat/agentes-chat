@@ -2,9 +2,9 @@ import { afterEach, expect, test } from "bun:test";
 import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
 import { act } from "react";
 import { notification } from "../../../web/test/fakes/notifications";
-import { ADA_ID, ENG_ID, settle, show, words } from "../render";
+import { ADA_ID, ENG_ID, on, press, settle, show, words } from "../render";
 
-const { given, goTo } = await import("../native");
+const { given, goTo, pressBack } = await import("../native");
 const { CALL_BAR, holdCallBar } = await import("../../src/features/calls/bar");
 const { StyleSheet } = await import("react-native");
 const { NoticeIsland } = await import("../../src/features/island/NoticeIsland");
@@ -64,6 +64,11 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
     gone = holdCallBar();
   });
   expect(top()).toBe(alone + CALL_BAR);
+  // The call's own page covers its bar.
+  await path("/call/c1");
+  expect(top()).toBe(alone);
+  await path("/chat/other");
+  expect(top()).toBe(alone + CALL_BAR);
   await act(async () => gone());
   expect(top()).toBe(alone);
   await act(async () => island.tick(ISLAND_LIFE_MS));
@@ -74,6 +79,49 @@ test("a notice stands under the bar of a call, never on its microphone and Leave
   });
   expect(top()).toBeGreaterThanOrEqual(59 + CALL_BAR);
   await act(async () => gone());
+});
+
+const overSheets = () => document.querySelector<HTMLElement>("[data-over-sheets]");
+
+test("a notice and its reply stand over an open sheet, and nothing is left there once it rests or goes", async () => {
+  await show(<NoticeIsland />);
+  await path("/approval/ap-1");
+  expect(overSheets()).toBeNull();
+  await act(async () => island.arrive(question));
+  await settle();
+  expect(overSheets()?.textContent).toContain("Which color for the banner?");
+  await press(/^Ada/);
+  await press("Reply");
+  expect(overSheets()?.querySelector("input, textarea")).not.toBeNull();
+  // Put away it still waits: the small reminder rests on the page, never on what the sheet asks.
+  await act(async () => island.putAway());
+  await press("Close");
+  expect(overSheets()).toBeNull();
+  expect(document.querySelector("[role=button]")).not.toBeNull();
+  await act(async () => island.dismiss(question.id));
+  expect(document.querySelector("[role=button]")).toBeNull();
+});
+
+test("Android's back closes the open notice before what is under it", async () => {
+  const { BackHandler } = await import("react-native");
+  await show(<NoticeIsland />);
+  await path("/approval/ap-1");
+  let closed = 0;
+  // The sheet's own, there before the notice opens.
+  const under = BackHandler.addEventListener("hardwareBackPress", () => {
+    closed++;
+    return true;
+  });
+  await act(async () => island.arrive(question));
+  await settle();
+  await press(/^Ada/);
+  await act(async () => void pressBack());
+  expect(on().queryByRole("button", { name: "Reply" })).toBeNull();
+  expect(overSheets()?.textContent).toContain("Which color for the banner?");
+  expect(closed).toBe(0);
+  await act(async () => void pressBack());
+  expect(closed).toBe(1);
+  under.remove();
 });
 
 test("a department near its budget says so once beside a wallet, over any screen", async () => {

@@ -5,20 +5,26 @@ import { StatusBar } from "expo-status-bar";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 // Not among the library's exports: what tells its Android toolbars that the status bar's room is taken above them.
 import { EdgeInsetApplicationContext } from "react-native-screens/src/components/contexts/EdgeInsetApplicationContext";
 import { orgValueName, setServer, signedInServers, usePlace } from "@/lib/server";
 import { writeValue } from "@/lib/storage";
 import { useSession } from "@/providers/session";
+import { type PageSky, PlaceSkyBar, SkyArt } from "@/sky/PlaceSky";
 import { CHROME_MAX_SCALE, Icon, type IconName, Pressable, PressScale, Text, TextCap, useTheme, weights } from "@/ui";
+import { BarFade } from "@/ui/BarFade";
 import { closeToHome, router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { SPACE, TOOL_H } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { useWide } from "@/ui/TwoPane";
+import { ThemeSchemeOverride } from "@/ui/theme";
 import { leaveHeldScreens } from "../shared/hold-screen";
 import { useMeId } from "../shared/hooks";
+import { ReconnectLine, reconnectRoom, useReconnecting } from "../shared/ReconnectPill";
+import { useTopGround } from "../shared/top-ground";
 import { CALL_BAR, holdCallBar, useCallBarOff } from "./bar";
 import { openCallNext, useSessionCall } from "./entry";
 import { callDropWords, clockStart, roomIdentities } from "./logic";
@@ -45,10 +51,11 @@ const LEAVES_MS = 500;
 const Above = createContext(false);
 
 /**
- * The pages, under the bar of the call this phone is in: they are laid out below it, as below a taller status bar. Not a
- * sheet, which comes over both. Around the workspace's own pages (`inside`), so what opens over the window from them (a
- * held message, a picture) keeps its measures; and around the whole app, `on` while a page of no workspace is on screen:
- * the sign-in, the first run, an invitation, a suspended workspace.
+ * The pages, under the bar of the call this phone is in and, while the connection is down, under the line that says so:
+ * they are laid out below both, as below a taller status bar. Not a sheet, which comes over both. Around the workspace's
+ * own pages (`inside`), so what opens over the window from them (a held message, a picture) keeps its measures; and
+ * around the whole app, `on` while a page of no workspace is on screen: the sign-in, the first run, an invitation, a
+ * suspended workspace.
  */
 export function CallTop({
   on = true,
@@ -69,13 +76,16 @@ export function CallTop({
     return () => clearTimeout(gone);
   }, [on]);
   const up = useInCall() && (on || stays) && !off && !above;
+  const lined = useReconnecting() !== null && inside && !off && !above;
+  const topped = up || lined;
   const insets = useSafeAreaInsets();
-  const under = useMemo(() => (up ? { ...insets, top: 0 } : insets), [up, insets]);
+  const under = useMemo(() => (topped ? { ...insets, top: 0 } : insets), [topped, insets]);
   const edges = useContext(EdgeInsetApplicationContext);
-  const taken = useMemo(() => (up ? { ...edges, topAlreadyApplied: true } : edges), [up, edges]);
+  const taken = useMemo(() => (topped ? { ...edges, topAlreadyApplied: true } : edges), [topped, edges]);
   return (
     <View style={styles.fill}>
       {up ? <CallBar inside={inside} /> : null}
+      {lined ? <PageLine top={up ? 0 : insets.top} /> : null}
       <View style={styles.fill}>
         <Above.Provider value={above || up}>
           <EdgeInsetApplicationContext.Provider value={taken}>
@@ -86,6 +96,67 @@ export function CallTop({
     </View>
   );
 }
+
+/** The line of a dropped connection, the first of the page's own header: under the clock, on what that page starts with. */
+function PageLine({ top }: { top: number }) {
+  const { scheme } = useTheme();
+  const ground = useTopGround();
+  return (
+    <ThemeSchemeOverride scheme={ground === "dark" ? "dark" : scheme}>
+      <LineOnGround top={top} sky={ground === "dark" ? null : ground} />
+    </ThemeSchemeOverride>
+  );
+}
+
+function LineOnGround({ top, sky }: { top: number; sky: PageSky | null }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  // Beside a pane the sky is one half's alone.
+  const wide = useWide();
+  const along = wide ? null : sky;
+  useEffect(() => () => reconnectRoom.set(0), []);
+  return (
+    <View style={styles.overPage}>
+      <View
+        onLayout={(e) => reconnectRoom.set(e.nativeEvent.layout.height - top)}
+        style={[
+          styles.line,
+          { paddingTop: top, paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: colors.bg },
+        ]}
+      >
+        {along ? <SkyOver sky={along} /> : null}
+        {/* Someone's own sky (`SkyPage`) is as deep as their color: the quiet ink is lost on most of them. */}
+        <ReconnectLine page tone={along?.look ? "ink2" : "muted"} />
+      </View>
+      {/* A page that starts with an art, and not its own color, comes out from under the line with no edge. */}
+      {along ? null : <BarFade color={colors.bg} bar={0} reach={MELTS} ownGround style={styles.foot} />}
+    </View>
+  );
+}
+
+/**
+ * The page's own sky and its bar's, drawn from the page's own corner: what of them stands over the page shows in the
+ * line. The first goes with the page, as it does in it.
+ */
+function SkyOver({ sky }: { sky: PageSky }) {
+  const { at, under, look, head, late } = sky;
+  const place = useAnimatedStyle(() => {
+    const height = at.bar + (head ?? at.head.value);
+    return { height, bottom: -height };
+  });
+  const goes = useAnimatedStyle(() => ({ transform: [{ translateY: -at.y.value }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.sky, place]}>
+      <Animated.View style={[StyleSheet.absoluteFill, goes]}>
+        <SkyArt {...sky} />
+      </Animated.View>
+      <PlaceSkyBar at={at} under={under} look={look} late={late} />
+    </Animated.View>
+  );
+}
+
+/** Clear of the page's own buttons, which start as far under the line. */
+const MELTS = SPACE[2];
 
 /** The place's line and the one under it, at the default text size: larger, they stop growing at the bar's height. */
 const TWO_LINES = 36;
@@ -252,6 +323,10 @@ function Round({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  overPage: { zIndex: 1 },
+  line: { overflow: "hidden" },
+  foot: { top: "100%" },
+  sky: { position: "absolute", left: 0, right: 0 },
   bar: { flexDirection: "row", backgroundColor: GROUND },
   words: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SPACE[4] },
   pressed: { opacity: 0.7 },

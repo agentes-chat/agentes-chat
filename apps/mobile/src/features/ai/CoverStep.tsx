@@ -14,6 +14,7 @@ import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { os } from "@/ui/Text";
 import { useColors } from "../shared/hooks";
 import { groundComes, PaperBar, usePaper } from "../shared/PaperPage";
+import { useTellsTopGround } from "../shared/top-ground";
 
 const ANDROID = Platform.OS === "android";
 /**
@@ -80,6 +81,7 @@ export function CoverStep({
     [turns],
   );
   const focused = useIsFocused();
+  useTellsTopGround(overSky ? "dark" : null);
   const tint = useMemo(() => ({ headerTintColor: overSky ? SKY_INK : c.ink }), [overSky, c.ink]);
   const ended = onEnd !== undefined;
   useEffect(() => {

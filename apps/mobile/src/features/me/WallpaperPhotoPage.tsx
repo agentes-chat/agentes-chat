@@ -28,6 +28,7 @@ import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedHeader } from "../shared/parts";
 import { unit, usePhotoFrame } from "../shared/photo-frame";
+import { useTellsTopGround } from "../shared/top-ground";
 import { ChatPreview, SAMPLE_HUE } from "./ChatLookPage";
 
 /** The dim slider's thumb, as Text size's. */
@@ -144,6 +145,7 @@ function PhotoPreview({ photo }: { photo: NonNullable<ReturnType<typeof pickedWa
   const { colors, scheme } = useTheme();
   const dark = scheme === "dark";
   const focused = useIsFocused();
+  useTellsTopGround("dark");
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { orgId, org } = useOrg();

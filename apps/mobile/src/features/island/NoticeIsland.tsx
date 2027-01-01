@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
+  BackHandler,
   type LayoutChangeEvent,
   ScrollView,
   type ScrollViewInstance,
@@ -43,6 +44,7 @@ import {
   LineIcon,
   Locked,
   MEDIA_ROW,
+  OverSheets,
   PressScale,
   RowPressable,
   Text,
@@ -57,12 +59,14 @@ import { noticeIcon } from "../activity/logic";
 import { useNoticeTitle } from "../activity/noticeTitle";
 import { useCallBarRoom } from "../calls/bar";
 import { useRowDirectory } from "../chat/row-data";
+import { useValueOf } from "../chat/screen/hooks";
 import { isDashboardNotice } from "../dashboards/logic";
 import { notificationHref, notificationWebPath } from "../links/logic";
 import { openWebPath } from "../links/open-web";
 import { Face } from "../shared/Face";
 import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
+import { reconnectRoom } from "../shared/ReconnectPill";
 import { TextArea } from "../shared/TextArea";
 import { island } from "./island";
 import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
@@ -94,6 +98,8 @@ function rubberband(overshoot: number, dimension: number, constant = 0.55) {
 /**
  * In-app notifications (ADR 0071 §9) start with a single line over the top of the conversation.
  * A tap reveals the message and actions, a swipe up puts them away. Pending requests leave a small reminder.
+ * A notice and its answer stand over an open sheet, where the system's own banner stays away for them; the reminder
+ * only rests, so it stays with the pages and never covers what a sheet asks.
  */
 export function NoticeIsland() {
   const { t } = useTranslation();
@@ -130,6 +136,15 @@ export function NoticeIsland() {
     island.pause("open", open);
     return () => island.pause("open", false);
   }, [open]);
+  // Android's back closes the open notice, not the sheet or the page under it.
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [open]);
 
   const { lead, small, others } = islandLead(snap.items, usePathname().startsWith("/call/"));
   const none = lead === null;
@@ -153,7 +168,10 @@ export function NoticeIsland() {
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  const top = islandTop(shape, insets.top + call, camera, os);
+  // The reminder rests under the page's header, which starts under the line of a dropped connection. A notice only
+  // passes, and stands where it always does.
+  const line = useValueOf(reconnectRoom);
+  const top = islandTop(shape, insets.top + call + (small && !open ? line : 0), camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);
@@ -212,8 +230,10 @@ export function NoticeIsland() {
     />
   );
 
+  const place = [styles.place, { top }, room && { left: room.left, right: room.right }];
+  const Layer = shape === "small" ? View : OverSheets;
   return (
-    <>
+    <Layer style={open ? StyleSheet.absoluteFill : place}>
       {open ? (
         <PressScale
           to={1}
@@ -228,7 +248,7 @@ export function NoticeIsland() {
       <Animated.View
         pointerEvents="box-none"
         exiting={reducedMotion ? undefined : OVERLAY_OUT}
-        style={[styles.place, { top }, room && { left: room.left, right: room.right }]}
+        style={open ? place : undefined}
       >
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
@@ -283,7 +303,7 @@ export function NoticeIsland() {
           </Animated.View>
         </GestureDetector>
       </Animated.View>
-    </>
+    </Layer>
   );
 }
 
@@ -732,7 +752,7 @@ function IslandFace({ n, size, round = false }: { n: AppNotification; size: numb
 }
 
 const styles = StyleSheet.create({
-  place: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100 },
+  place: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 100, pointerEvents: "box-none" },
   frame: { alignItems: "center" },
   content: { overflow: "hidden" },
   veil: { position: "absolute" },

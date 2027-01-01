@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { needsHeaderBlur } from "@/lib/nav";
 import { coverTransform, progress } from "@/lib/parallax";
 import { CoverContext } from "@/sky/clock";
@@ -27,11 +28,18 @@ import { useReducedMotion, useTheme } from "./theme";
 export function useCoverScroll(rest = 0) {
   const y = useSharedValue(0);
   const restOffset = useSharedValue(rest);
+  const offset = useSharedValue(-rest);
   useEffect(() => {
-    restOffset.value = rest;
-  }, [rest, restOffset]);
+    scheduleOnUI(() => {
+      "worklet";
+      restOffset.value = rest;
+      // The bar's height changed (a call's bar over the page): the list may have gone to its new rest, and said so, first.
+      if (Math.abs(offset.value + rest) < 1) y.value = 0;
+    });
+  }, [rest, restOffset, offset, y]);
   const onScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
+      offset.value = e.contentOffset.y;
       y.value = e.contentOffset.y + restOffset.value;
     },
   });

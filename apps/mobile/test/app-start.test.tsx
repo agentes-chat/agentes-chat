@@ -1,7 +1,9 @@
 import { expect, mock, test } from "bun:test";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
+import { notification } from "../../web/test/fakes/notifications";
 import { ENG_ID, ORG_ID, on, press, seedState, settle, show, words } from "./render";
 
+const { goTo } = await import("./native");
 const nothing = () => null;
 /** What the start of the app has set going so far. */
 const started = new Set<string>();
@@ -90,6 +92,7 @@ mock.module("expo-router", () => ({
 const { default: RootLayout } = await import("../app/_layout");
 const { default: AppLayout } = await import("../app/(app)/_layout");
 const { PushProvider } = await import("../src/providers/push");
+const { island } = await import("../src/features/island/island");
 const { noteLaunched } = await import("../src/lib/after-launch");
 
 /**
@@ -171,4 +174,35 @@ test("what breaks outside the signed-in screens says so and draws again, instead
   broken = false;
   await press("Try again");
   expect(words()).not.toContain("Something went wrong");
+});
+
+test("a notice stands over the app, and not over the screen of a workspace that is suspended or asks for two-step sign-in first", async () => {
+  const shown = async (org: object = {}, user: object = {}) => {
+    const state = seedState();
+    Object.assign(state.me?.organizations[0] ?? {}, org);
+    Object.assign(state.me?.user ?? {}, user);
+    await show(
+      <>
+        <RootLayout />
+        <AppLayout />
+      </>,
+      { state },
+    );
+    firstFrameUp();
+    await settle(8);
+    await act(async () => island.arrive(notification({ id: "n1", kind: "mention" })));
+    const over = document.querySelector("[data-over-sheets]") !== null;
+    await act(async () => island.dismiss("n1"));
+    return over;
+  };
+  expect(await shown()).toBe(true);
+  expect(await shown({ standing: { state: "suspended", reason: null } })).toBe(false);
+  expect(words()).toContain("is unavailable");
+  expect(await shown({ twoStepRequired: true }, { twoStep: false })).toBe(false);
+  expect(words()).toContain("Set it up to go on");
+  // Its page opens over that screen, which steps aside: the workspace is still shut.
+  await act(async () => goTo({ path: "/me/two-step" }));
+  expect(words()).not.toContain("Set it up to go on");
+  await act(async () => island.arrive(notification({ id: "n1", kind: "mention" })));
+  expect(document.querySelector("[data-over-sheets]")).toBeNull();
 });
