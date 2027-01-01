@@ -16,12 +16,16 @@ import {
   type BrainRefusedBy,
   type BrainSpeed,
   type BrainTurnTimings,
+  CHATGPT_REFUSED_MODEL_MS,
   type CodexSandbox,
+  codexModelRefused,
   freshPromptOf,
   isAccountId,
   isBrainEffort,
   isContextTokens,
+  MODEL_UNAVAILABLE,
   type ProviderFailureCause,
+  REFUSED_MODEL_MS,
 } from "@agenteschat/adapters/machine-protocol";
 import {
   ACCOUNT_MISSING_MESSAGE,
@@ -86,9 +90,10 @@ import { turnZoneEnv } from "./turn-zone";
  *   the turn's own is the difference from the total the last turn reported,
  *   kept per thread in `<runner home>/brain/codex-usage.json`.
  * - Events: `agent_message` (exec has no deltas: the last completed one is
- *   the answer, sent whole as one `text_delta`, `last.txt` when the stream had
- *   none), `command_execution` / `file_change` (`tool_call` already executed,
- *   for the transcript), `turn.completed` usage (the plan's), `turn.failed`
+ *   the answer, a progress note aside (`codexAnswer`), sent whole as one
+ *   `text_delta`, `last.txt` when the stream had none), `command_execution` /
+ *   `file_change` (`tool_call` already executed, for the transcript),
+ *   `turn.completed` usage (the plan's), `turn.failed`
  *   (the error; a usage limit is `limit` first). `error` events alone don't
  *   end a turn (Codex retries after some); exit code and `turn.failed` decide.
  *   Our MCP bridge's tool calls are not repeated: the engine ran them.
@@ -171,6 +176,8 @@ export type CodexBrainEvent =
 export interface CodexBrainTurnRequest {
   runId: string;
   kind: "codex";
+  /** The engine can retry a silent Codex start once on its default model. Older runners ignore this. */
+  codexStartFallback?: boolean;
   /** The zone of the turn's "Now" (`turnZoneEnv`). */
   timeZone?: string;
   session: { id: string; resume: boolean };
@@ -433,7 +440,9 @@ const CODEX_FAST_REFUSED = /service[_ ]tier|fast[_ ]mode|priority/i;
  * retry, and a plan's limit or a lost sign-in aren't about speed.
  */
 const fastMayHaveFailed = (error: Extract<CodexBrainEvent, { type: "error" }>) =>
-  error.code === "codex_failed" && (!error.retryable || CODEX_FAST_REFUSED.test(error.message));
+  error.code === "codex_failed" &&
+  !MODEL_UNAVAILABLE.test(error.message) &&
+  (!error.retryable || CODEX_FAST_REFUSED.test(error.message));
 
 /** The computer's own Codex is on a ChatGPT sign-in, not an API key, where Fast bills the key at a higher rate. */
 const ownChatGptSignIn = (opts: Pick<CodexTurnOptions, "bin" | "env" | "platform">) =>
@@ -827,13 +836,26 @@ export function codexProblem(problem: string, turnFailed: boolean, worked = fals
   return [{ type: "error", code: "codex_failed", message: problem, ...(turnFailed ? {} : { retryable: true }) }];
 }
 
+/** The message that is a Codex turn's answer so far, and whether Codex called it a progress note. */
+export type CodexAnswer = { text: string; note: boolean };
+
+/**
+ * The turn's answer once Codex finished another message: that one, except a progress note (phase `commentary`) after a
+ * message that isn't one, which would lose the answer already written. Not every model says a phase, and an older
+ * `codex exec` leaves it out: without one the last message wins.
+ */
+export const codexAnswer = (before: CodexAnswer | undefined, text: string, phase: unknown): CodexAnswer => {
+  const note = phase === "commentary";
+  return note && before && !before.note ? before : { text, note };
+};
+
 /**
  * `codex exec --json` lines → brain events, plus what the turn's end needs
  * (the thread, the last answer, whether it completed or failed).
  */
 export class CodexEventMapper {
   thread?: string;
-  answer?: string;
+  private answer?: CodexAnswer;
   completed = false;
   failed?: string;
   lastError?: string;
@@ -927,7 +949,7 @@ export class CodexEventMapper {
         switch (item.type) {
           case "agent_message": {
             const t = str(item.text);
-            if (t.trim()) this.answer = this.clean(t);
+            if (t.trim()) this.answer = codexAnswer(this.answer, this.clean(t), item.phase);
             return [];
           }
           case "reasoning":
@@ -973,7 +995,7 @@ export class CodexEventMapper {
             ? "Codex ended without finishing the turn"
             : `Codex exited with code ${input.exitCode ?? "?"}${input.stderr ? `: ${this.clean(input.stderr)}` : ""}`)));
     if (problem) return codexProblem(problem, this.failed !== undefined, this.worked);
-    const text = this.answer ?? this.clean(input.lastFile?.trim() ?? "");
+    const text = this.answer?.text ?? this.clean(input.lastFile?.trim() ?? "");
     return [
       ...(text ? [{ type: "text_delta" as const, text }] : []),
       { type: "done", text, session: { id: input.sessionId } },
@@ -1040,6 +1062,7 @@ export interface CodexTurnOptions {
 
 /** What one Codex turn needs (either mode). */
 export interface CodexTurnInput {
+  codexStartFallback?: boolean;
   runId: string;
   sessionId: string;
   cwd: string;
@@ -1103,8 +1126,37 @@ export interface CodexAppRunner {
 
 const codexVersion = cachedCodexVersion();
 
+// A managed sign-in lives on one runner, even when successive turns come from different workers.
+// A cached refusal doesn't renew the worker's refusal window. A slow start never enters this map.
+const refusedUntil = new Map<string, number>();
+
 /** Runs one Codex turn and emits its events; ends with exactly one `done` or `error`. Never throws. */
 export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions): Promise<void> {
+  if (!input.model || !input.codexStartFallback) return runCodexAttempts(input, opts);
+  const key = input.account && JSON.stringify([input.account.home, input.account.id, input.model]);
+  if (key && (refusedUntil.get(key) ?? 0) > Date.now() && !opts.signal.aborted) {
+    opts.emit({
+      type: "error",
+      code: "codex_model_cooling",
+      message: "Codex recently refused this model for this account.",
+    });
+    return;
+  }
+
+  await runCodexAttempts(input, {
+    ...opts,
+    emit(event) {
+      if (key && event.type === "error" && event.code === "codex_failed" && MODEL_UNAVAILABLE.test(event.message)) {
+        const now = Date.now();
+        for (const [id, until] of refusedUntil) if (until <= now) refusedUntil.delete(id);
+        refusedUntil.set(key, now + (codexModelRefused(event.message) ? CHATGPT_REFUSED_MODEL_MS : REFUSED_MODEL_MS));
+      }
+      opts.emit(event);
+    },
+  });
+}
+
+async function runCodexAttempts(input: CodexTurnInput, opts: CodexTurnOptions): Promise<void> {
   const fail = (code: string, message: string, retryable?: boolean) =>
     opts.emit({ type: "error", code, message, ...(retryable ? { retryable } : {}) });
   const version = await (opts.codexVersion ?? codexVersion)();
@@ -1513,6 +1565,7 @@ export async function handleCodexBrainTurn(
       {
         runId: req.runId,
         sessionId: req.session.id,
+        ...(req.codexStartFallback === true && !ctx.spoken ? { codexStartFallback: true } : {}),
         cwd,
         ...(typeof req.model === "string" && req.model ? { model: req.model } : {}),
         system: typeof req.system === "string" ? req.system : "",

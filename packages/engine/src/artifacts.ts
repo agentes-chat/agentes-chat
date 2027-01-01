@@ -35,6 +35,7 @@ import {
   dryRunBlock,
   parseBlockSpec,
 } from "@agenteschat/ui/blocks/spec";
+import { tableSparse } from "@agenteschat/ui/markdown";
 import * as Y from "yjs";
 import { type AgentsDmReads, agentsDmReads, readerOfRun } from "./agents-dm-reads";
 import { ownsAgentSql } from "./audience";
@@ -68,7 +69,7 @@ import {
   versionDoc,
 } from "./live/preview";
 import { docOf, liveDocMeta, loadStored, toB64 } from "./live/store";
-import { adminReadsSql, inTheApp } from "./own-reach";
+import { adminReadsSql, inTheApp, openedRows } from "./own-reach";
 import { cleanPeaks, voiceRecording } from "./voice";
 
 export { tableToCsv };
@@ -964,7 +965,9 @@ function tagsAsSpaces(html: string): string {
 /** A Markdown table (for PDF export of tables). */
 function tableToMarkdown(columns: string[], rows: string[][]): string {
   const cell = (v: string) => v.replace(/\|/g, "/").replace(/\n/g, " ");
-  const line = (r: string[]) => `| ${columns.map((_, i) => cell(r[i] ?? "")).join(" | ")} |`;
+  const sparse = tableSparse(rows, columns.length);
+  const line = (r: string[]) =>
+    `| ${(sparse ? columns.slice(0, r.length) : columns).map((_, i) => cell(r[i] ?? "")).join(" | ")} |`;
   return [line(columns), `| ${columns.map(() => "---").join(" | ")} |`, ...rows.map(line)].join("\n");
 }
 
@@ -1534,6 +1537,7 @@ async function readsForItsPerson(
   a: Pick<ArtifactRow, "id"> & Readable,
 ) {
   const person = await runPerson(db, orgId, actor.runId ?? undefined);
+  if (person !== null && openedRows().includes(a.id)) return inTheApp(() => personCanRead(db, person, orgId, a));
   if (person !== null && (await readsItThere(db, person, orgId, a))) return true;
   if (await runReachesShared(db, actor.channelId, person, a.id)) return true;
   if (person === null || !a.channelId) return false;
@@ -3321,6 +3325,11 @@ export async function artifactScope(db: Database, actor: ArtifactActor, orgId: s
         sql`exists (select 1 from ${channelMembers} om where om.channel_id = ${artifacts.channelId}
           and om.user_id = ${filters.requesterUserId})`,
       );
+      const opened = [...openedRows()];
+      if (opened.length > 0) {
+        const app = inTheApp(() => fileSeenSql(sql`${filters.requesterUserId}::text`));
+        own = or(own, and(inArray(artifacts.id, opened), app));
+      }
     }
   } else {
     visible = await personReadableChannels(db, actor.userId, orgId);

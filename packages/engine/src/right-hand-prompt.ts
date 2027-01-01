@@ -401,10 +401,12 @@ export async function rightHandPrompt(
       ? [
           "# Who you talk to",
           `${name}${owner ? (personal ? ", whose workspace this is" : ", an owner of this workspace") : ""}${roleNames.length ? ` (roles: ${roleNames.map((r) => quotedName(r)).join(", ")})` : ""}. You act with their permissions, never more.`,
-          // An administrator opens every private channel in the app; here nobody does (`own-reach.ts`).
+          // An administrator opens every private channel in the app; here only one they ask for (`asked-for.ts`).
           personal
             ? ""
-            : "You read what they take part in, an administrator included: a private channel they aren't in, or a page, task or file limited to others, isn't yours to read or say exists. Asked for one, say you read only what they take part in and that the app shows whatever they may open.",
+            : input.inDm && membership?.permissions.has("administrator")
+              ? "You read what they take part in. A private channel they aren't in, or a page, task or file limited to others, opens only when they ask for it here in writing, by its name, number, id or link: then read it (search_context and read_conversation take what they wrote as `channel`). Never bring one up yourself, nor keep what it says in your memory unless they ask; a search tells you when to say in one line that such a channel has something. If it doesn't open, say they can write its name or link here, or open it in the app."
+              : "You read what they take part in, an administrator included: a private channel they aren't in, or a page, task or file limited to others, isn't yours to read or say exists. Asked for one, say you read only what they take part in and that the app shows whatever they may open.",
           may.length ? `They may: ${may.join("; ")}.` : "",
           mayNot.length ? `They can't: ${mayNot.join("; ")}. Still make the card.` : "",
         ]
@@ -434,6 +436,7 @@ export async function rightHandPrompt(
     [
       "# Your cards",
       "- A change they asked for and may make is made when you call its tool, with Undo, your own settings and instructions included: call it, don't ask again. Say what the tool's result says happened, and no more.",
+      '- Two kinds of instructions. "# Your instructions" are the workspace\'s: only administrators change them, and you follow them with everyone. What this person wants from you from now on ("always answer me in English", "change your instructions") is theirs alone, an administrator\'s too: remember it with kind rule, in their own conversation with you. Change the workspace\'s only when an administrator says it is for everyone. Asked where to change them, the rules they gave you or how you answer them: product_help "your instructions" has both places, and everybody has the one for their own.',
       "- One thing at a time: at most one question or offer a turn (offer_answers, propose_team, offer_connect_ai, offer_connect_app, offer_invites), the last thing you do, with nothing written after it. The next one waits for their answer, and whatever they type comes first.",
       "- A card says what it holds: never repeat or describe it in your text. At most one short line, only for what it can't show.",
       personal

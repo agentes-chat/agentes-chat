@@ -77,15 +77,67 @@ export function tableAt(
   let j = i + 2;
   while (j < lines.length && (lines[j] as string).includes("|") && (lines[j] as string).trim())
     rows.push(splitRow(lines[j++] as string));
+  // Cell by cell, never every row for every column: a table can be wide and long with hardly a cell in it.
+  const numbers: (boolean | undefined)[] = [];
+  for (const row of rows)
+    row.forEach((cell, c) => {
+      const text = cell.replace(/[*_`]/g, "").trim();
+      if (text) numbers[c] = numbers[c] !== false && NUMERIC.test(text);
+    });
   const align = header.map((_, c): TableAlign => {
     const m = marks[c] ?? "";
     if (m.startsWith(":") && m.endsWith(":")) return "center";
     if (m.endsWith(":")) return "right";
     if (m.startsWith(":")) return "left";
-    const cells = rows.map((r) => (r[c] ?? "").replace(/[*_`]/g, "").trim()).filter(Boolean);
-    return cells.length > 0 && cells.every((v) => NUMERIC.test(v)) ? "right" : "left";
+    return numbers[c] ? "right" : "left";
   });
   return { table: { type: "table", header, rows, align }, next: j };
+}
+
+/**
+ * The most cells the tables of one text fill in for rows shorter than their header. A full row leaves none out, so it
+ * takes a thousand rows each ten cells short to pass it: more than people or agents write, and still few enough to
+ * draw at once.
+ */
+export const TABLE_FILL_MAX = 10_000;
+
+type TableRows = readonly { readonly length: number }[];
+
+/** The cells a table's rows leave out. */
+const missingCells = (rows: TableRows, columns: number) =>
+  rows.reduce((missing, row) => missing + Math.max(0, columns - row.length), 0);
+
+/**
+ * Whether a table's rows leave out more cells than it may fill in (`fill`, its text's `tableFill`): each row then holds
+ * only the cells it has, so what is drawn grows with the table's text, not with its columns times its rows.
+ */
+export const tableSparse = (rows: TableRows, columns: number, fill = TABLE_FILL_MAX): boolean =>
+  missingCells(rows, columns) > fill;
+
+/**
+ * How many cells each table of a text may fill in: `TABLE_FILL_MAX`, or an equal share of it when its tables leave out
+ * more than that together. Read from the whole text (`texts`: its parts, when it is drawn in several) before any of it
+ * is drawn, so no table depends on which one is drawn first. `parse`: the text's blocks as the caller draws them,
+ * collapsed ones read too.
+ */
+export function tableFill(texts: readonly string[], parse: (text: string) => readonly object[]): number {
+  const queue = texts.filter((text) => text.includes("|"));
+  let left = 10 * queue.reduce((sum, text) => sum + text.length, 0);
+  let tables = 0;
+  let missing = 0;
+  for (const text of queue) {
+    // Collapsed blocks inside one another are read once per level: past ten times the text, nothing is filled in.
+    left -= text.length;
+    if (left < 0) return 0;
+    for (const block of parse(text)) {
+      const { header, rows, body } = block as { header?: readonly unknown[]; rows?: TableRows; body?: string };
+      if (body?.includes("|")) queue.push(body);
+      const short = header && rows ? missingCells(rows, header.length) : 0;
+      missing += short;
+      if (short > 0) tables++;
+    }
+  }
+  return missing > TABLE_FILL_MAX ? Math.floor(TABLE_FILL_MAX / tables) : TABLE_FILL_MAX;
 }
 
 /**

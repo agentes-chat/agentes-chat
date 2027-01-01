@@ -1203,7 +1203,8 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Utiliser un abonnement déjà payé** : quand un de vos espaces de travail avec abonnement a été supprimé, créez-en un autre, ou ouvrez-en un que vous gérez et qui n'a pas d'abonnement. Là où il demande un abonnement, sur le web, il indique ce que vous avez déjà payé : choisissez **Utiliser ici**. Rien n'est facturé à ce moment, et l'abonnement garde sa date payée et son renouvellement.",
               "**Résilier un abonnement** : la personne qui le paie ouvre la page de facturation dans **Paramètres\u00a0›\u00a0Abonnement et facturation** et résilie là. L'abonnement fonctionne jusqu'à la fin de la période déjà payée.",
-              "**Résilier sans espace de travail** : ouvrez https://billing.agentes.chat/refund, saisissez l'adresse e-mail avec laquelle vous avez payé et le code qui y est envoyé.",
+              "**Voir vos paiements, ou résilier sans espace de travail** : ouvrez https://billing.agentes.chat/refund, saisissez l'adresse e-mail avec laquelle vous avez payé et le code qui y est envoyé. La page affiche vos abonnements, y compris celui d'un espace de travail supprimé, avec **Annuler le renouvellement** pour chaque abonnement qui se renouvelle, et vos achats des 60 derniers jours.",
+              "**Remboursements** : les achats sont définitifs, sauf là où la loi du pays où vous vivez donne aux consommateurs un droit de rétractation. La même page indique de quel achat vous pouvez vous rétracter, jusqu'à quand, et ce que cela change pour votre abonnement.",
             ],
           },
         ],
@@ -1253,6 +1254,15 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi agit avec les accès de la personne qui lui parle, jamais plus. Si vous ne pouvez pas ouvrir un canal, une app ou un fichier, Lodi ne peut pas l'ouvrir pour vous non plus.",
           "Il ne se souvient que de votre propre conversation avec lui. Ce qu'une autre personne dit à Lodi reste avec elle.",
           "Les apps et bases de données qu'un admin a données à Lodi fonctionnent pour tous ceux qui lui parlent.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Vos instructions et celles du workspace",
+        blocks: [
+          "Sur la page de Lodi, sous **Rien que pour vous**, **Vos instructions** gardent ce que vous voulez de Lodi à chaque fois, comme « Répondez-moi en points courts ». Chacun peut écrire les siennes. Vous seul voyez et modifiez les vôtres, et Lodi ne les suit que lorsqu'il vous répond. Ce que vous lui demandez de toujours faire dans votre conversation y est aussi.",
+          "**Instructions pour tous**, dans l'onglet **Instructions** de Lodi, sont celles du workspace. Seuls les admins les modifient, et Lodi les suit avec chaque personne ici.",
+          "Là où les deux diffèrent, les vôtres décident de la façon dont Lodi vous répond et travaille pour vous. Ce que le workspace interdit ou soumet à approbation reste valable.",
         ],
       },
       {

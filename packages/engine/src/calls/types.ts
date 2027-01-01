@@ -352,7 +352,8 @@ export const RING_MS = 45_000;
 /** The phone app's first release that joins calls through the forwarding unit (`room-sfu.ts`): older ones can't join. */
 export const PHONE_CALLS_SINCE = "0.1.30";
 
-const atLeast = (version: string | null, since: string) =>
+/** A phone app at `version` (null: a build that tells none) is `since` or newer. */
+export const atLeast = (version: string | null, since: string) =>
   version !== null && version.localeCompare(since, "en", { numeric: true }) >= 0;
 
 /** A phone app at `version` (its `X-Agentes-App-Version`; null: a build from before the header) can join calls. */
@@ -364,6 +365,13 @@ export const phoneJoinsCalls = (version: string | null) => atLeast(version, PHON
  */
 export const ANDROID_RINGS_ALONE_SINCE = "999.0.0";
 
-/** This phone keeps a call ringing by itself, so it is told once that it rings and once that it is over. */
-export const phoneRingsAlone = (phone: { platform: string; appVersion: string | null }) =>
+/** This Android keeps a call ringing by itself, so it is told once that it rings and once that it is over. */
+export const phoneHearsRingOver = (phone: { platform: string; appVersion: string | null }) =>
   phone.platform === "android" && atLeast(phone.appVersion, ANDROID_RINGS_ALONE_SINCE);
+
+/**
+ * This phone keeps a call ringing by itself, so it is told once that it rings: such an Android, or an iPhone whose
+ * system rings (ADR 0355), which asks the server itself whether the ring is over.
+ */
+export const phoneRingsAlone = (phone: { platform: string; appVersion: string | null; voipToken: string | null }) =>
+  phoneHearsRingOver(phone) || phone.voipToken !== null;

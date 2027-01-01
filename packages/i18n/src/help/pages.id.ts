@@ -1199,7 +1199,8 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Memakai paket yang sudah kamu bayar**: jika ruang kerjamu yang punya paket sudah dihapus, buat yang lain, atau buka yang kamu kelola dan belum punya paket. Di web, di tempat ruang kerja meminta paket, tertulis apa yang sudah kamu bayar: pilih **Pakai di sini**. Tidak ada tagihan saat itu, dan paket mempertahankan tanggal yang sudah dibayar serta perpanjangannya.",
               "**Membatalkan paket**: orang yang membayarnya membuka halaman penagihan dari **Pengaturan\u00a0›\u00a0Paket dan tagihan** dan membatalkannya di sana. Paket berlaku sampai akhir periode yang sudah dibayar.",
-              "**Membatalkan tanpa ruang kerja**: buka https://billing.agentes.chat/refund, ketik email yang kamu pakai untuk membayar dan kode yang dikirim ke sana.",
+              "**Melihat pembayaranmu, atau membatalkan tanpa ruang kerja**: buka https://billing.agentes.chat/refund, ketik email yang kamu pakai untuk membayar dan kode yang dikirim ke sana. Halaman itu menampilkan paketmu, termasuk paket ruang kerja yang sudah dihapus, dengan **Batalkan perpanjangan** pada setiap paket yang diperpanjang, dan pembelianmu dalam 60 hari terakhir.",
+              "**Pengembalian dana**: pembelian bersifat final, kecuali jika hukum negara tempat kamu tinggal memberi konsumen hak untuk membatalkan. Halaman yang sama menjelaskan pembelian mana yang bisa kamu batalkan, sampai kapan, dan apa pengaruhnya pada paketmu.",
             ],
           },
         ],
@@ -1250,6 +1251,15 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi bertindak dengan akses orang yang berbicara dengannya, tidak pernah lebih. Kalau kamu tidak bisa membuka sebuah kanal, aplikasi, atau file, Lodi juga tidak bisa membukanya untukmu.",
           "Lodi hanya mengingat chatmu sendiri dengannya. Apa yang diceritakan orang lain ke Lodi tetap milik orang itu.",
           "Aplikasi dan database yang diberikan admin ke Lodi bisa dipakai oleh semua orang yang berbicara dengannya.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Instruksimu dan instruksi workspace",
+        blocks: [
+          'Di halaman Lodi, di bawah **Hanya untukmu**, **Instruksimu** menyimpan apa yang selalu kamu mau dari Lodi, seperti "Jawab aku dengan poin-poin singkat". Semua orang bisa menulis miliknya sendiri. Hanya kamu yang melihat dan mengubah milikmu, dan Lodi mengikutinya hanya saat menjawabmu. Yang kamu minta selalu dilakukan Lodi di chatmu juga tersimpan di sana.',
+          "**Instruksi untuk semua orang**, di tab **Instruksi** milik Lodi, adalah milik workspace. Hanya admin yang mengubahnya, dan Lodi mengikutinya dengan setiap orang di sini.",
+          "Kalau keduanya berbeda, instruksimu menentukan cara Lodi menjawab dan bekerja untukmu. Yang dilarang workspace atau perlu persetujuan tetap berlaku.",
         ],
       },
       {

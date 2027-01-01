@@ -1381,6 +1381,11 @@ export const featureKeysEn = {
     liveActivity: "Agents in the Dynamic Island",
     liveActivityHint:
       "When an agent works on something you asked for, it shows at the top of the screen, in any app, and on the Lock Screen. With the app closed, it needs iOS 17.2 or later.",
+    /** The iPhone's leave for Siri to call people and agents of the app by name (ADR 0356): the phone asks for it. */
+    siri: "Call with Siri",
+    /** What to say: Siri knows the app by its name, "agentes", which stays as it is. */
+    siriHint:
+      "Say “call Iris on agentes”, in the car or with your phone in your pocket. It works for your agents and your team.",
     version: "agentes.chat · version {{version}}",
     /** The bar's word on Você: it opens Conta. */
     edit: "Edit",
@@ -3888,6 +3893,11 @@ export const featureKeysEn = {
       /** A notification's time on the sample Lock Screen. */
       now: "now",
     },
+  },
+  car: {
+    /** A notification: an answer said in the car that found no connection, or that the server refused. */
+    unsentTitle: "Your answer to {{name}} hasn't gone out",
+    unsentText: "Tap to open the conversation and send it.",
   },
   /** Calls on the phone (ADR 0297): the call's page, its bar over the pages, a ring, the recap, an agent's voice. */
   phoneCall: {

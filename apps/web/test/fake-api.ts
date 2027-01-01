@@ -2011,6 +2011,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         ? {
             id: last.id,
             body: last.body,
+            ...(last.meta?.confidential === true ? { meta: { confidential: true } } : {}),
             createdAt: last.createdAt,
             authorType: last.author.type,
             authorId: last.author.id,
@@ -5589,6 +5590,31 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const before = state.memories.length;
         state.memories = state.memories.filter((m) => !(m.onlyYou && m.learned && m.editedByUserId === null));
         return { forgotten: before - state.memories.length };
+      },
+      addOwnInstruction: async (orgId, text) => {
+        log("memory.addOwnInstruction", orgId, text);
+        const at = new Date().toISOString();
+        const m: Memory = {
+          id: `own-${state.memories.length + 1}`,
+          agentId: LODI_ID,
+          kind: "rule",
+          text,
+          source: "Written by you",
+          origin: { by: "person", name: state.me?.user.name ?? null, channel: null, at },
+          uses: 0,
+          lastUsedAt: null,
+          pinned: false,
+          archived: false,
+          lowTrust: false,
+          verified: true,
+          supersedes: null,
+          editedByUserId: state.me?.user.id ?? null,
+          onlyYou: true,
+          removable: true,
+          updatedAt: at,
+        };
+        state.memories = [m, ...state.memories];
+        return structuredClone(m);
       },
       makeTeam: async (orgId, id) => {
         log("memory.team", orgId, id);

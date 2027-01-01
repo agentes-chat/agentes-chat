@@ -1192,7 +1192,8 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
             list: [
               "**Usar um plano que você já pagou**: quando um workspace seu que tinha plano foi apagado, crie outro, ou abra um que você administra e que não tenha plano. Onde ele pede um plano, na web, aparece o que você já pagou: escolha **Usar aqui**. Nada é cobrado nessa hora, e o plano mantém a data paga e a renovação.",
               "**Cancelar um plano**: quem paga abre a página de cobrança em **Configurações\u00a0›\u00a0Plano e cobrança** e cancela por lá. O plano funciona até o fim do período já pago.",
-              "**Cancelar sem nenhum workspace**: abra https://billing.agentes.chat/reembolso, digite o e-mail com que você pagou e o código enviado para ele.",
+              "**Ver seus pagamentos, ou cancelar sem nenhum workspace**: abra https://billing.agentes.chat/reembolso, digite o e-mail com que você pagou e o código enviado para ele. A página mostra seus planos, inclusive o de um workspace apagado, com **Cancelar a renovação** em cada um que renova, e suas compras dos últimos 60 dias.",
+              "**Reembolso, ou seu dinheiro de volta**: as compras são definitivas, exceto onde a lei do país em que você mora dá ao consumidor o direito de desistir. A mesma página diz de qual compra você pode desistir, até quando, e o que isso muda no seu plano.",
             ],
           },
         ],
@@ -1242,6 +1243,15 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
           "O Lodi age com os acessos de quem está falando com ele, nunca mais do que isso. Se você não consegue abrir um canal, um app ou um arquivo, o Lodi também não abre para você.",
           "Ele só lembra da sua própria conversa com ele. O que outra pessoa conta ao Lodi fica com ela.",
           "Apps e bancos de dados que um admin deu ao Lodi funcionam para todo mundo que fala com ele.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Suas instruções e as do workspace",
+        blocks: [
+          'Na página do Lodi, em **Só para você**, **Suas instruções** guardam o que você quer do Lodi sempre, como "Responda em tópicos curtos". Todo mundo pode escrever as suas. Só você vê e muda as suas, e o Lodi segue só ao responder a você. O que você pede na sua conversa para ele fazer sempre também fica ali.',
+          "**Instruções para todos**, na aba **Instruções** do Lodi, são do workspace. Só admins mudam, e o Lodi segue com cada pessoa daqui.",
+          "Onde as duas diferem, as suas decidem como o Lodi responde e trabalha para você. O que o workspace proíbe ou deixa para aprovação continua valendo.",
         ],
       },
       {

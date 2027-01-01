@@ -1191,7 +1191,8 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Użycie opłaconego planu**: gdy Twoja przestrzeń robocza z planem została usunięta, utwórz nową albo otwórz taką, którą zarządzasz i która nie ma planu. Tam, gdzie w przeglądarce prosi o plan, widać, co już jest opłacone: wybierz **Użyj tutaj**. W tym momencie nic nie zostanie pobrane, a plan zachowuje opłaconą datę i odnawianie.",
               "**Anulowanie planu**: osoba, która za niego płaci, otwiera stronę płatności w **Ustawienia\u00a0›\u00a0Plan i płatności** i tam anuluje. Plan działa do końca opłaconego okresu.",
-              "**Anulowanie bez przestrzeni roboczej**: otwórz https://billing.agentes.chat/refund, wpisz e-mail użyty przy płatności i kod, który na niego przyjdzie.",
+              "**Sprawdzenie płatności albo anulowanie bez przestrzeni roboczej**: otwórz https://billing.agentes.chat/refund, wpisz e-mail użyty przy płatności i kod, który na niego przyjdzie. Strona pokazuje Twoje plany, także plan usuniętej przestrzeni roboczej, z przyciskiem **Anuluj odnawianie** przy każdym, który się odnawia, oraz Twoje zakupy z ostatnich 60 dni.",
+              "**Zwroty**: zakupy są ostateczne, chyba że prawo kraju, w którym mieszkasz, daje konsumentom prawo odstąpienia. Ta sama strona mówi, od którego zakupu możesz odstąpić, do kiedy i co to zmieni w Twoim planie.",
             ],
           },
         ],
@@ -1241,6 +1242,15 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi działa z dostępami osoby, która z nim rozmawia, nigdy większymi. Jeśli ty nie możesz otworzyć kanału, aplikacji ani pliku, Lodi też nie otworzy go za ciebie.",
           "Pamięta tylko twój własny czat z nim. To, co ktoś inny powie Lodiemu, zostaje przy tej osobie.",
           "Aplikacje i bazy danych, które admin dał Lodiemu, działają dla każdego, kto z nim rozmawia.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Twoje instrukcje i instrukcje przestrzeni roboczej",
+        blocks: [
+          "Na stronie Lodiego, w części **Tylko dla ciebie**, **Twoje instrukcje** przechowują to, czego zawsze chcesz od Lodiego, na przykład „Odpowiadaj mi w krótkich punktach”. Każdy może napisać własne. Tylko ty widzisz i zmieniasz swoje, a Lodi stosuje je tylko wtedy, gdy odpowiada tobie. To, o co prosisz go na zawsze w swoim czacie, też tam zostaje.",
+          "**Instrukcje dla wszystkich**, na karcie **Instrukcje** Lodiego, należą do przestrzeni roboczej. Zmieniają je tylko administratorzy, a Lodi stosuje je przy każdej osobie.",
+          "Gdy się różnią, twoje decydują, jak Lodi ci odpowiada i dla ciebie pracuje. To, czego przestrzeń robocza zabrania lub co wymaga zatwierdzenia, nadal obowiązuje.",
         ],
       },
       {

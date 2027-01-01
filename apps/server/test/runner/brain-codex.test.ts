@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
 import {
   chmodSync,
@@ -358,6 +358,32 @@ test("reasoning: its summary is a note (masked), the server keeps it; an empty o
   expect(m.line('{"type":"item.completed","item":{"id":"r2","type":"reasoning","text":"  "}}')).toEqual([]);
 });
 
+test("a progress note after the answer never takes its place; with no phase the last message wins", () => {
+  const answerOf = (...messages: [phase: string | undefined, text: string][]) => {
+    const m = new CodexEventMapper({ cwd: "/w" });
+    for (const [i, [phase, text]] of messages.entries())
+      m.event({
+        type: "item.completed",
+        item: { id: `item_${i}`, type: "agent_message", text, ...(phase && { phase }) },
+      });
+    m.event({ type: "turn.completed" });
+    return m.finish({ exitCode: 0, sessionId: SESSION });
+  };
+  const said = (text: string): CodexBrainEvent[] => [
+    { type: "text_delta", text },
+    { type: "done", text, session: { id: SESSION } },
+  ];
+  expect(answerOf(["final_answer", "The report."], ["commentary", "Putting it together."])).toEqual(
+    said("The report."),
+  );
+  expect(answerOf(["partial_answer", "The report."], ["commentary", "Putting it together."])).toEqual(
+    said("The report."),
+  );
+  expect(answerOf(["commentary", "Looking."], ["final_answer", "The report."])).toEqual(said("The report."));
+  expect(answerOf(["commentary", "Looking."], ["commentary", "Still looking."])).toEqual(said("Still looking."));
+  expect(answerOf([undefined, "Looking."], [undefined, "The report."])).toEqual(said("The report."));
+});
+
 test("turn end: failed turns, usage limits, a stream error with a bad exit, last.txt as the fallback answer", () => {
   const marks: string[] = [];
   const timed = new CodexEventMapper({ cwd: "/w", mark: (mark) => marks.push(mark) });
@@ -687,7 +713,7 @@ function fastRefusingCodex(dir: string, refusal: string) {
 
 async function fastTurn(
   refusal: string,
-  o: { login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
+  o: { model?: string; login?: string; failAlways?: boolean; account?: { id: string; home: string } } = {},
 ) {
   const root = tempDir("brain-codex-");
   dirs.push(root);
@@ -707,6 +733,7 @@ async function fastTurn(
       mcp: { token: "t" },
       speed: "fast",
       ...(o.account ? { account: o.account } : {}),
+      ...(o.model ? { model: o.model, codexStartFallback: true } : {}),
     },
     {
       threads: new CodexThreads(path.join(root, "threads.json")),
@@ -738,6 +765,43 @@ test.skipIf(!posix)(
     expect(note).toEqual({ type: "speed_fallback", message: refusal });
     expect(parseBrainEvent(note)).toEqual(note as never);
     expect(events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+  },
+);
+
+test.skipIf(!posix)(
+  "a refused model skips the Fast retry and stays out of that account's next turn across workers",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const refusal = "The 'gpt-example' model is not supported when using Codex with a ChatGPT account.";
+    const ask = (id: string) => fastTurn(refusal, { account: { id, home: root }, model: "gpt-example" });
+    const first = await ask("a1");
+    expect(first.events).toMatchObject([{ type: "error", code: "codex_failed", message: refusal }]);
+    expect(first.argv(1)).toBeNull();
+    const next = await ask("a1");
+    expect(next.events).toMatchObject([{ type: "error", code: "codex_model_cooling" }]);
+    expect(next.argv(0)).toBeNull();
+    expect((await ask("a2")).argv(0)).toContain("gpt-example");
+  },
+);
+
+test.skipIf(!posix)(
+  "a temporary model refusal leaves other models usable and expires without being extended by further requests",
+  async () => {
+    const root = tempDir("brain-codex-");
+    dirs.push(root);
+    const ask = (model: string) => fastTurn("model_not_found", { account: { id: "a1", home: root }, model });
+    const now = Date.now();
+    try {
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+      setSystemTime(new Date(now + 8 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toBeNull();
+      expect((await ask("gpt-other")).argv(0)).toContain("gpt-other");
+      setSystemTime(new Date(now + 12 * 60_000));
+      expect((await ask("gpt-example")).argv(0)).toContain("gpt-example");
+    } finally {
+      setSystemTime();
+    }
   },
 );
 

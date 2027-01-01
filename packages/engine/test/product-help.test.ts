@@ -66,6 +66,31 @@ describe("product_help: the help pages for agents", () => {
     );
   });
 
+  test("a refund, past payments and a plan with no workspace left are answered with the payments page", () => {
+    const asked = {
+      en: [
+        "how do I get a refund",
+        "I want my money back",
+        "see my payments",
+        "cancel the plan of a deleted workspace",
+      ],
+      "pt-BR": [
+        "quero reembolso",
+        "quero meu dinheiro de volta",
+        "ver meus pagamentos",
+        "cancelar o plano de um workspace apagado",
+      ],
+    };
+    for (const [locale, questions] of Object.entries(asked) as [keyof typeof asked, string[]][])
+      for (const question of questions)
+        expect({ question, answer: productHelp(question, locale, "cloud") }).toEqual({
+          question,
+          answer: expect.stringContaining(
+            `https://billing.agentes.chat/${locale === "pt-BR" ? "reembolso, " : "refund, "}`,
+          ),
+        });
+  });
+
   test("how to share a personal skill and how to ask for a team skill in chat", () => {
     const pt = productHelp("como compartilhar minha skill pessoal com o time pelo chat?", "pt-BR", "cloud");
     expect(links(pt)[0]).toBe("https://agentes.chat/pt/docs/overview#skills");
@@ -469,6 +494,74 @@ describe("a place on an agent's page is said only when it is there", () => {
         expect(text).not.toContain("It shows only to the agent's owner");
         expect(text).toContain("Where it thinks for this person now it has none");
       }
+  });
+
+  test("asked how to change its instructions, the right hand leads with the person's own and says whose the others are", async () => {
+    const { fx, lodi, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    for (const [locale, query] of [
+      ["en", "how do I change your instructions?"],
+      ["pt-BR", "como mudo as suas instruções?"],
+      ["de", "Wie ändere ich deine Anweisungen?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      const mine = serverText(locale, "rightHand.instructions.mine");
+      const tab = serverText(locale, "agentPage.tabs.instructions");
+      for (const person of [fx.owner.id, bia.id]) {
+        const { text, paths } = await ask(query, {}, lodi, person);
+        expect(paths[0]).toEndWith(` › ${mine}`);
+        expect(paths.some((p) => p.includes(` › ${tab}`))).toBe(true);
+        expect(text).toContain("everybody may write them, administrators or not");
+        expect(text).toContain("Needs: an administrator of the workspace.");
+        expect(text).not.toContain("manage_agents");
+      }
+    }
+  });
+
+  test("asked how to change an ordinary agent's instructions, product_help leads with that agent's page and names none of the right hand's", async () => {
+    const { fx, ask } = await world();
+    for (const [locale, own, its] of [
+      ["en", "how do I change your instructions?", "how do I change this agent's instructions?"],
+      ["pt-BR", "como mudo as suas instruções?", "como mudo as instruções desse agente?"],
+      ["de", "Wie ändere ich deine Anweisungen?", "Wie ändere ich die Anweisungen dieses Agenten?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      for (const { text, paths } of [
+        await ask(own, {}, fx.agent),
+        await ask(its, { agent: "@dev" }),
+        await ask("how do I change an agent's instructions?", { agent: "any" }),
+      ]) {
+        expect(paths[0]).toContain(` › ${serverText(locale, "agentPage.tabs.instructions")}`);
+        for (const row of ["rightHand.instructions.mine", "rightHand.instructions.everyone"])
+          expect(paths.filter((p) => p.endsWith(` › ${serverText(locale, row)}`))).toEqual([]);
+        expect(text).toContain("Needs: the agent's owner, one of its editors");
+        // The card's help line there, not the one it has on the right hand's page.
+        expect(text).toContain(serverText(locale, "agent.instructionsHelp").replace(/\{\{\w+\}\}/g, "…"));
+        expect(text).not.toContain(serverText(locale, "rightHand.instructions.everyoneNote").split("}}")[1] as string);
+      }
+    }
+  });
+
+  test("asked for the rules a person gave it, the right hand answers with their own instructions", async () => {
+    const { fx, lodi, ask } = await world();
+    const bia = await addMember(fx.db, fx.org.id, "member", "bia");
+    for (const [locale, query] of [
+      ["en", "where are the rules I gave you?"],
+      ["en", "rules people gave"],
+      ["pt-BR", "onde estão as regras que eu te dei?"],
+      ["de", "Wo sind die Regeln, die ich dir gegeben habe?"],
+    ] as const) {
+      await fx.db.update(schema.users).set({ locale });
+      for (const person of [fx.owner.id, bia.id]) {
+        const { text, paths } = await ask(query, {}, lodi, person);
+        expect(paths[0]).toEndWith(` › ${serverText(locale, "rightHand.instructions.mine")}`);
+        expect(text).not.toContain(serverText(locale, "agentPage.memory.rulesNote"));
+      }
+    }
+    // Another agent's stay in its Memory.
+    await fx.db.update(schema.users).set({ locale: "en" });
+    const { paths } = await ask("rules people gave", { agent: fx.agent.handle });
+    expect(paths[0]).toEndWith(` › ${en.agentPage.memory.rules}`);
   });
 
   test("the right hand's own row is for who has servers there, and says nothing of another agent's", async () => {

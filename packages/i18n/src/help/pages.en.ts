@@ -1190,7 +1190,8 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             list: [
               "**Use a plan you already paid for**: when a workspace of yours that had a plan was deleted, create another, or open one you run that has no plan. Where it asks for a plan, on the web, it says what you already paid for: choose **Use it here**. Nothing is charged at that moment, and the plan keeps its paid date and its renewal.",
               "**Cancel a plan**: whoever pays for it opens the billing page from **Settings\u00a0›\u00a0Plan and billing** and cancels there. The plan works until the end of the period already paid.",
-              "**Cancel with no workspace left**: open https://billing.agentes.chat/refund, type the email you paid with and the code sent to it.",
+              "**See your payments, or cancel with no workspace left**: open https://billing.agentes.chat/refund, type the email you paid with and the code sent to it. The page lists your plans, a deleted workspace's too, with **Cancel the renewal** on each one that renews, and your purchases from the last 60 days.",
+              "**Refunds, or getting your money back**: purchases are final, except where the law of the country you live in gives consumers the right to withdraw. The same page says which purchase you can withdraw, until when, and what that does to your plan.",
             ],
           },
         ],
@@ -1240,6 +1241,15 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
           "Lodi acts with the access of the person talking to them, never more. If you can't open a channel, an app or a file, Lodi can't open it for you either.",
           "Lodi remembers only your own chat together. What someone else tells Lodi stays with that person.",
           "Apps and databases an admin gave Lodi work for everyone who talks to them.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Your instructions and the workspace's",
+        blocks: [
+          'On Lodi\'s page, under **Just for you**, **Your instructions** hold what you want from Lodi every time, such as "Answer me in short bullet points". Everyone can write their own. Only you see and change them, and Lodi follows them only when answering you. What you ask Lodi to always do in your chat is kept there too.',
+          "**Instructions for everyone**, on Lodi's **Instructions** tab, are the workspace's. Only admins change them, and Lodi follows them with every person here.",
+          "Where the two differ, yours decide how Lodi answers and works for you. What the workspace forbids or keeps for approval still stands.",
         ],
       },
       {

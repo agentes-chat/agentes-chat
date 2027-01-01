@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, jest, setSystemTime, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -78,6 +78,7 @@ async function setup(
     onRateLimits?: CodexAppServersOptions["onRateLimits"];
     maxProcesses?: number;
     idleMs?: number;
+    firstActivityMs?: number;
     plugins?: CodexAppServersOptions["plugins"];
     log?: (line: string) => void;
   } = {},
@@ -100,6 +101,7 @@ async function setup(
   const app = new CodexAppServers({
     runs,
     deltaMs: 5,
+    ...(opts.firstActivityMs ? { firstActivityMs: opts.firstActivityMs } : {}),
     ...(opts.maxProcesses ? { maxProcesses: opts.maxProcesses } : {}),
     ...(opts.idleMs ? { idleMs: opts.idleMs } : {}),
     ...(opts.plugins ? { plugins: opts.plugins } : {}),
@@ -309,6 +311,54 @@ test.skipIf(!posix)(
   },
   20_000,
 );
+
+for (const mode of ["work", "chat"] as const) {
+  test.skipIf(!posix)(`exec in ${mode} mode can think longer than the app-server deadline`, async () => {
+    const t = await setup();
+    const { app: _, ...ctx } = t.ctx;
+    const events: CodexBrainEvent[] = [];
+    let sent = false;
+    jest.useFakeTimers();
+    try {
+      await handleCodexBrainTurn(
+        ctx,
+        request(1, "LONG_EXEC_THOUGHT", { permissions: { mode }, model: "gpt-example", codexStartFallback: true }),
+        {
+          signal: new AbortController().signal,
+          emit: (e) => events.push(e),
+          mark: (mark) => {
+            if (mark === "sentMs") {
+              sent = true;
+              jest.advanceTimersByTime(50_000);
+            }
+          },
+        },
+      );
+      expect(sent).toBe(true);
+      expect(events.at(-1)).toMatchObject({ type: "done", text: expect.stringContaining("LONG_EXEC_THOUGHT") });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+}
+
+for (const prompt of ["SLOW_COMPACTION", "SLOW_REASONING"]) {
+  test.skipIf(!posix)(`a started ${prompt} can outlast the first activity deadline`, async () => {
+    const t = await setup({ firstActivityMs: 400 });
+    const turn = start(t.ctx, request(1, prompt, { model: "gpt-example", codexStartFallback: true }));
+    await turn.done;
+    expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+  });
+}
+
+test.skipIf(!posix)("a person stopping a silent app-server turn cancels it without a model retry", async () => {
+  const t = await setup({ firstActivityMs: 2000 });
+  const turn = start(t.ctx, request(1, "SLOW_COMPACTION", { model: "gpt-example", codexStartFallback: true }));
+  await waitFor(() => t.rpcs("turn/start").length === 1);
+  turn.abort.abort();
+  await turn.done;
+  expect(turn.events.at(-1)).toMatchObject({ type: "error", code: "canceled" });
+});
 
 test.skipIf(!posix)("a turn says whether an app-server already open ran it, for its timings", async () => {
   const t = await setup();
@@ -1585,6 +1635,34 @@ test("an agent message completed twice is sent once", () => {
   text(m.completed({ id: "msg_b", type: "agentMessage", text: "Achei a chave." }).text);
   text(m.completed({ id: "msg_b", type: "agentMessage", text: "Achei a chave." }).text);
   expect(sent).toEqual(["Achei a chave."]);
+});
+
+test("a progress note after the answer never takes its place; with no phase the last message wins", () => {
+  const usage = expect.objectContaining({ type: "usage" });
+  const answerOf = (...messages: [phase: string | null | undefined, text: string][]) => {
+    const m = new CodexAppMapper({ cwd: "" });
+    for (const [i, [phase, text]] of messages.entries())
+      m.completed({ id: `msg_${i}`, type: "agentMessage", text, ...(phase === undefined ? {} : { phase }) });
+    const [used, done] = m.end({ id: "t", status: "completed" } as Parameters<typeof m.end>[0], SESSION, []);
+    expect(used).toEqual(usage);
+    return done?.type === "done" ? done.text : done;
+  };
+  expect(answerOf(["final_answer", "The report."], ["commentary", "Putting it together."])).toBe("The report.");
+  expect(answerOf(["partial_answer", "The report."], ["commentary", "Putting it together."])).toBe("The report.");
+  expect(answerOf(["commentary", "Looking."], ["final_answer", "The report."])).toBe("The report.");
+  expect(answerOf(["final_answer", "A draft."], ["final_answer", "The report."])).toBe("The report.");
+  // A turn of notes alone still says its last one.
+  expect(answerOf(["commentary", "Looking."], ["commentary", "Still looking."])).toBe("Still looking.");
+  expect(answerOf([undefined, "Looking."], [undefined, "The report."])).toBe("The report.");
+  expect(answerOf([null, "Looking."], [null, "The report."])).toBe("The report.");
+});
+
+test("the next Codex turn of a brain.turn starts with no answer: its note is its own", () => {
+  const m = new CodexAppMapper({ cwd: "" });
+  m.completed({ id: "a", type: "agentMessage", phase: "final_answer", text: "The report." });
+  expect(m.nextTurn()).toBe("The report.");
+  m.completed({ id: "b", type: "agentMessage", phase: "commentary", text: "Looking again." });
+  expect(m.nextTurn()).toBe("Looking again.");
 });
 
 test("two different messages that read alike are both sent", () => {

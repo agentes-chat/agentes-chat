@@ -28,11 +28,12 @@ import { type Agent, getAgentCached } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
 import type { AiStatusDeps } from "./ai-status";
 import { aheadOf } from "./approvals";
+import { tellOpened } from "./asked-for";
 import { findsAgent, NO_PERSON, speakerFor, viaAgent } from "./audience";
 import { messageRoot, runAuthority, runPerson, UUID } from "./authority";
 import { type BlockSpecReader, blockStateNotes } from "./block-state";
 import { isSandboxedBrain } from "./brains/types";
-import { draftLine, pagesLine, teamLine } from "./browser/page-ref";
+import { appPageOf, draftLine, pagesLine, teamLine } from "./browser/page-ref";
 import { caches } from "./cache";
 import { recapNote } from "./calls/recap-text";
 import { askingCallOf, unsayable } from "./calls/waiting";
@@ -1682,9 +1683,25 @@ async function runContext(db: Database, run: AgentRun, agent: Agent, options: Ru
   }
   const rangeCut = range !== null && (before.length < fetched || fetched >= Math.max(1, options.maxMessages - 1));
   const earlierCut = threadCut || (!range && fetched >= Math.max(1, options.maxMessages - 1));
+  // A session opened from its person's conversation with it starts without what they asked for there by name
+  // (`asked-for.ts`), also where a reply repeats the start of the message it answers.
+  const answered = (m: Message) => (m.meta.replyTo as ReplyRef | null | undefined)?.messageId ?? "";
+  const told =
+    range && range.channelId !== run.channelId
+      ? await tellOpened({ db, orgId: run.orgId, agentId: agent.id }, [
+          ...new Set(before.flatMap((m) => [m.id, answered(m)]).filter(Boolean)),
+        ])
+      : new Set<string>();
   const everything: Message[] = background
     ? [trigger]
-    : [...before.reverse(), ...(root ? [rangeRoot(root, range !== null)] : []), ...thread.reverse()];
+    : [
+        ...before
+          .filter((m) => !told.has(m.id))
+          .map((m) => (told.has(answered(m)) ? { ...m, meta: { ...m.meta, replyTo: null } } : m))
+          .reverse(),
+        ...(root ? [rangeRoot(root, range !== null)] : []),
+        ...thread.reverse(),
+      ];
   if (!everything.some((m) => m.id === trigger.id)) everything.push(trigger);
   // A confidential message (ADR 0190) is read whole only in its own thread, by a run the lock holds. Anywhere else
   // the stub stands in its place, with nothing of its meta: a card keeps what its agent typed there.
@@ -2105,6 +2122,7 @@ async function runContext(db: Database, run: AgentRun, agent: Agent, options: Ru
         ]
       : []),
     ...(answersForEveryone(run, trigger) ? [{ turn: true, text: WHY_ANSWER_FOR_EVERYONE }] : []),
+    ...(trigger.meta?.aloud === true ? [{ turn: true, text: aloudTurnText(late.sayNow === true) }] : []),
     {
       turn: true,
       text: place
@@ -2760,6 +2778,7 @@ async function saidThere(
 ) {
   const rows = await db
     .select({
+      id: messages.id,
       body: messages.body,
       meta: messages.meta,
       authorUserId: messages.authorUserId,
@@ -2792,8 +2811,13 @@ async function saidThere(
     )
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(ROUTINE_DELIVER_HISTORY * 2);
+  // What its person asked the right hand for by name (`asked-for.ts`) goes in no routine.
+  const told = await tellOpened(
+    { db, orgId, agentId },
+    rows.map((m) => m.id),
+  );
   return rows
-    .filter((m) => !m.meta.notice && m.meta.background !== true && !routineBriefOf(m.meta))
+    .filter((m) => !told.has(m.id) && !m.meta.notice && m.meta.background !== true && !routineBriefOf(m.meta))
     .slice(0, ROUTINE_DELIVER_HISTORY)
     .reverse()
     .map((m) => {
@@ -3234,15 +3258,35 @@ function fileList(meta: Message["meta"] | undefined): string {
  * send them with its file tools instead of searching the Drive for a file by name. Then a voice message's recording by
  * its clip id, which the file tools resolve on demand (ADR 0100), and what the message points at in a live file
  * (`meta.liveRef`, ADR 0199), the coding sessions it mentions (ADR 0320) and the pages it was sent beside (`meta.pages`,
- * ADR 0341).
+ * ADR 0341; `past`: a later message says what the app's own page shows by now).
  */
-export function attachedLine(m: Pick<Message, "meta">): string {
+export function attachedLine(m: Pick<Message, "meta">, past = false): string {
   const list = fileList(m.meta);
   const files = list
     ? `\n(attached files: ${list}; open each with read_artifact before you answer about it; if one is unreadable to you, give the reason and way out the tool gave)`
     : "";
-  return `${files}${recordingLine(m.meta)}${liveRefLine(m.meta)}${codingRefsLine(m.meta)}${pagesLine(m.meta)}${draftLine(m.meta)}${teamLine(m.meta)}`;
+  return `${files}${recordingLine(m.meta)}${m.meta?.aloud === true ? ALOUD_LINE : ""}${liveRefLine(m.meta)}${codingRefsLine(m.meta)}${pagesLine(m.meta, past)}${draftLine(m.meta)}${teamLine(m.meta)}`;
 }
+
+/** On a message said by somebody who hears the reply (`meta.aloud`, ADR 0354), whenever it reaches the agent. */
+const ALOUD_LINE =
+  "\n(said while driving and written down by the phone: a name or a number may be misheard, so match a name to the people and agents here. A voice reads the reply to it aloud)";
+
+/**
+ * The turn that answers one: the person can't look at a screen, so the reply is written to be heard. `sayNow`: the run
+ * can say a line at once, which they hear while the work goes on.
+ */
+const aloudTurnText = (sayNow: boolean) =>
+  `# Your reply is heard, not read
+They said this while driving, through the car, and a voice reads your reply to them. They can't look at a screen, open, tap or type anything until they stop.
+- Answer in one to three short sentences, as you would say them to someone beside you: what they asked first, then only what they must know now. In their language.
+- Nothing a voice would spell out: no lists, tables, headings, bold, links, addresses, code, file names, ids or emoji. Say a number the way people say it, rounded unless they asked for the exact one.
+- Work that ends in something to read (a document, a table, a change to review): do it, leave it in the chat as you always would, and tell them in one sentence that it is there for later.
+- Ask at most one question, and only one that a few spoken words answer. Before anything that can't be undone, that question is whether you understood: say what you will do and to whom, and wait for their yes.${
+    sayNow
+      ? `\n- Before work that takes more than a few seconds, say in a few words what you will do with \`say_now\`: they hear it at once instead of silence.`
+      : ""
+  }`;
 
 /** A voice message's recording, for when the voice itself is needed (`voiceRecording`); its words are the body. */
 function recordingLine(meta: Message["meta"] | undefined): string {
@@ -3648,7 +3692,7 @@ export function taskNotice(
   else if (typeof t.lastLine === "string" && t.lastLine)
     parts.push(`Its last line: ${neutralizeUntrusted(t.lastLine)}`);
   if (current && t.routine && typeof t.routine === "object") {
-    const name = typeof t.routine.name === "string" && t.routine.name ? ` «${t.routine.name}»` : "";
+    const name = typeof t.routine.name === "string" && t.routine.name ? ` ${quotedLabel(t.routine.name)}` : "";
     parts.push(
       `Your routine${name} started this task in its background work; nobody here asked for it.`,
       handoffGuidance(typeof t.routine.report === "string" ? t.routine.report : undefined, personal),
@@ -4029,6 +4073,9 @@ export function toTurns(
         !taskNotice(m) &&
         m.body.trim(),
     )?.id;
+  // What a page of the app showed reads once, with the last message sent from beside one: whole at each of them, a
+  // person who stays on a page would have it there as many times as they wrote.
+  const latestSight = [...history].reverse().find((m) => appPageOf(m.meta))?.id;
   // Long messages before the last `KEEP_WHOLE` come cut short, with how to reopen them (token-trim B9). The cut ends at
   // an anchor, so it moves every few messages, not every run: the cached history changes once per move.
   const end = options.cutOld ? history.length - KEEP_WHOLE : 0;
@@ -4103,7 +4150,7 @@ export function toTurns(
     // Quote reply, files and a GIF or a sticker (ADR 0091): from the meta written at post time (no query here).
     const media = mediaOf(m.meta);
     const text = cutIds.has(m.id) ? cutOld(m) : m.body;
-    const said = `${quotedLine(m.meta)}${quotesLine(m.meta)}${mailOf(m) ? mailText(text) : outsideWords ? neutralizeUntrusted(text) : text}${own ? "" : attachedLine(m)}`;
+    const said = `${quotedLine(m.meta)}${quotesLine(m.meta)}${mailOf(m) ? mailText(text) : outsideWords ? neutralizeUntrusted(text) : text}${own ? "" : attachedLine(m, m.id !== latestSight || oldIds.has(m.id))}`;
     const body = media && !own ? [said, mediaLine(media, names)].filter(Boolean).join("\n") : said;
     const edited = m.authorType === "person" && m.editedAt ? `, edited (before: expand ${m.id})` : "";
     const notes = [

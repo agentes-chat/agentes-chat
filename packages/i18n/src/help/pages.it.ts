@@ -1198,7 +1198,8 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Usare un piano già pagato**: quando un tuo spazio di lavoro con un piano è stato eliminato, creane un altro, o apri uno che gestisci e che non ha un piano. Dove chiede un piano, sul web, trovi quello che hai già pagato: scegli **Usa qui**. In quel momento non viene addebitato nulla, e il piano mantiene la data pagata e il rinnovo.",
               "**Disdire un piano**: chi lo paga apre la pagina di fatturazione da **Impostazioni\u00a0›\u00a0Piano e fatturazione** e disdice lì. Il piano funziona fino alla fine del periodo già pagato.",
-              "**Disdire senza più uno spazio di lavoro**: apri https://billing.agentes.chat/refund, scrivi l'email con cui hai pagato e il codice inviato a quell'indirizzo.",
+              "**Vedere i tuoi pagamenti, o disdire senza più uno spazio di lavoro**: apri https://billing.agentes.chat/refund, scrivi l'email con cui hai pagato e il codice inviato a quell'indirizzo. La pagina mostra i tuoi piani, anche quello di uno spazio di lavoro eliminato, con **Disdici il rinnovo** su ognuno che si rinnova, e i tuoi acquisti degli ultimi 60 giorni.",
+              "**Rimborsi**: gli acquisti sono definitivi, tranne dove la legge del paese in cui vivi dà ai consumatori il diritto di recesso. La stessa pagina dice da quale acquisto puoi recedere, fino a quando e che cosa cambia nel tuo piano.",
             ],
           },
         ],
@@ -1248,6 +1249,15 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi agisce con gli accessi della persona che gli parla, mai di più. Se tu non puoi aprire un canale, un'app o un file, nemmeno Lodi può aprirlo per te.",
           "Ricorda solo la tua chat con lui. Quello che un'altra persona dice a Lodi resta con lei.",
           "Le app e i database che un admin ha dato a Lodi funzionano per tutti quelli che gli parlano.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Le tue istruzioni e quelle del workspace",
+        blocks: [
+          'Nella pagina di Lodi, in **Solo per te**, **Le tue istruzioni** tengono quello che vuoi sempre da Lodi, come "Rispondimi per punti brevi". Ognuno può scrivere le proprie. Solo tu vedi e cambi le tue, e Lodi le segue solo quando risponde a te. Anche quello che gli chiedi nella tua chat di fare sempre resta lì.',
+          "**Istruzioni per tutti**, nella scheda **Istruzioni** di Lodi, sono del workspace. Solo gli admin le cambiano, e Lodi le segue con ogni persona qui.",
+          "Dove le due differiscono, le tue decidono come Lodi ti risponde e lavora per te. Quello che il workspace vieta o lascia all'approvazione continua a valere.",
         ],
       },
       {

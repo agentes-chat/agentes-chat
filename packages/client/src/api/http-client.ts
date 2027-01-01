@@ -513,6 +513,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       unfollow: (orgId, threadId) =>
         request<ThreadFollow>(`${org(orgId)}/threads/${enc(threadId)}/follow`, { method: "DELETE" }),
     },
+    car: {
+      heard: (orgId, notificationId, messageId) =>
+        request<void>("/api/app/car/heard", { json: { orgId, notificationId, messageId } }),
+      everyone: () => request("/api/app/car?rows=500"),
+    },
     reads: {
       mute: (orgId, channelId, muted) =>
         request<void>(
@@ -1768,6 +1773,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       makeTeam: (orgId, id) => request<Memory>(`${org(orgId)}/memories/${enc(id)}/team`, { json: {} }),
       forgetRightHandLearned: (orgId) =>
         request<{ forgotten: number }>(`${org(orgId)}/right-hand/forget-learned`, { json: {} }),
+      addOwnInstruction: (orgId, text) => request<Memory>(`${org(orgId)}/right-hand/instructions`, { json: { text } }),
       list: async (orgId, agentId, filter) =>
         (
           await request<{ memories: Memory[] }>(`${org(orgId)}/agents/${enc(agentId)}/memories`, {

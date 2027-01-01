@@ -530,6 +530,16 @@ export interface OpenedWorkspace {
   me?: Me;
 }
 
+/** Somebody I can call (`GET /api/app/car`). `channelId` null: we have no conversation yet, and calling opens it. */
+export interface CarRow {
+  kind: "call" | "agent" | "person";
+  orgId: string;
+  orgName: string;
+  channelId: string | null;
+  whoId: string | null;
+  name: string;
+}
+
 export interface ApiClient {
   system: {
     health(): Promise<Health>;
@@ -1484,6 +1494,8 @@ export interface ApiClient {
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
         /** An app or an agent worded `body`, even in part, and I sent it with a button (`UNTYPED`). */
         untyped?: true;
+        /** Said in my car, where a voice reads the reply to me (ADR 0354): stored as `meta.aloud`. */
+        aloud?: true;
       },
     ): Promise<Message>;
     /** Changes the words of a message I wrote. 409 `message.not_editable`: a voice message, a card's answer… */
@@ -2065,6 +2077,8 @@ export interface ApiClient {
     makeTeam(orgId: string, memoryId: string): Promise<Memory>;
     /** "Forget all" on the right hand's Memory tab: what it learned from me on its own, for me alone. */
     forgetRightHandLearned(orgId: string): Promise<{ forgotten: number }>;
+    /** An instruction of my own to my right hand (`ownInstructions`), as if I said it in our DM. */
+    addOwnInstruction(orgId: string, text: string): Promise<Memory>;
     /** Its text and its title (`summary`) together: a new text sent alone clears the title. */
     edit(orgId: string, memoryId: string, to: { text: string; title: string }): Promise<Memory>;
     setPinned(orgId: string, memoryId: string, pinned: boolean): Promise<Memory>;
@@ -2888,6 +2902,16 @@ export interface ApiClient {
     unreadTasks?(orgId: string): Promise<UnreadTask[]>;
     /** The live files whose conversation has a reply I haven't read, with the ones that mention me (ADR 0199). */
     unreadFiles?(orgId: string): Promise<UnreadFile[]>;
+  };
+  /** My car, of a server that knows of it. */
+  car?: {
+    /** I heard this notice there, up to that message: it is read that far, and what came after it is pushed (ADR 0354). */
+    heard(orgId: string, notificationId: string, messageId: string): Promise<void>;
+    /**
+     * Every agent and person I can call, in every workspace of mine that has calls, whoever I talked to last first
+     * (ADR 0356).
+     */
+    everyone?(): Promise<{ agents: CarRow[]; people: CarRow[] }>;
   };
   /** Where I was, on any device (`GET …/recents`): "Continuar de onde parou" and ⌘K's first rows. */
   recents?: {

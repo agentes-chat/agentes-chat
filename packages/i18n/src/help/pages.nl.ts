@@ -1198,7 +1198,8 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Een al betaald abonnement gebruiken**: is een werkruimte van je met een abonnement verwijderd, maak dan een andere, of open er een die je beheert en die geen abonnement heeft. Waar op het web om een abonnement wordt gevraagd, staat wat je al hebt betaald: kies **Hier gebruiken**. Er wordt op dat moment niets in rekening gebracht, en het abonnement houdt zijn betaalde datum en zijn verlenging.",
               "**Een abonnement opzeggen**: wie ervoor betaalt opent de factureringspagina via **Instellingen\u00a0›\u00a0Abonnement en facturatie** en zegt daar op. Het abonnement werkt tot het einde van de betaalde periode.",
-              "**Opzeggen zonder werkruimte**: open https://billing.agentes.chat/refund, typ het e-mailadres waarmee je hebt betaald en de code die daarheen wordt gestuurd.",
+              "**Je betalingen bekijken, of opzeggen zonder werkruimte**: open https://billing.agentes.chat/refund, typ het e-mailadres waarmee je hebt betaald en de code die daarheen wordt gestuurd. De pagina toont je abonnementen, ook dat van een verwijderde werkruimte, met **Verlenging opzeggen** bij elk abonnement dat wordt verlengd, en je aankopen van de afgelopen 60 dagen.",
+              "**Terugbetalingen**: aankopen zijn definitief, behalve waar de wet van het land waar je woont consumenten een herroepingsrecht geeft. Dezelfde pagina zegt welke aankoop je kunt herroepen, tot wanneer, en wat dat voor je abonnement betekent.",
             ],
           },
         ],
@@ -1248,6 +1249,15 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi handelt met de toegang van de persoon die ermee praat, nooit meer. Kun jij een kanaal, app of bestand niet openen, dan kan Lodi dat ook niet voor je.",
           "Lodi onthoudt alleen jouw eigen chat. Wat iemand anders Lodi vertelt, blijft bij die persoon.",
           "Apps en databases die een admin aan Lodi gaf, werken voor iedereen die met Lodi praat.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Jouw instructies en die van de workspace",
+        blocks: [
+          'Op de pagina van Lodi, onder **Alleen voor jou**, staat in **Jouw instructies** wat je altijd van Lodi wilt, zoals "Antwoord me in korte punten". Iedereen kan eigen instructies schrijven. Alleen jij ziet en wijzigt die van jou, en Lodi volgt ze alleen als het jou antwoordt. Wat je Lodi in je chat vraagt om altijd te doen, staat daar ook.',
+          "**Instructies voor iedereen**, op het tabblad **Instructies** van Lodi, zijn van de workspace. Alleen beheerders wijzigen ze, en Lodi volgt ze bij iedereen hier.",
+          "Waar de twee verschillen, bepalen die van jou hoe Lodi jou antwoordt en voor je werkt. Wat de workspace verbiedt of alleen met goedkeuring toestaat, blijft gelden.",
         ],
       },
       {

@@ -51,6 +51,7 @@ import { browserProfileRoutes } from "./routes/app/browser-profiles";
 import { calendarRoutes } from "./routes/app/calendar";
 import { callRoutes } from "./routes/app/calls";
 import { captchaRoutes } from "./routes/app/captcha";
+import { carRoutes } from "./routes/app/car";
 import { channelRoutes } from "./routes/app/channels";
 import { chatRoutes } from "./routes/app/chat";
 import { codeSessionRoutes } from "./routes/app/code-sessions";
@@ -310,6 +311,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", pushRoutes(deps));
     // The Apple Watch app (ADR 0279): its one read; its actions use the phone's routes.
     api.route("/app", watchRoutes(deps));
+    // A phone in a car: what Android Auto read aloud there (ADR 0354), and whom an iPhone can call from there (ADR 0356).
+    api.route("/app", carRoutes(deps));
     // The phones' Home Screen widget with no dashboard widget in it (ADR 0307): its key, and the team it shows.
     api.route("/app", homeWidgetRoutes(deps));
     api.route("/app", secretRoutes(deps));

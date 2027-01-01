@@ -1200,7 +1200,8 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "**Ücretini ödediğiniz bir planı kullanmak**: planı olan bir çalışma alanınız silindiyse yenisini oluşturun veya yönettiğiniz, planı olmayan bir çalışma alanını açın. Web'de plan istediği yerde ücretini ödediğiniz plan görünür: **Burada kullan**'ı seçin. O anda ücret alınmaz, planın ödenmiş tarihi ve yenilemesi aynı kalır.",
               "**Bir planı iptal etmek**: ücretini ödeyen kişi **Ayarlar\u00a0›\u00a0Plan ve faturalandırma** bölümünden faturalandırma sayfasını açar ve orada iptal eder. Plan, ödenmiş dönemin sonuna kadar çalışır.",
-              "**Çalışma alanınız kalmadıysa iptal etmek**: https://billing.agentes.chat/refund adresini açın, ödeme yaptığınız e-postayı ve oraya gönderilen kodu yazın.",
+              "**Ödemelerinizi görmek veya çalışma alanınız kalmadıysa iptal etmek**: https://billing.agentes.chat/refund adresini açın, ödeme yaptığınız e-postayı ve oraya gönderilen kodu yazın. Sayfa, silinmiş bir çalışma alanınınki de dahil planlarınızı, yenilenen her planda **Yenilemeyi iptal et** düğmesini ve son 60 gündeki satın alımlarınızı gösterir.",
+              "**İadeler**: satın alımlar kesindir, yaşadığınız ülkenin yasasının tüketicilere cayma hakkı tanıdığı durumlar hariç. Aynı sayfa hangi satın alımdan ne zamana kadar cayabileceğinizi ve bunun planınızda neyi değiştirdiğini söyler.",
             ],
           },
         ],
@@ -1250,6 +1251,15 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
           "Lodi, onunla konuşan kişinin erişimiyle çalışır, asla fazlasıyla değil. Senin açamadığın bir kanalı, uygulamayı veya dosyayı Lodi de senin için açamaz.",
           "Yalnızca seninle olan sohbetini hatırlar. Başka birinin Lodi'ye anlattıkları o kişide kalır.",
           "Bir yöneticinin Lodi'ye verdiği uygulamalar ve veritabanları, onunla konuşan herkes için çalışır.",
+        ],
+      },
+      {
+        id: "instructions",
+        heading: "Senin talimatların ve çalışma alanınınkiler",
+        blocks: [
+          "Lodi'nin sayfasında, **Yalnızca sizin için** altındaki **Talimatların**, Lodi'den her zaman istediklerini tutar, örneğin \"Bana kısa maddelerle yanıt ver\". Herkes kendininkileri yazabilir. Seninkileri yalnızca sen görür ve değiştirirsin, Lodi de onlara yalnızca sana yanıt verirken uyar. Sohbetinde her zaman yapmasını istediklerin de orada durur.",
+          "Lodi'nin **Talimatlar** sekmesindeki **Herkes için talimatlar** çalışma alanınındır. Onları yalnızca yöneticiler değiştirebilir ve Lodi buradaki herkesle onlara uyar.",
+          "İkisi farklı olduğunda, Lodi'nin sana nasıl yanıt verdiğini ve senin için nasıl çalıştığını seninkiler belirler. Çalışma alanının yasakladığı ya da onaya bıraktığı şeyler geçerli kalır.",
         ],
       },
       {

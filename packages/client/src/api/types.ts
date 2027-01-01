@@ -5326,6 +5326,8 @@ export interface RecentPlace {
   } | null;
   /** Someone wrote there after my last action. */
   unread: boolean;
+  /** Its title or its last line is from a confidential thread (ADR 0190). Absent: it isn't, or an older server. */
+  confidential?: true;
 }
 
 /** A bearer link is returned only to someone who can change sharing. */
@@ -8647,7 +8649,7 @@ export type BrainUnavailable =
   | "not_installed"
   /** Its runner hasn't said which CLIs it has yet. */
   | "not_reported"
-  /** Its runner doesn't run this CLI on the computer's system (Cursor on Windows, for one). */
+  /** Its runner doesn't run this CLI on the computer's system (Devin on Windows, for one). */
   | "system"
   /** It is there and can't start: the computer's row has its error (`Machine.cliErrors`). */
   | "cant_start"

@@ -19,6 +19,13 @@ import versions from "./versions.json";
  * - `RINGS_FULL_SCREEN`: "0" builds an Android app that doesn't ask to show a call over the lock screen
  *   (`USE_FULL_SCREEN_INTENT`, ADR 0298), which then rings there as a notification alone. Google Play takes a build
  *   that asks only once its use is declared in the Play Console, by each Play account for its own app.
+ * - `SYSTEM_CALLS`: "1" builds an iPhone app whose calls are the phone's own (ADR 0355, ./plugins/with-system-calls):
+ *   its lock screen, its list of calls, a car's screen. Left out, a call rings as a notification.
+ * - `CARPLAY`: "1" builds an iPhone app that calls agents and people from a car's screen (ADR 0356,
+ *   ./plugins/with-carplay), with `SYSTEM_CALLS`. It needs an entitlement Apple gives each account on request; without
+ *   the account's leave the build can't be signed, so a build has none of it unless told.
+ * - `ANDROID_AUTO`: "0" builds an Android app that Android Auto ignores (ADR 0354, ./plugins/with-android-auto).
+ *   Without it, Google Play reviews a release to everyone as a car app as well.
  * - `IOS_BUILD_NUMBER`: the build's number on iOS, set by the iOS workflow.
  * - `APP_PLATFORM`: "ios" | "android", set by each build workflow (EAS says it in `EAS_BUILD_PLATFORM`): which of the
  *   two versions in versions.json the build takes.
@@ -341,6 +348,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // The Apple Watch app and its complications (ADR 0279): two watchOS targets built from apps/mobile/watch, the app
     // embedded in this one. The iPhone hands it the session (modules/watch-link).
     "./plugins/with-watch-app",
+    // The app's calls as the iPhone's own (ADR 0355), in a build with SYSTEM_CALLS=1 or CARPLAY=1: what the system has to
+    // know of modules/system-calls.
+    "./plugins/with-system-calls",
+    // Those calls asked of Siri, which a car needs to list the app (ADR 0356): an extension of its own, built from
+    // apps/mobile/call-intents.
+    "./plugins/with-call-intents",
+    // Who can be called, on a car's screen (ADR 0356), in a build with CARPLAY=1: its Swift is in apps/mobile/carplay. The
+    // phone leaves it the session (modules/car-link).
+    "./plugins/with-carplay",
+    // A message's notification read aloud and answered by voice in Android Auto (ADR 0354, modules/push-faces).
+    "./plugins/with-android-auto",
     // The sender's face on a push, in place of the app's icon (ADR 0071, addendum of 2026-12-10): a notification
     // service extension built from apps/mobile/notification-service, which reads the faces the app saves in the app
     // group (modules/push-faces), and the Communication Notifications entitlement.

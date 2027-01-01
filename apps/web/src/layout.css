@@ -2316,6 +2316,9 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .table-card__body td {
   line-height: 20px;
   color: var(--ink);
+}
+.table-card__body td,
+.table-card__wide::after {
   border-top: 1px solid var(--line);
 }
 /* In a message, the person's Text size: the message's own size, on the tighter line its name takes. */
@@ -2327,6 +2330,18 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 }
 .table-card__body tbody tr:last-child td {
   padding-bottom: 11px;
+}
+/* A cell spans 1,000 columns at most: where a row leaves out more, the hairline is the row's own, to the table's end. */
+.table-card__wide {
+  position: relative;
+}
+.table-card__wide > td:not(.table-card__stick) {
+  border-top-color: transparent;
+}
+.table-card__wide:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
 }
 /* Each column by what it holds (`tableColumnKinds`): the rows' count as narrow as it is, faint, by its digits;
    numbers, short words and links on one line; only longer text wraps, never narrower than a few words. */
@@ -10749,6 +10764,10 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
   padding-top: 0;
   border-top: 0;
 }
+/* Being changed: its buttons stay clear of the field's focus ring. */
+.agp-mem:has(> .ac-locked) {
+  gap: var(--space-2);
+}
 /* The card's own padding ends its last row. */
 .agp-mem:last-child {
   padding-bottom: 0;
@@ -10798,8 +10817,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
     box-shadow: 0 0 0 var(--landed-out, 0) var(--plate);
   }
 }
-/* A learned item's technical detail, folded under its plain summary */
-.agp-mem__details p {
+/* A learned item's technical detail, folded under its plain summary, and an instruction as its person wrote it */
+:is(.agp-mem__details p, .rh-instruction) {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

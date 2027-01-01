@@ -36,6 +36,7 @@ import {
   sqlReadsTarget,
 } from "../approval-rules";
 import { certificatesNamed, certificateTitle } from "../approvals";
+import { openedFor } from "../asked-for";
 import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
   fedByRoutine,
@@ -75,9 +76,10 @@ import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
 import { plainLines, stripInvisible } from "../email/inert";
 import { errorNumber, failureWords, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
+import { publishMessageChanged, publishMessageCreated } from "../events";
 import { fitModelPictures } from "../file-reader";
 import { CANCEL_FOLLOW_UP_TOOL, FOLLOW_UP_TOOL } from "../follow-through";
-import { apartLinks, cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
+import { apartLinks, cutMarked, cutText, inertJson, inertLinks, jsonObjectIn, pgSafeJson, pgSafeText } from "../format";
 import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { appAuthorOf } from "../integrations/author";
@@ -85,6 +87,7 @@ import { MAIL_SCOPES } from "../mail/accounts";
 import { fileIdsOf } from "../mail/files";
 import { senderParts } from "../mail/text";
 import { ownTyped } from "../message-origin";
+import { getMessage, messageView } from "../messages";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
 import { readsIdOf, recordRead } from "../outbound";
@@ -638,12 +641,21 @@ function renamed(input: Record<string, unknown>, from: string, to: string) {
 /** Where `create_artifact` keeps the text of each kind; a table and a diff are no text. */
 const ARTIFACT_TEXT: Record<string, string> = { document: "markdown", html: "html", diagram: "mermaid" };
 
+/** `input` with its `data` as the object a model host sent as JSON text: some hand over a nested parameter unparsed. */
+function dataRead(input: Record<string, unknown>) {
+  const data = typeof input.data === "string" ? jsonObjectIn(input.data) : null;
+  return data ? { ...input, data: pgSafeJson(data) } : input;
+}
+
 /**
  * The names models guess for a field of our tools when a computer brain's harness held the schema back. Only these:
  * a call that also has the real field stays as it is, and any other mistake is refused with what the tool takes. A file's
  * text is the dear one: refused, the model writes the whole document a second time.
  */
 const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record<string, unknown>>([
+  // Not a name: the same field, in the form it takes.
+  ["create_widget", dataRead],
+  ["update_widget", dataRead],
   ["create_artifact", (input) => renamed(input, "content", ARTIFACT_TEXT[String(input.kind)] ?? "content")],
   ["read_artifact", (input) => renamed(input, "id", "artifact_id")],
   ["create_routine", (input) => renamed(renamed(input, "name", "title"), "instructions", "prompt")],
@@ -664,6 +676,15 @@ const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record
 ]);
 
 const schemaFields = (tool: ToolDefinition | undefined) => (tool?.inputSchema.properties ?? {}) as object;
+
+/** A tool's schema as the gateway holds a call to it: nothing asked of the fields the tool checks itself. */
+const checkedSchema = (tool: ToolDefinition) =>
+  tool.checksItself
+    ? {
+        ...tool.inputSchema,
+        properties: { ...schemaFields(tool), ...Object.fromEntries(tool.checksItself.map((name) => [name, {}])) },
+      }
+    : tool.inputSchema;
 
 /** Whether a call of this tool opens an approval card, by the policy's answer or the tool's own marks. */
 const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
@@ -1310,7 +1331,10 @@ export function createToolGateway(deps: {
     const done = startInFlight(`tool ${tool.name}`, ctx.runId);
     try {
       deps.beforeTool?.(tool, ctx, input);
-      const output = await withOwnReach(() => tool.execute(input, ctx));
+      const opened = await openedFor(tool, input, ctx);
+      const answer = await withOwnReach(() => tool.execute(input, ctx), opened);
+      // Kept with the step: a question that goes on from it needs no name again, and nothing learns from it.
+      const output = opened.length > 0 && !answer.isError ? { ...answer, data: { ...answer.data, opened } } : answer;
       if (!output.isError) deps.afterTool?.(tool, ctx, output);
       if (output.outcome) {
         await recordOutcome(ctx.db, {
@@ -1894,9 +1918,12 @@ export function createToolGateway(deps: {
 
   /**
    * A confidential result's step, written with its thread's mark or not at all (ADR 0190): a step that carried the
-   * mark in a thread that didn't would leave the words readable from outside it.
+   * mark in a thread that didn't would leave the words readable from outside it. An app that has the message that asked
+   * on screen, or in one of its lists, hears of the first mark: beside that page, no other agent is told what it says
+   * (ADR 0341).
    */
   async function markedStep(ctx: ToolContext, connectionId: string | null, data: Record<string, unknown>) {
+    const first = !ctx.confidential;
     await ctx.db.transaction(async (tx) => {
       await markThreadConfidential(tx, {
         orgId: ctx.orgId,
@@ -1909,6 +1936,12 @@ export function createToolGateway(deps: {
     });
     ctx.confidential = true;
     noteConfidentialRun(ctx.runId);
+    const asked = first && deps.pubsub ? await getMessage(ctx.db, ctx.orgId, ctx.threadRootId) : null;
+    if (asked && deps.pubsub) {
+      const change = { changed: true, byWriter: true, activity: false };
+      await publishMessageCreated(deps.pubsub, messageView(asked), change).catch(() => {});
+      await publishMessageChanged(deps.pubsub, { channelId: asked.channelId, threadId: asked.id });
+    }
   }
 
   /**
@@ -2525,8 +2558,8 @@ export function createToolGateway(deps: {
         repeatWhy = typeof given === "string" ? given : null;
         call = { ...call, input: rest };
       }
-      // A key for a service we connect natively opens no card: the agent gets the way in. `person_said` is only ever
-      // offered by that answer, so the tool's schema doesn't carry it.
+      // A key for a service we connect natively opens no card: the agent gets the way in. `person_said` answers
+      // that, and the tool never sees it.
       if (tool.name === REQUEST_SECRET_TOOL && !tool.connectionId) {
         const { person_said: said, ...asked } = call.input;
         call = { ...call, input: asked };
@@ -2550,7 +2583,7 @@ export function createToolGateway(deps: {
       }
       // Read as this run may, too: a wrong value is answered with the ones the schema lists.
       const asRead = namedFor(authority, tool);
-      const problems = validateJson(asRead.inputSchema, call.input);
+      const problems = validateJson(checkedSchema(asRead), call.input);
       if (problems.length > 0) {
         // Through a directory the model never saw the schema up front: show it, so the next call can be right.
         const listed = asListed(asRead, decision, never);
