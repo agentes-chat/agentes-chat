@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { useCallback } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { drag } from "../chat";
 import { AtFoot } from "../foot";
+import { spokenActions } from "../native";
 import {
   ENG_ID,
   type FakeState,
@@ -21,12 +23,13 @@ const { useFocusEffect } = await import("expo-router/react-navigation");
 const { useLocalSearchParams } = await import("expo-router");
 const { Columns } = await import("../../src/features/columns/Columns");
 const { PlacesSeat } = await import("../../src/features/columns/Ground");
-const { columns } = await import("../../src/features/columns/store");
 const { PushedHeader } = await import("../../src/features/shared/parts");
+const { useContentWidth } = await import("../../src/ui/area");
 const { Button } = await import("../../src/ui/Button");
+const { Text } = await import("../../src/ui/Text");
 const { router } = await import("../../src/ui/navigation");
 
-/** The iPhone Duo open: on its side both fit, upright the page has the whole window. */
+/** The iPhone Duo open: on its side both fit always, upright the place has the whole window until something is opened. */
 const SIDE = 951;
 const UPRIGHT = 669;
 
@@ -41,6 +44,7 @@ function Places() {
   );
   return (
     <>
+      <Text>{`The places: ${useContentWidth()}.`}</Text>
       {["Eng", "Design"].map((name) => (
         <Button key={name} variant="secondary" label={`Open ${name}`} onPress={() => router.push(`/chat/${name}`)} />
       ))}
@@ -58,6 +62,7 @@ function Chat() {
         title={channelId}
         actions={[{ icon: "drive", sf: "folder", label: `Files of ${channelId}`, onPress: files }]}
       />
+      <Text>{`The page: ${useContentWidth()}.`}</Text>
       <Button variant="secondary" label={`See the files of ${channelId}`} onPress={files} />
     </>
   );
@@ -91,17 +96,41 @@ const page = () =>
     ?.getAttribute("aria-label")
     ?.split(" ")
     .at(-1) ?? null;
+/** The list may be touched. */
 const list = () => pressable("Open Eng") !== null;
+const divider = () => on().queryByRole("slider", { name: "List width" });
+const ground = () => words().includes("What you open shows up here.");
+/** How wide each has its part of the window. */
+const wide = (what: "places" | "page") => Number(new RegExp(`The ${what}: (\\d+)`).exec(words())?.[1]);
+/** The divider tapped, or under a finger that goes so far to the right and lets go, or told by a screen reader. */
+const tap = () => press(divider() as HTMLElement);
+const pull = async (by: number) => {
+  const held = await drag(divider() as HTMLElement, by);
+  await held?.lift();
+};
+const say = (action: string) => act(async () => spokenActions.get(divider() as HTMLElement)?.run(action));
 
 describe("a large window in columns (ADR 0212)", () => {
-  test("with nothing open the page says where what you open comes", async () => {
-    await open(SIDE);
-    expect(words()).toContain("What you open shows up here.");
-    expect(list()).toBe(true);
-    await press("Open Eng");
-    expect(words()).not.toContain("What you open shows up here.");
-    expect(page()).toBe("Eng");
-  });
+  for (const [way, width] of [
+    ["upright", UPRIGHT],
+    ["on its side", SIDE],
+  ] as const)
+    test(`${way}, what is opened comes beside the list, with a divider only while it is open`, async () => {
+      await open(width);
+      expect(divider()).toBeNull();
+      // Where both always fit, the page's side says what it is for. Else the places have it all meanwhile.
+      expect(ground()).toBe(width === SIDE);
+      if (width === UPRIGHT) expect(wide("places")).toBe(UPRIGHT);
+      await press("Open Eng");
+      expect(page()).toBe("Eng");
+      expect(list()).toBe(true);
+      expect(wide("places") + wide("page")).toBe(width);
+      expect(divider()).not.toBeNull();
+      await swipeBack();
+      expect(page()).toBeNull();
+      expect(list()).toBe(true);
+      expect(divider()).toBeNull();
+    });
 
   test("what is picked in the list takes the page's place, and what stood over that page goes with it", async () => {
     await open(SIDE);
@@ -115,7 +144,7 @@ describe("a large window in columns (ADR 0212)", () => {
     // Nothing is left under it: going back closes the page.
     await swipeBack();
     expect(page()).toBeNull();
-    expect(words()).toContain("What you open shows up here.");
+    expect(divider()).toBeNull();
   });
 
   test("a sheet asked for in the list comes over the page, which stays under it", async () => {
@@ -131,81 +160,82 @@ describe("a large window in columns (ADR 0212)", () => {
     await press("Open Eng");
     await press("Files of Eng");
     expect(pressable("Upload")).not.toBeNull();
-    // What is over the page goes back to it: the list's button is the page's alone.
-    expect(pressable("Hide the list")).toBeNull();
     await swipeBack();
     expect(page()).toBe("Eng");
   });
 
-  test("open upright, the list comes over the page and leaves once something is picked", async () => {
+  test("a tap on the divider puts the list away, for the next page too, and brings it back", async () => {
     await open(UPRIGHT);
-    expect(list()).toBe(true);
     await press("Open Eng");
-    expect(page()).toBe("Eng");
+    await tap();
     expect(list()).toBe(false);
-    await press("Show the list");
+    expect(wide("page")).toBe(UPRIGHT);
+    await press("See the files of Eng");
+    await swipeBack();
+    expect(list()).toBe(false);
+    await swipeBack();
+    // With nothing open the place is there whole.
     expect(list()).toBe(true);
     await press("Open Design");
-    expect(page()).toBe("Design");
     expect(list()).toBe(false);
+    await tap();
+    expect(list()).toBe(true);
+    expect(page()).toBe("Design");
   });
 
-  test("the list called over the page leaves with a tap on the page, which stays as it was", async () => {
-    await open(UPRIGHT);
+  test("dragged, the divider gives the list its width, puts it away past its least and closes the page at the far side", async () => {
+    await open(SIDE);
     await press("Open Eng");
-    await press("Show the list");
-    const [beside] = on().getAllByRole("button", { name: "Hide the list" });
-    await press(beside as HTMLElement);
+    const was = wide("places");
+    await pull(40);
+    expect(wide("places")).toBe(was + 40);
+    expect(wide("page")).toBe(SIDE - was - 40);
+    await pull(-was);
     expect(list()).toBe(false);
-    expect(page()).toBe("Eng");
+    await tap();
+    expect(wide("places")).toBe(was + 40);
+    await pull(480);
+    expect(page()).toBeNull();
+    expect(list()).toBe(true);
+    await press("Open Design");
+    expect(wide("places")).toBe(was + 40);
+  });
+
+  test("a screen reader makes the list wider and narrower, and puts it away past its least", async () => {
+    await open(SIDE);
+    await press("Open Eng");
+    const was = wide("places");
+    await say("increment");
+    expect(wide("places")).toBeGreaterThan(was);
+    for (let steps = 0; steps < 12 && list(); steps++) await say("decrement");
+    expect(list()).toBe(false);
+    await say("increment");
+    expect(list()).toBe(true);
   });
 
   test("what the + offers in the list is over once the person goes on with the page", async () => {
-    const places = (
+    const offers = () => pressable("Task") !== null;
+    await open(
+      SIDE,
       <>
         <Places />
         <AtFoot />
-      </>
+      </>,
     );
-    const offers = () => pressable("Task") !== null;
-    await open(SIDE, places);
     await press("Open Eng");
     await press("New");
     expect(offers()).toBe(true);
     await press("See the files of Eng");
     expect(offers()).toBe(false);
-    // With the page under the list, a tap on it puts the list away: called again, it comes with nothing over it.
-    await open(UPRIGHT, places);
-    await press("Open Eng");
-    await press("Show the list");
-    await press("New");
-    const [under] = on().getAllByRole("button", { name: "Hide the list" });
-    await press(under as HTMLElement);
-    // A finger from the page's edge.
-    await act(async () => columns.show(true));
-    expect(list()).toBe(true);
-    expect(offers()).toBe(false);
-  });
-
-  test("put away beside the page, the list stays away for the next one opened, until it is called", async () => {
-    await open(SIDE);
-    await press("Open Eng");
-    await press("Hide the list");
-    expect(list()).toBe(false);
-    await press("See the files of Eng");
-    await swipeBack();
-    expect(list()).toBe(false);
-    await press("Show the list");
-    expect(list()).toBe(true);
   });
 
   test("the places go on hearing that they are in sight while the page beside them is open", async () => {
     await open(SIDE);
     await press("Open Eng");
     expect(heard).toEqual(["in sight"]);
-    await press("Hide the list");
+    await tap();
     expect(heard).toEqual(["in sight", "gone"]);
-    await press("Show the list");
+    await tap();
     expect(heard).toEqual(["in sight", "gone", "in sight"]);
   });
 

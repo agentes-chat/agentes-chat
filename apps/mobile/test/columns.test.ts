@@ -2,71 +2,149 @@ import { describe, expect, test } from "bun:test";
 import {
   asksMore,
   type ColumnsNow,
+  canPart,
   columnsOf,
+  landsAt,
   listInSight,
+  type Parted,
   pageAddress,
+  readLists,
   routeAddress,
+  standsOf,
 } from "../src/features/columns/logic";
 import { readableSide } from "../src/ui/readable";
 import { foldInside } from "../src/ui/window-shape";
 
 /** A window with nothing at its sides and no fold dividing it. */
-const window = { wide: true, left: 0, right: 0, fold: null };
+const window = { wide: true, height: 669, left: 0, right: 0, fold: null };
+/** The iPhone Duo open: upright, and on its side with the clock at its right. */
+const UPRIGHT = { ...window, width: 669, height: 951 };
+const SIDE = { ...window, width: 951, right: 84 };
+const parted = (of: Parameters<typeof columnsOf>[0]) => {
+  const shape = columnsOf(of);
+  expect(shape.kind).not.toBe("one");
+  return shape as Parted;
+};
+const AS_IT_COMES = { size: null, away: false };
 
 describe("a large window in columns (ADR 0212)", () => {
   test("a phone's window shows one thing at a time, the iPhone Duo's outer screen too", () => {
-    expect(columnsOf({ ...window, wide: false, width: 466 })).toEqual({ kind: "one" });
+    expect(columnsOf({ ...window, wide: false, width: 466, height: 678 })).toEqual({ kind: "one" });
   });
 
-  test("the iPhone Duo open upright gives the page the whole window: the list comes over it, the page still in sight", () => {
-    const shape = columnsOf({ ...window, width: 669 });
-    expect(shape.kind).toBe("over");
-    if (shape.kind !== "over") return;
-    expect(669 - shape.list).toBeGreaterThanOrEqual(96);
-    expect(shape.list).toBeGreaterThanOrEqual(320);
+  test("the iPhone Duo upright is the place's alone until something is opened, and then each has its part", () => {
+    const shape = parted(UPRIGHT);
+    const stands = (open: boolean) => standsOf(shape, 669, { kept: AS_IT_COMES, open, whole: false });
+    expect(stands(false).list).toBe(669);
+    const { start, list } = stands(true);
+    expect(start).toBe(list);
+    expect(list).toBeGreaterThanOrEqual(264);
+    // No less than a phone's own width for the page.
+    expect(669 - start).toBeGreaterThanOrEqual(368);
+    // What opens next slides in where it will stand.
+    expect(stands(false).start).toBe(start);
   });
 
-  test("on its side both fit, and so on a tablet: the list a phone's width at most, the page the rest", () => {
-    expect(columnsOf({ ...window, width: 951 })).toEqual({ kind: "beside", list: 380, gap: 0 });
-    expect(columnsOf({ ...window, width: 1366 })).toEqual({ kind: "beside", list: 380, gap: 0 });
-    // Narrower, the list gives way before the page does.
-    expect(columnsOf({ ...window, width: 820 })).toEqual({ kind: "beside", list: 328, gap: 0 });
+  test("on its side, and on a tablet, there is room for both always: the list a phone's width at most", () => {
+    for (const of of [SIDE, { ...window, width: 1366, height: 1024 }, { ...window, width: 820, height: 1180 }]) {
+      const shape = parted(of);
+      const { start, list } = standsOf(shape, of.width, { kept: AS_IT_COMES, open: false, whole: false });
+      expect(start).toBe(list);
+      expect(list).toBeLessThanOrEqual(380);
+      expect(of.width - of.right - start).toBeGreaterThanOrEqual(460);
+    }
   });
 
   test("what the system keeps at the window's sides is no room for either: the list's column goes under it", () => {
-    expect(columnsOf({ ...window, width: 951, left: 72 })).toEqual({ kind: "beside", list: 72 + 352, gap: 0 });
-    expect(columnsOf({ ...window, width: 951, right: 72 })).toEqual({ kind: "beside", list: 352, gap: 0 });
+    expect(parted({ ...SIDE, right: 0, left: 84 }).list).toBe(84 + parted(SIDE).list);
   });
 
-  test("folded like a book, each side has its own half and nothing sits in the fold", () => {
+  test("the list keeps the width it was given, as far as both have room, and put away the page has it all", () => {
+    const shape = parted(SIDE);
+    const stands = (size: number, away = false, whole = false) =>
+      standsOf(shape, 951, { kept: { size, away }, open: true, whole });
+    expect(stands(420)).toEqual({ start: 420, list: 420 });
+    expect(stands(90).list).toBe(shape.least);
+    expect(stands(900).list).toBe(shape.most);
+    expect(stands(420, true).start).toBe(0);
+    // Under a picture shown whole it waits as it was.
+    expect(stands(420, false, true)).toEqual({ start: 0, list: 420 });
+  });
+
+  test("folded like a book, each side has its own half, nothing sits in the fold and nobody drags it", () => {
     const fold = { x: 452, width: 48 };
-    expect(columnsOf({ ...window, width: 951, fold })).toEqual({ kind: "beside", list: 452, gap: 48 });
+    const book = parted({ ...window, width: 951, fold });
+    expect(standsOf(book, 951, { kept: { size: 300, away: true }, open: true, whole: false })).toEqual({
+      start: 500,
+      list: 452,
+    });
     // A fold with no room for both beside it divides nothing: the columns stand as they do flat.
-    expect(columnsOf({ ...window, width: 669, fold: { x: 310, width: 48 } }).kind).toBe("over");
+    expect(columnsOf({ ...UPRIGHT, fold: { x: 310, width: 48 } })).toEqual(columnsOf(UPRIGHT));
     expect(foldInside(951, { x: 0, width: 48 })).toBe(false);
     expect(foldInside(951, { x: 903, width: 48 })).toBe(false);
   });
 
+  test("let go of near one side the divider puts the list away, near the other it closes the page", () => {
+    for (const [of, width] of [
+      [UPRIGHT, 669],
+      [SIDE, 951],
+    ] as const) {
+      const shape = parted(of);
+      const middle = (shape.least + shape.most) / 2;
+      expect(landsAt(shape, width, middle)).toBe(Math.round(middle));
+      expect(landsAt(shape, width, shape.least - 40)).toBe(shape.least);
+      expect(landsAt(shape, width, shape.most + 40)).toBe(shape.most);
+      expect(landsAt(shape, width, 20)).toBe(0);
+      expect(landsAt(shape, width, width - 60)).toBeNull();
+    }
+  });
+
   const now = (over: Partial<ColumnsNow>): ColumnsNow => ({
     kind: "beside",
+    way: "side",
     page: { address: "/chat/c1", key: "k1" },
     above: [],
     whole: false,
-    shown: true,
-    over: false,
+    leaving: null,
+    taken: false,
+    lists: {},
     ...over,
   });
 
   test("the list is in sight as it was left, always with nothing open, and never beside a picture shown whole", () => {
+    const lists = { side: { size: 300, away: true } };
     expect(listInSight(now({}))).toBe(true);
-    expect(listInSight(now({ shown: false }))).toBe(false);
-    expect(listInSight(now({ kind: "over" }))).toBe(false);
-    expect(listInSight(now({ kind: "over", over: true }))).toBe(true);
-    for (const kind of ["beside", "over"] as const) {
-      expect(listInSight(now({ kind, page: null, shown: false }))).toBe(true);
-      expect(listInSight(now({ kind, whole: true, over: true }))).toBe(false);
-    }
-    expect(listInSight(now({ kind: "one", shown: false }))).toBe(true);
+    expect(listInSight(now({ lists }))).toBe(false);
+    // Each way the window stands has a list of its own.
+    expect(listInSight(now({ lists, way: "upright" }))).toBe(true);
+    expect(listInSight(now({ lists, page: null }))).toBe(true);
+    // The page on its way out uncovers it.
+    expect(listInSight(now({ lists, leaving: "k1" }))).toBe(true);
+    expect(listInSight(now({ whole: true }))).toBe(false);
+    expect(listInSight(now({ lists, kind: "one" }))).toBe(true);
+  });
+
+  test("the lists come back as this phone kept them, and nothing else it finds there counts", () => {
+    const kept = { upright: { size: 290, away: false }, side: { size: null, away: true } };
+    expect(readLists(JSON.stringify(kept))).toEqual(kept);
+    for (const old of [null, "1", "shown", "{", '{"upright":{"size":"wide"},"side":4}'])
+      expect(readLists(old)).toEqual({});
+  });
+
+  test("an ordinary iPhone never has two columns, an iPhone Duo and a tablet may", () => {
+    for (const [width, height] of [
+      [402, 874],
+      [375, 667],
+      [440, 956],
+    ] as const)
+      expect(canPart("ios", { width, height })).toBe(false);
+    for (const [width, height] of [
+      [466, 678],
+      [951, 669],
+      [1024, 1366],
+    ] as const)
+      expect(canPart("ios", { width, height })).toBe(true);
+    expect(canPart("android", { width: 412, height: 915 })).toBe(true);
   });
 });
 

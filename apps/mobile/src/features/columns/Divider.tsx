@@ -50,7 +50,7 @@ export function Divider({
   onClosed: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, reducedMotion } = useTheme();
   const { width } = useWindowDimensions();
   const { edge, end, at, takes, lands, there, drops } = stand;
   const away = start === 0;
@@ -91,6 +91,8 @@ export function Divider({
           held.set(withTiming(0, HOLDS));
           const to = e.canceled ? start : landsAt({ least, most }, width, edge.get() + CARRIES * e.velocityX);
           const closes = to === null;
+          // Told first: where they end up is known before they are there.
+          scheduleOnRN(lands, to);
           edge.set(withSpring(to ?? width, LANDS));
           end.set(
             to === 0
@@ -106,7 +108,6 @@ export function Divider({
               scheduleOnRN(closes ? onClosed : there);
             }),
           );
-          scheduleOnRN(lands, to);
         },
       };
     }, [shape, width, start, away, rest, edge, end, at, from, held, comes, takes, lands, there, onClosed]),
@@ -118,7 +119,6 @@ export function Divider({
     const x = edge.get();
     const now = held.get();
     return {
-      opacity: 1,
       transform: [
         { translateX: Math.max(BAR_IN, x) - Math.max(0, x - GRIP.width / 2) - BAR.width / 2 - BAR.ring },
         { scaleY: 1 + (BAR.held / BAR.height - 1) * now },
@@ -134,7 +134,7 @@ export function Divider({
   };
   const turn = t(away ? "mobile.columns.show" : "mobile.columns.hide");
   return (
-    <Animated.View entering={COMES} pointerEvents="box-none" style={[styles.grip, stands]}>
+    <Animated.View entering={reducedMotion ? undefined : COMES} pointerEvents="box-none" style={[styles.grip, stands]}>
       <GestureDetector gesture={drag}>
         <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
           <View collapsable={false} style={styles.line} />
