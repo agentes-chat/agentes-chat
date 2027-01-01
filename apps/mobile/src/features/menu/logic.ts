@@ -20,8 +20,15 @@ import type { ServerWorkspaces } from "../me/workspaces-logic";
 export const STRIP = 78;
 /** The menu's widest: on a wide phone the strip grows, never the rows. */
 const WIDEST = 340;
+/**
+ * What the rows have on the narrowest phone. Under a list narrower than that, beside a page (ADR 0212), the strip gives
+ * way to them, down to a finger's room: "Calendário" was broken in two.
+ */
+const ROWS_ROOM = 282;
+const LEAST_STRIP = 44;
 /** The menu's width on a screen this wide: how far the home goes. */
-export const menuWidth = (screen: number) => Math.max(0, Math.min(WIDEST, screen - STRIP));
+export const menuWidth = (screen: number) =>
+  Math.max(0, Math.min(WIDEST, Math.max(screen - STRIP, Math.min(ROWS_ROOM, screen - LEAST_STRIP))));
 
 /**
  * The pull takes a move this far to the side, less up or down (`START_OFF`): a scroll stays the list's, and a row that

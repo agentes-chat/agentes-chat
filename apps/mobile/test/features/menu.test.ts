@@ -58,6 +58,14 @@ describe("the home sliding off the menu", () => {
     expect(menuWidth(0)).toBe(0);
   });
 
+  test("under a list beside a page its calendar keeps its word whole, and a finger has its way back", () => {
+    // "Calendário" and when the next thing starts, from edge to edge, as the iPhone Duo drew them.
+    for (const list of [284, 301, 340]) {
+      expect(menuWidth(list)).toBeGreaterThanOrEqual(232);
+      expect(list - menuWidth(list)).toBeGreaterThanOrEqual(44);
+    }
+  });
+
   test("it stands under the finger, gives a little past its place and never passes its own", () => {
     expect(follow(120, 324)).toBe(120);
     expect(follow(324, 324)).toBe(324);
