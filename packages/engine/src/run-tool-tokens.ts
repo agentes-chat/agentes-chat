@@ -205,7 +205,8 @@ export async function runStillWants(
       ),
     );
   if (!row) return null;
-  return turnParked(row.run, row.heldOn, row.machineId) ? "parked" : "going";
+  // Whatever the run waits for since (its plan, room): `held` goes only as its next turn does.
+  return row.heldOn === row.machineId || turnParked(row.run, row.heldOn, row.machineId) ? "parked" : "going";
 }
 
 /**

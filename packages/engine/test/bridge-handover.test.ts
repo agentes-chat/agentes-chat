@@ -1470,9 +1470,12 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         const back = by === "the next process" ? await restarted(leave, 100) : await dial();
         await run_code(back);
         await Bun.sleep(1_500);
-        await run({ status: "running", waitingMachineId: null });
-        await Bun.sleep(1_500);
-        expect(reattached(back)).toEqual([]);
+        // Looked at, it waits for its plan; then it is claimed, and still hasn't asked for the turn.
+        for (const status of ["waiting_input", "running"] as const) {
+          await run({ status, waitingMachineId: null });
+          await Bun.sleep(1_200);
+          expect(reattached(back)).toEqual([]);
+        }
         await run({ transcript: {} });
         await until(() => asksOf(back).length > 0, "the command asked for again");
         expect(reattached(back)).toEqual([true]);
@@ -1482,6 +1485,67 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       },
       20_000,
     );
+
+    test.each(["the process that asked", "the next process"])(
+      "back, and its run never asks for its turn again: %s stops the command once the wait for that is over",
+      async (by) => {
+        const { life, runId, runner, socket, run_code, dial, restarted } = await leftRunning({}, true);
+        const [token] = await f.db.select().from(schema.runToolTokens);
+        const held = token?.machineId as string;
+        const transcript = { interruptedTurn: { prompt: "hi", executed: [], open: ["run_code"], drops: 1, held } };
+        await runner.disconnect();
+        await f.db
+          .update(schema.agentRuns)
+          .set({ status: "waiting_input", waitingMachineId: held, transcript })
+          .where(eq(schema.agentRuns.id, runId));
+        await awayFor();
+        try {
+          let hub = socket;
+          if (by === "the next process") {
+            const next = await restarted(async () => {
+              await socket.stop();
+              await socket.drain(100);
+              life.dead = true;
+            }, 100);
+            await next.disconnect();
+            hub = next.hub;
+          }
+          const back = await dial(hub, stoppable);
+          await run_code(back);
+          await Bun.sleep(1_500);
+          expect(reattached(back)).toEqual([]);
+          await awayFor(100_000);
+          await untilWithin(() => asksOf(back).length > 0, "the stop", 10_000);
+          expect(reattached(back)).toEqual(["stop"]);
+        } finally {
+          life.dead = false;
+        }
+      },
+      30_000,
+    );
+
+    test("cut with no word of why, the process with its link dead: its row is marked as left all the same, and claimed", async () => {
+      const { life, runner, socket, run_code, restarted } = await leftRunning({}, true);
+      const { machineRpc: rows } = schema;
+      const replies = async () => (await f.db.select({ reply: rows.reply }).from(rows)).map((row) => row.reply);
+      await runner.disconnect();
+      await awayFor();
+      try {
+        const next = await restarted(async () => {
+          await f.db.update(rows).set({ reply: null });
+          await socket.stop();
+          await socket.drain(100);
+          life.dead = true;
+          expect(await replies()).toEqual([{ gone: true }]);
+          await f.db.update(rows).set({ reply: null });
+        }, 100);
+        await run_code(next);
+        await untilWithin(() => asksOf(next).length > 0, "the command taken over", 10_000);
+        expect(await replies()).toContainEqual({ taken: expect.objectContaining({ by: "socket-2" }) });
+      } finally {
+        life.dead = false;
+      }
+    }, 20_000);
 
     test("its run ended and the failure was kept, by a process gone since: the next one stops the command", async () => {
       const { life, runId, runner, socket, run_code, steps, restarted } = await leftRunning({}, true);

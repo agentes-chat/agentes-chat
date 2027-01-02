@@ -611,7 +611,9 @@ export async function stopHeld(
   const needs = request.op === "exec" ? HELD_EXEC_PROTOCOL : HELD_TURN_PROTOCOL;
   const until = Date.now() + waitMs;
   for (let mine = !held; !held?.over; ) {
-    const status = await hub.status(machineId).catch(() => null);
+    // Undefined: a read that failed says nothing of the computer. Null: it was removed.
+    const status = await hub.status(machineId).catch(() => undefined);
+    if (status === null) return;
     if (status?.online) {
       if ((status.protocol ?? 0) < needs) return;
       mine ||= (await held?.claimStop()) === true;
@@ -2322,7 +2324,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           const wanted = await wantedBy(frame);
           // Not before the run asks for its turn again (`turnGoesOn`).
           if (wanted === "parked" && Date.now() - backAt < HELD_TURN_WAIT_MS) continue;
-          unwanted = !wanted;
+          unwanted = wanted !== "going";
           const claimed = unwanted ? null : await claimLeft(asked.id, { gone, taken }).catch(() => null);
           if (!claimed) continue;
           asked = { ...asked, request: claimed.request };
@@ -2370,7 +2372,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     const taken = JSON.stringify({ taken: { by: replicaId, at: new Date().toISOString(), stop } });
     const claimed = await db
       .update(machineRpc)
-      .set({ reply: sql`(${machineRpc.reply} - 'gone') || ${taken}::jsonb` })
+      .set({ reply: sql`(coalesce(${machineRpc.reply}, '{}'::jsonb) - 'gone') || ${taken}::jsonb` })
       .where(
         and(
           eq(machineRpc.id, rpcId),
@@ -4063,7 +4065,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       const said = await db
         .update(machineRpc)
         .set({
-          reply: sql`jsonb_set(${machineRpc.reply}, '{gone}', 'true')`,
+          // None yet where the process with the link died before it wrote one.
+          reply: sql`jsonb_set(coalesce(${machineRpc.reply}, '{}'::jsonb), '{gone}', 'true')`,
           // Recorded below: who ends the call never records them again.
           request: sql`jsonb_set(${machineRpc.request}, '{answers,keys,uses}', '[]')`,
         })

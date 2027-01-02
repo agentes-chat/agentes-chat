@@ -85,6 +85,7 @@ import {
   shownMaintenance,
   shownMoving,
   shownReconnecting,
+  stopHeld,
   stopHeldTurn,
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
@@ -4151,6 +4152,17 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     wake();
     expect(await run).toBeInstanceOf(MachineDroppedError);
     expect(asks).toEqual([undefined]);
+  });
+
+  test("a stop waits for a computer whose state can't be read, and not for one that was removed", async () => {
+    const stop = (status: () => Promise<never>) => {
+      const hub = { status, call: async () => ({}) } as unknown as Parameters<typeof stopHeld>[0];
+      const request = { op: "exec" as const, command: "make", timeoutSeconds: 60, stream: false };
+      const over = stopHeld(hub, "m1", request, 600).then(() => "over");
+      return Promise.race([over, Bun.sleep(300).then(() => "waiting")]);
+    };
+    expect(await stop(async () => null as never)).toBe("over");
+    expect(await stop(() => Promise.reject(new Error("the database restarts")))).toBe("waiting");
   });
 
   test("a command stopped while its computer was away past the wait is told once it is back", async () => {
