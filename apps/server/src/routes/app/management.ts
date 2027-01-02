@@ -1002,7 +1002,7 @@ export function managementRoutes(deps: AppDeps) {
       security,
       summary: "Show or hide what agents did under each reply in this organization",
       description:
-        'Yours, on every device, off by default: on, each agent reply shows its tools ("Used 4 tools"); off, only the live step line while it works and the cards that carry content or wait for a person. `GET /me` sends it with each organization (`showActivity`).',
+        'Yours, on every device, off by default: on, each agent reply shows its tools ("Used 4 tools"); off, only the live step line while it works, which opens to that run\'s calls on a click, and the cards that carry content or wait for a person. `GET /me` sends it with each organization (`showActivity`).',
       request: { params: OrgParams, body: body(z.object({ show: z.boolean() })) },
       responses: { 200: json(z.object({ show: z.boolean() })), ...errors },
     }),

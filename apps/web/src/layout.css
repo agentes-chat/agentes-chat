@@ -689,6 +689,7 @@ p {
         .ac-menu,
         .ac-tabpanel,
         .ac-tools__io,
+        .ac-tools__lines--live,
         .ap-exact__rows dd,
         .artifact-diagram,
         .artifact-table,
@@ -6905,6 +6906,12 @@ p.run-canceled {
     background-position: 0% 0;
   }
 }
+.working-tail__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
 .working-tail__body {
   display: flex;
   flex: 1 1 0;
@@ -6960,7 +6967,7 @@ p.run-canceled {
   white-space: pre-wrap;
 }
 /* "Ver código" ends the line, as the globe and "Ver" do: after the time, it moved under the pointer as the step turned. */
-.working-tail__words > .run-tail + .ac-typing__sep {
+.working-tail__words > :is(.run-tail, .working-tail__toggle) + .ac-typing__sep {
   margin-left: auto;
 }
 /* A phone's line with "Ver código" too: the button takes a second row, there from the first command to the reply, so

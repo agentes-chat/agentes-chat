@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { ToolBlock, type ToolBlockItem, ToolLink } from "../src/components/ToolBlock";
+import { ToolBlock, type ToolBlockItem, ToolLink, Line as ToolRow } from "../src/components/ToolBlock";
 import { Icon } from "../src/icons/Icon";
 
 const logo = <Icon name="link" size={16} />;
@@ -51,7 +51,7 @@ const lines: ToolBlockItem[] = [
 const meta = {
   title: "Kit/Chat/ToolBlock",
   component: ToolBlock,
-  subcomponents: { ToolLink },
+  subcomponents: { ToolLink, ToolRow },
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
@@ -76,6 +76,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Closed: Story = {};
 export const Open: Story = { args: { defaultOpen: true } };
+export const LiveSteps: Story = {
+  render: () => (
+    <ol className="ac-tools__lines ac-tools__lines--live">
+      {lines.map((item) => (item.kind === "line" ? <ToolRow key={item.line.key} line={item.line} /> : null))}
+    </ol>
+  ),
+};
 export const OpenByClick: Story = {
   name: "Open by click",
   play: async ({ canvasElement }) => {

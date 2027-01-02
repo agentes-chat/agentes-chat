@@ -782,11 +782,16 @@ const sameLine = (a: ToolLine, b: Activity & { tool: string }) =>
  * without that. `canceled`: someone stopped it, so the call it cut says "Stopped" (`ToolLine.stopped`); false for a
  * reply that ended by itself.
  */
-export function toolItemsLive(work: LiveWork[], stopped = false, canceled = stopped): ToolItem[] {
+export function toolItemsLive(
+  work: LiveWork[],
+  stopped = false,
+  canceled = stopped,
+  mode: "grouped" | "each" = "grouped",
+): ToolItem[] {
   const items: ToolItem[] = [];
   const listed = work.filter(listedCall);
   const cliRun = work.some((w) => w.kind === "call" && w.cli !== undefined);
-  work.forEach((w) => {
+  work.forEach((w, position) => {
     if (w.kind === "steer") {
       items.push({ kind: "steer", key: `steer-${w.messageId}`, messageId: w.messageId, now: w.now === true });
       return;
@@ -811,6 +816,7 @@ export function toolItemsLive(work: LiveWork[], stopped = false, canceled = stop
     const prev = items[items.length - 1];
     const autoApproved = w.autoApproved ?? null;
     if (
+      mode === "grouped" &&
       prev?.kind === "call" &&
       !hasCode &&
       !w.cli &&
@@ -827,11 +833,13 @@ export function toolItemsLive(work: LiveWork[], stopped = false, canceled = stop
       prev.line.ms = prev.line.ms !== null && w.ms !== undefined ? prev.line.ms + w.ms : (prev.line.ms ?? w.ms ?? null);
       return;
     }
+    // Ids start over on each turn of some models: in the list of every call, its place tells two apart.
+    const key = mode === "each" ? `${w.id}-${position}` : w.id;
     items.push({
       kind: "call",
-      key: w.id,
+      key,
       line: {
-        key: w.id,
+        key,
         ...a,
         tool: w.tool,
         state,
@@ -890,6 +898,7 @@ export function toolItemsSaved(work: Work): ToolItem[] {
 }
 
 const linesOf = (items: ToolItem[]) => items.flatMap((i) => (i.kind === "call" ? [i.line] : []));
+export const liveLines = (work: LiveWork[]) => linesOf(toolItemsLive(work, false, false, "each"));
 
 /** How many calls the items stand for (a folded line counts each). */
 export const toolCalls = (items: ToolItem[]) => linesOf(items).reduce((n, l) => n + l.count, 0);

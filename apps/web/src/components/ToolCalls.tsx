@@ -46,7 +46,7 @@ import {
   workMeta,
   workSteps,
 } from "@agenteschat/client/lib/work";
-import { useShowsWork } from "@agenteschat/client/lib/work-context";
+import { type useLiveSteps, useShowsWork } from "@agenteschat/client/lib/work-context";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AgentColor,
@@ -57,6 +57,7 @@ import {
   ToolBlock,
   type ToolBlockItem,
   type ToolBlockLine,
+  ToolRow,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -195,7 +196,9 @@ function cliBlockLine(t: TFunction, locale: string, l: ToolLine, cli: CliLine): 
     meta: l.stopped ? t("run.canceled") : (cliMetaWords(t, cli.meta) ?? undefined),
     time: l.ms !== null && l.state !== "run" ? formatLineTime(locale, l.ms) : undefined,
     why: null,
-    detail: l.result ? (
+    detail: l.output?.length ? (
+      <OutputView output={l.output} live={l.state === "run"} />
+    ) : l.result ? (
       <OutputView output={[{ stream: l.state === "fail" ? "stderr" : "stdout", text: l.result }]} />
     ) : undefined,
   };
@@ -257,6 +260,19 @@ function blockLine(t: TFunction, locale: string, l: ToolLine, logo: ReactNode, p
     defaultOpen: l.state === "run" && Boolean(l.code),
   };
   return line;
+}
+
+export function LiveSteps({ lines, detail }: ReturnType<typeof useLiveSteps>) {
+  const { t, i18n } = useTranslation();
+  const logo = useCallLogo();
+  const personal = isPersonal(useOrg().org);
+  return (
+    <ol className="ac-tools__lines ac-tools__lines--live">
+      {lines.map((l) => (
+        <ToolRow key={l.key} line={blockLine(t, i18n.language, l, logo(l), personal)} {...detail(l.key)} />
+      ))}
+    </ol>
+  );
 }
 
 function useBlockItems(items: ToolItem[]): ToolBlockItem[] {

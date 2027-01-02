@@ -308,21 +308,24 @@ function QuietTools({
   );
 }
 
-function Line({
+export function Line({
   line,
   color,
+  open: controlled,
   onToggle,
 }: {
   line: ToolBlockLine;
   color?: AgentColor;
+  open?: boolean;
   onToggle?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(line.defaultOpen === true);
+  const [local, setOpen] = useState(line.defaultOpen === true);
+  const open = controlled ?? local;
   // Open while it runs (its code), it folds when the call ends; a click opens it again.
   const running = useRef(line.state === "run");
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the call ending folds it, not a new callback
   useEffect(() => {
-    if (running.current && line.state !== "run" && open) {
+    if (controlled === undefined && running.current && line.state !== "run" && open) {
       setOpen(false);
       onToggle?.(false);
     }

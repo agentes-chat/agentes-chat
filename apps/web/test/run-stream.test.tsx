@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -82,6 +82,71 @@ describe("live row and Parar", () => {
     return { state, api, ev };
   };
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
+
+  test("new steps appear without closing a result being read", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const step = (target: string) =>
+      ev({ type: "agent.step", ...ids, tool: "run", toolUseId: target, cli: { verb: "run", target }, ended: true });
+    await step("bun test");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "bun test", stream: "stdout", text: "12 pass" });
+    for (const target of ["a", "b", "c", "d"]) await step(target);
+    const tail = within(document.querySelector(".working-tail") as HTMLElement);
+    fireEvent.click(tail.getByRole("button", { name: /Ada/ }));
+    const result = tail.getByRole("button", { name: /bun test/ });
+    fireEvent.click(result);
+    await step("next");
+    expect(tail.queryByText("12 pass")).not.toBeNull();
+    expect(tail.queryByText("next")).not.toBeNull();
+    fireEvent.click(result);
+    expect(tail.queryByText("12 pass")).toBeNull();
+    expect(tail.getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  test("one click shows every call in order, including new calls but not replays, another closes them", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const read = (n: number) =>
+      ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: `t${n}`, detail: `file-${n}.ts` });
+    const expected = Array.from({ length: 45 }, (_, i) => `file-${i + 1}.ts`);
+    for (let n = 1; n <= expected.length; n++) await read(n);
+    await read(45);
+    const tail = document.querySelector(".working-tail") as HTMLElement;
+    const files = () => [...tail.querySelectorAll(".ac-tools__label small")].map((el) => el.textContent);
+    const toggle = within(tail).getByRole("button", { name: /Ada/ });
+    expect(files()).toHaveLength(0);
+    jest.useFakeTimers();
+    try {
+      fireEvent.click(toggle);
+      expect(files()).toEqual(expected);
+      await read(46);
+      act(() => void jest.advanceTimersByTime(6000));
+      expect(files()).toEqual([...expected, "file-46.ts"]);
+      fireEvent.click(toggle);
+      expect(files()).toHaveLength(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("a call whose id was used before is still a call of its own", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const call = (tool: string | null, detail?: string) =>
+      ev({ type: "agent.tool", ...ids, tool, toolUseId: "call_0", ...(detail ? { detail } : {}) });
+    await call("read_file", "auth.ts");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "call_0", stream: "stdout", text: "first result" });
+    await call(null);
+    await call("read_file", "session.ts");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "call_0", stream: "stdout", text: "second result" });
+    const tail = within(document.querySelector(".working-tail") as HTMLElement);
+    fireEvent.click(tail.getByRole("button", { name: /Ada/ }));
+    const list = within(tail.getByRole("list"));
+    expect(list.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(list.getByRole("button", { name: /session\.ts/ }));
+    expect(tail.queryByText("second result")).not.toBeNull();
+    expect(tail.queryByText("first result")).toBeNull();
+  });
 
   test("its tools: the bar says the one running; its reply, posted whole, keeps them folded in its steps", async () => {
     const { ev } = await open();

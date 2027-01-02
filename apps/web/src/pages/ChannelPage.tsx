@@ -288,7 +288,7 @@ import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/
 import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
-import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
+import { CodeConversation, useLiveSteps, useShowsWork } from "@agenteschat/client/lib/work-context";
 import { runsOnLine } from "@agenteschat/client/lib/working-line";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -576,7 +576,7 @@ import { TeamChecks } from "@/components/TeamChecks";
 import { ReplyChips } from "@/components/TeamPlan";
 import { TeamStalledBanner } from "@/components/TeamStalled";
 import { ToLatest } from "@/components/ToLatest";
-import { LiveSubagents, LiveTools, SavedTools, useCallLogo } from "@/components/ToolCalls";
+import { LiveSteps, LiveSubagents, LiveTools, SavedTools, useCallLogo } from "@/components/ToolCalls";
 import { AgentTasksPanel } from "@/components/tasks/AgentTasksPanel";
 import { AgentTasksContext } from "@/components/tasks/agent-tasks-context";
 import { RangeBar, RangeRows, useRangeAdjust } from "@/components/threads/RangeSelect";
@@ -5968,6 +5968,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const code = solo && !workAnchor && step !== null ? lastCodeCall(solo) : undefined;
   const [codeOpenFor, setCodeOpenFor] = useState<string | null>(null);
   const codeOpen = Boolean(code) && codeOpenFor === solo?.runId;
+  const steps = useLiveSteps(!browsing && !workAnchor && step !== null ? solo : undefined);
   if (entries.length === 0) return null;
   // The face's column holds whoever does the work, in its aura while it works: the agent at work, or the one a
   // question or hand-off went to (its own wait holds it still). The line gives each of two
@@ -5975,6 +5976,11 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const worker = consult ? { id: consult.to, name: consult.toName } : lead;
   const atWork = consult ? !consult.yours && !consult.wait : Boolean(lead);
   const faces = barFaces(entries).filter((e) => e !== lead);
+  const phrase = (
+    <span className="ac-typing__text" title={consultTip}>
+      {step !== null && lead ? <BarStep name={lead.name} step={step} /> : <BarPhrase entries={entries} />}
+    </span>
+  );
   // Compacta's rows have small faces (18): its faces take that size, on the rows' columns (`chat/looks.css`).
   const size = look?.style === "compact" ? "xs" : undefined;
   return (
@@ -6025,11 +6031,23 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
               away alone. */}
           <span className="working-tail__words">
             {/* The phrase turns: the old one leaves upward, the new one comes from below. Names in ink. */}
-            <span className="ac-typing__text" title={consultTip}>
-              {step !== null && lead ? <BarStep name={lead.name} step={step} /> : <BarPhrase entries={entries} />}
-            </span>
-            {/* Its time right after its words. */}
-            {solo && step !== null && <RunTail run={solo} canStop={false} />}
+            {steps.disclose ? (
+              <Button
+                variant="bare"
+                className="working-tail__toggle"
+                aria-expanded={steps.open}
+                onClick={steps.disclose}
+              >
+                {phrase}
+                <Icon name={steps.open ? "chevronUp" : "chevronDown"} size={14} />
+                {solo && <RunTail run={solo} canStop={false} />}
+              </Button>
+            ) : (
+              <>
+                {phrase}
+                {solo && step !== null && <RunTail run={solo} canStop={false} />}
+              </>
+            )}
             {solo && code && (
               <>
                 <span className="ac-typing__sep" aria-hidden="true" />
@@ -6067,6 +6085,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
             </>
           )}
         </div>
+        {steps.open && <LiveSteps key={solo?.runId} {...steps} />}
         {solo && step !== null && <WebSites run={solo} />}
         {code && codeOpen && (
           <div className="working-tail__code">
