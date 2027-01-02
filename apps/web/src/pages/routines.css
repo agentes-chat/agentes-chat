@@ -7,6 +7,15 @@
   margin-top: calc(-1 * var(--space-1));
   padding: var(--space-1) calc(var(--page-x) - var(--space-3)) var(--space-6);
 }
+.cal-bar__filters > .routines-filter__search {
+  flex: 1 1 180px;
+  width: auto;
+  max-width: 320px;
+}
+.cal-bar__filters > .routines-filter__agent {
+  flex: 0 1 auto;
+  max-width: min(240px, 100%);
+}
 .routines__none {
   margin-inline: var(--space-3);
 }

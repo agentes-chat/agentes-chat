@@ -157,6 +157,7 @@ import {
   type RecurrenceRule,
   RunMark,
   SavedNote,
+  SearchField,
   Select,
   SettingRow,
   Switch,
@@ -357,10 +358,11 @@ const byNextRun = (a: Routine, b: Routine) => {
 
 /** Rotinas: the agents' repeated work, one line each. A routine opened has all that can be done with it. */
 export function RoutinesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   usePageTitle([t("routines.title")]);
   const dir = useDirectory(org.id);
+  const actors = useActors();
   const routines = useRoutines(org.id);
   const now = useNow();
   const [creating, setCreating] = useState(false);
@@ -369,17 +371,55 @@ export function RoutinesPage() {
   const [openTab, setOpenTab] = useState<"details" | "runs">("details");
   const [showDone, setShowDone] = useState(false);
   const [order, setOrder] = useState<RoutineOrder>("next");
-  const list = routines.data ?? [];
+  const [q, setQ] = useState("");
+  const [agentId, setAgentId] = useState("");
+  const all = routines.data ?? [];
+  const asked = q.trim().toLowerCase();
+  const filtering = asked !== "" || agentId !== "";
+  const list = all.filter(
+    (r) => (!asked || r.name.toLowerCase().includes(asked)) && (!agentId || r.agentId === agentId),
+  );
   const current = list.filter((r) => !isDoneOnce(r)).sort(byNextRun);
   if (order === "used") current.sort(byWeekUse);
   const done = list.filter(isDoneOnce);
-  const open = list.find((r) => r.id === openId) ?? null;
+  const open = all.find((r) => r.id === openId) ?? null;
   const pickable = [...current, ...(showDone ? done : [])].filter((r) => r.canManage);
   const picks = useSelection(pickable.map((r) => r.id));
   const bulk = useRoutinesBulk(org.id);
   // After the directory: who may create hangs on the agents they own.
-  const noRoutines = routines.isSuccess && list.length === 0 && !dir.loading;
+  const noRoutines = routines.isSuccess && all.length === 0 && !dir.loading;
   const look = useRightHandLook();
+  const ownerIds = [...new Set([...all.map((r) => r.agentId), ...(agentId ? [agentId] : [])])].sort((a, b) =>
+    actors.name({ type: "agent", id: a }).localeCompare(actors.name({ type: "agent", id: b }), i18n.language),
+  );
+  const ownerOptions = [
+    { value: "", label: t("routines.allAgents"), leading: <Icon name="agent" size={18} className="muted" /> },
+    ...ownerIds.map((id) => {
+      const agent = { type: "agent" as const, id };
+      return { value: id, label: actors.name(agent), leading: actors.avatar(agent, "sm") };
+    }),
+  ];
+  const filters =
+    all.length > 0 ? (
+      <>
+        <SearchField
+          className="routines-filter__search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onClear={() => setQ("")}
+          clearLabel={t("filters.clearSearch")}
+          placeholder={t("routines.search")}
+          aria-label={t("routines.search")}
+        />
+        <Select
+          className="routines-filter__agent"
+          aria-label={t("routines.agentFilter")}
+          value={agentId}
+          onValueChange={setAgentId}
+          options={ownerOptions}
+        />
+      </>
+    ) : undefined;
   // The server's `createRoutine`, per agent (ADR 0085 addendum of 2026-11-17): who sets up its routines (who edits it,
   // or "Create routines" where it reaches) and talks to it, since a routine asks it on its creator's behalf (ADR 0053).
   const mayCreate = dir.agents.some((a) => createsRoutinesFor(a));
@@ -415,7 +455,8 @@ export function RoutinesPage() {
   return (
     <div className="cal-page">
       <CalendarHeader
-        order={current.length > 1 ? { value: order, onChange: setOrder } : undefined}
+        filters={filters}
+        order={all.filter((r) => !isDoneOnce(r)).length > 1 ? { value: order, onChange: setOrder } : undefined}
         // The empty state takes over this button: one way in, in the middle of the page.
         create={mayCreate && !noRoutines ? { label: t("routines.new"), onPress: () => setCreating(true) } : undefined}
       />
@@ -442,6 +483,24 @@ export function RoutinesPage() {
             }
           >
             {t(mayCreate ? "routines.empty" : "routines.emptyViewer")}
+          </EmptyState>
+        )}
+        {filtering && list.length === 0 && (
+          <EmptyState
+            className="routines__none"
+            size="panel"
+            actions={
+              <Button
+                onClick={() => {
+                  setQ("");
+                  setAgentId("");
+                }}
+              >
+                {t("filters.clearAll")}
+              </Button>
+            }
+          >
+            {t("routines.noResults")}
           </EmptyState>
         )}
         {current.length > 0 && rows(current)}

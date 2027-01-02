@@ -10461,6 +10461,8 @@
       "skipped": "niet gedraaid"
     },
     "search": "Routines zoeken",
+    "agentFilter": "Agent",
+    "allAgents": "Alle agents",
     "status": {
       "all": "Alle",
       "active": "Actief",

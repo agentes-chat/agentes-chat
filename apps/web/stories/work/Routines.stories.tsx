@@ -19,6 +19,37 @@ const page = () => within(document.body);
 /** Scheduled, event-driven and paused routines in one list, the calendar page's other half. */
 export const List: StoryObj = screen(path);
 
+/** Search by name and the owning-agent filter, working together. */
+export const SearchByAgent: StoryObj = {
+  ...screen(path, {
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      const search = await page().findByRole("searchbox", { name: t("routines.search") }, { timeout: 5000 });
+      await userEvent.type(search, "review");
+      await userEvent.click(
+        await page().findByRole("combobox", { name: t("routines.agentFilter") }, { timeout: 5000 }),
+      );
+      await userEvent.click(await page().findByRole("option", { name: "Ada" }, { timeout: 5000 }));
+      await expect(await page().findByText("Monthly reviews report", {}, { timeout: 5000 })).toBeVisible();
+      await expect(page().queryByText("Weekly summary")).toBeNull();
+    },
+  }),
+  tags: ["mid-width", "narrow"],
+};
+
+/** Filters that match nothing: the way out clears both. */
+export const NoMatch: StoryObj = {
+  ...screen(path, {
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      const search = await page().findByRole("searchbox", { name: t("routines.search") }, { timeout: 5000 });
+      await userEvent.type(search, "nothing matches this");
+      await expect(await page().findByText(t("routines.noResults"), {}, { timeout: 5000 })).toBeVisible();
+    },
+  }),
+  tags: ["narrow"],
+};
+
 /**
  * A member whose roles give no extra rights, on routines others made: no Create, and each one's details read only, as
  * the server says with `canManage`.

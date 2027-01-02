@@ -10797,6 +10797,8 @@
       "skipped": "non eseguita"
     },
     "search": "Cerca routine",
+    "agentFilter": "Agente",
+    "allAgents": "Tutti gli agenti",
     "status": {
       "all": "Tutte",
       "active": "Attive",

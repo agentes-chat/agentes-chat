@@ -10068,6 +10068,8 @@
       "skipped": "tidak jalan"
     },
     "search": "Cari rutinitas",
+    "agentFilter": "Agen",
+    "allAgents": "Semua agen",
     "status": {
       "all": "Semua",
       "active": "Aktif",

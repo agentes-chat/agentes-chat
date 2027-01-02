@@ -1166,6 +1166,57 @@ describe("Chat: what a routine found", () => {
   });
 });
 
+describe("Rotinas: search and the agent filter", () => {
+  const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
+  const shown = () =>
+    [...document.querySelectorAll(".routine-row__name > span")].map((el) => el.textContent ?? "").sort();
+  const pickAgent = async (name: string) => {
+    const field = screen().getByRole("combobox", { name: "Agente" });
+    field.focus();
+    await act(async () => {
+      fireEvent.keyDown(field, { key: "Enter" });
+      fireEvent.keyUp(field, { key: "Enter" });
+    });
+    await settle(2);
+    await click(within(screen().getByRole("listbox")).getByRole("option", { name }));
+    await settle(3);
+  };
+
+  test("searches names ignoring case, filters by the agent, works together, and clears both from no match", async () => {
+    await open([
+      routine({ id: "rt-1", name: "Resumo da semana", agentId: ATLAS_ID }),
+      routine({ id: "rt-2", name: "Resumo do suporte", agentId: ADA_ID }),
+      routine({ id: "rt-3", name: "Erros do Sentry", agentId: ADA_ID }),
+    ]);
+    expect(shown()).toEqual(["Erros do Sentry", "Resumo da semana", "Resumo do suporte"]);
+    const search = screen().getByRole("searchbox", { name: "Buscar rotinas" });
+    expect(screen().getByRole("combobox", { name: "Agente" }).textContent).toContain("Todos os agentes");
+
+    await type(search, "RESUMO");
+    expect(shown()).toEqual(["Resumo da semana", "Resumo do suporte"]);
+
+    await pickAgent("Ada");
+    expect(shown()).toEqual(["Resumo do suporte"]);
+
+    await click(screen().getByRole("button", { name: "Limpar busca" }));
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(shown()).toEqual(["Erros do Sentry", "Resumo do suporte"]);
+
+    await type(search, "resumo");
+    await pickAgent("Atlas");
+    expect(shown()).toEqual(["Resumo da semana"]);
+
+    await type(search, "xyzzy");
+    expect(shown()).toEqual([]);
+    expect(screen().getByText("Nenhuma rotina com esses filtros.")).toBeTruthy();
+    await click(screen().getByRole("button", { name: "Limpar filtros" }));
+    await settle(3);
+    expect(shown()).toEqual(["Erros do Sentry", "Resumo da semana", "Resumo do suporte"]);
+    expect((search as HTMLInputElement).value).toBe("");
+    expect(screen().getByRole("combobox", { name: "Agente" }).textContent).toContain("Todos os agentes");
+  });
+});
+
 describe("an agent's routines on its page", () => {
   test("one on and waiting for its event says what starts it, never Pausada; a paused one says Pausada", async () => {
     const r = withRoutines([

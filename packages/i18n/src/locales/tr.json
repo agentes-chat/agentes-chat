@@ -10368,6 +10368,8 @@
       "skipped": "çalışmadı"
     },
     "search": "Rutin ara",
+    "agentFilter": "Ajan",
+    "allAgents": "Tüm ajanlar",
     "status": {
       "all": "Tümü",
       "active": "Etkin",

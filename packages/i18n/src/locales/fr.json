@@ -10780,6 +10780,8 @@
       "skipped": "ne s'est pas exécutée"
     },
     "search": "Rechercher des routines",
+    "agentFilter": "Agent",
+    "allAgents": "Tous les agents",
     "status": {
       "all": "Toutes",
       "active": "Actives",

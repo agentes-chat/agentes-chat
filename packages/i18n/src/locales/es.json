@@ -10732,6 +10732,8 @@
       "skipped": "no se ejecutó"
     },
     "search": "Buscar rutinas",
+    "agentFilter": "Agente",
+    "allAgents": "Todos los agentes",
     "status": {
       "all": "Todas",
       "active": "Activas",

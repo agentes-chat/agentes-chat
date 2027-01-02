@@ -10422,6 +10422,8 @@
       "skipped": "nicht gelaufen"
     },
     "search": "Routinen suchen",
+    "agentFilter": "Agent",
+    "allAgents": "Alle Agenten",
     "status": {
       "all": "Alle",
       "active": "Aktiv",
