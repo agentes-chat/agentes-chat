@@ -7,6 +7,7 @@ import type { Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { queryVisible } from "@/lib/activity-dom";
 import { requestAgentPanel } from "@/lib/agent-panel-ask";
+import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, NOW, ORG_ID, seedDm, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -248,3 +249,52 @@ test("a thread opened with its channel takes the cursor, and so does one opened 
   await key(row, { key: "s" });
   expect(document.activeElement).toBe(threadBox());
 });
+
+for (const action of ["Tab", "Escape", "typing", "disabled"] as const)
+  test(`the next message stays outside my draft until accepted: ${action}`, async () => {
+    const state = seedState();
+    const channelId = seedDm(state, { type: "agent", id: ADA_ID });
+    const last = state.messages.at(-1);
+    if (!last) throw new Error("missing reply");
+    state.messages.splice(-1, 0, {
+      ...last,
+      id: "question",
+      author: { type: "person", id: "u-walter" },
+      body: "Quando?",
+      createdAt: new Date(NOW.getTime() - 600000).toISOString(),
+    });
+    const api = createFakeApi(state);
+    const hint = "Que horas começa?";
+    const setting = `${STORAGE_KEYS.nextMessage}.${ORG_ID}.u-walter`;
+    if (action !== "disabled") storage.set(setting, "on");
+    let finish: (result: { text: string }) => void = () => {};
+    const pending = new Promise<{ text: string }>((resolve) => {
+      finish = resolve;
+    });
+    let requests = 0;
+    try {
+      api.chat.nextMessage = async () => {
+        requests++;
+        return pending;
+      };
+      await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
+      await settle(10);
+      const dm = box("Mensagem para Ada");
+      expect(dm.value).toBe("");
+      expect(requests).toBe(action === "disabled" ? 0 : 1);
+      if (action === "typing") await act(async () => fireEvent.change(dm, { target: { value: "Meu texto" } }));
+      await act(async () => {
+        finish({ text: hint });
+      });
+      await settle(3);
+      if (action === "Tab" || action === "Escape") {
+        expect(screen().getByText(hint)).toBeTruthy();
+        await key(dm, { key: action });
+      }
+      expect(screen().queryByText(hint, { selector: "span" })).toBeNull();
+      expect(dm.value).toBe(action === "Tab" ? hint : action === "typing" ? "Meu texto" : "");
+      expect(state.messages.filter((m) => m.channelId === channelId)).toHaveLength(2);
+    } finally {
+      storage.remove(setting);
+    }
+  });

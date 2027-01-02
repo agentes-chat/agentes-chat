@@ -3353,6 +3353,8 @@
     "members": "Członkowie: {{names}}",
     "details": "Szczegóły kanału",
     "composerLabel": "Wiadomość do #{{channel}}",
+    "nextMessage": "Zaproponuj następną wiadomość",
+    "nextMessageHelp": "W wiadomościach prywatnych i wątkach z agentami klawisz Tab przyjmuje sugestię, a Esc ją odrzuca. Każda sugestia używa modelu podsumowań obszaru roboczego i może wiązać się z dodatkową opłatą.",
     "composerDm": "Wiadomość do {{name}}",
     "groupYou": "Ty",
     "send": "Wyślij",

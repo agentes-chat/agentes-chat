@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { AppIconDialog, AppIconPicture, useAppIcon, useAppIconName } from "@/components/AppIconPicker";
 import { ChatLookSettings } from "@/components/ChatLookSettings";
 import { useOrg } from "@/components/org-context";
+import { useNextMessageSetting } from "@/hooks/useNextMessage";
 import { picksAppIcon } from "@/lib/app-icon";
 import { type MenuLook, menuLook, onMenuLookChange, setMenuLook } from "@/lib/context-menu";
 import { inDesktopApp } from "@/lib/desktop";
@@ -66,6 +67,7 @@ const DARK_TONE_LABEL = {
 function DeviceLook() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const suggestions = useNextMessageSetting();
   const look = useSyncExternalStore(onMenuLookChange, menuLook, () => "ours" as const);
   const icon = useAppIcon();
   const iconName = useAppIconName(icon);
@@ -74,6 +76,9 @@ function DeviceLook() {
     <Card aria-labelledby="look-device">
       <CardHeader id="look-device" title={t("settings.account.device")} />
       <SettingRows>
+        <SettingRow id="look-suggest" title={t("channel.nextMessage")} hint={t("channel.nextMessageHelp")}>
+          <Switch checked={suggestions.enabled} onCheckedChange={suggestions.setEnabled} />
+        </SettingRow>
         <SettingRow id="look-theme" title={t("shell.theme")}>
           <Segmented
             size="sm"

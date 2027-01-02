@@ -3121,6 +3121,8 @@
     "members": "Üyeler: {{names}}",
     "details": "Kanal ayrıntıları",
     "composerLabel": "#{{channel}} kanalına mesaj",
+    "nextMessage": "Sonraki mesajımı öner",
+    "nextMessageHelp": "Ajanlarla doğrudan mesajlarda ve yazışmalarda Tab öneriyi kabul eder, Esc reddeder. Her öneri çalışma alanının özet modelini kullanır ve ek ücrete neden olabilir.",
     "composerDm": "{{name}} kişisine mesaj",
     "groupYou": "Siz",
     "send": "Gönder",

@@ -180,6 +180,7 @@ export interface ComposerProps {
   onSend: (text: string, opts?: { interrupt?: boolean }) => void;
   /** Accessible name of the text box, e.g. "Mensagem para #eng". */
   label: string;
+  suggestion?: { text: string; dismiss: () => void };
   placeholder?: string;
   sendLabel: string;
   attachLabel?: string;
@@ -627,6 +628,7 @@ export function Composer({
   id,
   className,
   textareaRef,
+  suggestion,
   keepsEsc,
   onFocus,
   mentions,
@@ -943,6 +945,7 @@ export function Composer({
               : (token?.start ?? null),
     );
 
+  const hint = !value && !disabled && !recording && !open && !agentBusy ? suggestion : undefined;
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Choosing and confirming a word in an input method takes Enter, Tab, Esc and the arrows: none is the box's.
     if (composes(e.nativeEvent)) return;
@@ -950,6 +953,21 @@ export function Composer({
     // focus here. It is spent: it stops no agent, and the page's own Esc (an inbox reply closes on it) never sees it.
     if (e.key === "Escape" && e.defaultPrevented) {
       e.stopPropagation();
+      return;
+    }
+    if (
+      hint &&
+      !e.defaultPrevented &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      (e.key === "Tab" || e.key === "Escape")
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      hint.dismiss();
+      if (e.key === "Tab") onChange(hint.text);
       return;
     }
     const kind = format ? formatShortcut(e) : null;
@@ -1136,8 +1154,9 @@ export function Composer({
       id={id}
       rows={1}
       aria-label={label}
-      data-esc-own={keepsEsc ? "" : undefined}
-      placeholder={shownPlaceholder}
+      data-esc-own={keepsEsc || hint ? "" : undefined}
+      aria-describedby={hint ? `${listId}-hint` : undefined}
+      placeholder={hint ? undefined : shownPlaceholder}
       value={value}
       disabled={disabled}
       onChange={(e) => {
@@ -1375,8 +1394,13 @@ export function Composer({
                 />
               )}
             </div>
-            <div className="ac-composer__text">
+            <div className="ac-composer__text" data-suggesting={hint ? "" : undefined}>
               {textarea}
+              {hint && (
+                <span className="ac-composer__suggestion" role="status" id={`${listId}-hint`}>
+                  {hint.text} <Kbd>Tab</Kbd>
+                </span>
+              )}
               {format && !disabled && (
                 <FormatBar
                   labels={format}

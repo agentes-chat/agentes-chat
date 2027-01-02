@@ -3008,6 +3008,8 @@
     "members": "멤버: {{names}}",
     "details": "채널 세부 정보",
     "composerLabel": "#{{channel}}에 메시지 보내기",
+    "nextMessage": "다음 메시지 제안",
+    "nextMessageHelp": "에이전트와의 다이렉트 메시지와 스레드에서 Tab 키로 제안을 입력하고 Esc 키로 닫습니다. 제안은 워크스페이스의 요약 모델을 사용하며 추가 요금이 발생할 수 있습니다.",
     "composerDm": "{{name}}에게 메시지 보내기",
     "groupYou": "나",
     "send": "보내기",

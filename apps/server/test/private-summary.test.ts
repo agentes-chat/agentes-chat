@@ -360,3 +360,27 @@ test("a cut answer is an error, a person's monthly limit holds, and 5 a minute i
   for (let i = 0; i < 4; i++) await ask(owner);
   expect(await refusal(await ask(owner))).toEqual([429, "rate_limited"]);
 });
+
+test("next message reads only my thread, charges one generation and posts nothing", async () => {
+  await say("unrelated");
+  const root = await say("When is launch?");
+  const reply = await say("On Friday", {
+    threadId: root.id,
+    authorType: "agent",
+    authorUserId: null,
+    authorAgentId: seeded.agentId,
+  });
+  const suggest = (after: string) =>
+    owner(`${org}/channels/${seeded.channelId}/next-message`, { json: { threadId: root.id, after } });
+  const before = await left();
+  expect(await (await suggest(root.id)).json()).toEqual({ text: null });
+  expect(await (await suggest(reply.id)).json()).toEqual({ text: "Ana moved the launch to Friday." });
+  expect(prompt()).toContain("When is launch?");
+  expect(prompt()).not.toContain("unrelated");
+  expect(await left()).toEqual(before);
+  await t.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: seeded.orgId, channelId: seeded.channelId, rootMessageId: root.id });
+  expect(await (await suggest(reply.id)).json()).toEqual({ text: null });
+  expect(t.provider.calls).toHaveLength(1);
+});

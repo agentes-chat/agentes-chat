@@ -2,6 +2,7 @@ import type { ManagedTask } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
+import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { type FakeState, fakeAgentBrain, LODI_ID, meWithRole, seedDm, withRightHand } from "../../test/fake-api";
 import { fakeVoiceCalls } from "../../test/fakes/calls";
 import { account, withAccounts } from "../ai-accounts/shared";
@@ -25,6 +26,28 @@ export const WithAgent: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ATLAS_ID}`,
   state: (s) => {
     seedDm(s, { type: "agent", id: ATLAS_ID }, { ago: 12, body: "The nightly backup finished without errors." });
     return s;
+  },
+});
+
+export const SuggestedReply: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: (s) => {
+    s.approvals = [];
+    seedDm(s, { type: "agent", id: ADA_ID }, { body: "The launch moved to Friday." });
+    const last = s.messages.at(-1);
+    if (last && s.me) {
+      storage.set(`${STORAGE_KEYS.nextMessage}.${ORG_ID}.${s.me.user.id}`, "on");
+      s.messages.splice(-1, 0, {
+        ...last,
+        id: "launch",
+        author: { type: "person", id: s.me.user.id },
+        body: "When do we launch?",
+        createdAt: new Date(NOW.getTime() - 600000).toISOString(),
+      });
+    }
+    return s;
+  },
+  prepare(api) {
+    api.chat.nextMessage = async () => ({ text: "What still needs to be ready by Friday?" });
   },
 });
 
