@@ -812,6 +812,8 @@ describe("server restarts", () => {
     const prompt = await promptAgain(run.id);
     expect(prompt).toStartWith("faz a tarefa longa\n\n");
     expect(prompt).toContain("no result recorded: send_report.");
+    // Nor does the run go on elsewhere meanwhile (`callsOfCut`).
+    expect((await runRow(run.id))?.transcript).toMatchObject({ interruptedTurn: { open: ["send_report"] } });
   });
 
   /** The dead turn's token, still good. */

@@ -91,7 +91,7 @@ async function scene() {
   const waitingRun = async (
     agentId: string,
     machineId: string,
-    options: { executed?: string[]; routine?: boolean; kind?: string } = {},
+    options: { executed?: string[]; open?: string[]; routine?: boolean; kind?: string } = {},
   ) => {
     const waitId = Bun.randomUUIDv7();
     const [run] = await f.db
@@ -112,7 +112,9 @@ async function scene() {
           postedCount: 1,
           deltaSeq: 0,
           waitingForBrain: { kind: options.kind ?? "claude_code", machineId, code: "machine_offline", waitId },
-          ...(options.executed ? { interruptedTurn: { prompt: "Fix it", executed: options.executed, drops: 1 } } : {}),
+          ...(options.executed
+            ? { interruptedTurn: { prompt: "Fix it", executed: options.executed, open: options.open, drops: 1 } }
+            : {}),
         },
       })
       .returning();
@@ -133,7 +135,7 @@ async function scene() {
   const editedRun = await waitingRun(f.agent.id, air, { executed: ["Edit"] });
   const qaRun = await waitingRun(qa.id, air, { kind: "codex" });
   const outageDeps: OutageDeps = { db: f.db, pubsub: f.pubsub };
-  return { air, pro, pc, bia, qa, api, routineRun, editedRun, qaRun, outageDeps };
+  return { air, pro, pc, bia, qa, api, routineRun, editedRun, qaRun, outageDeps, waitingRun };
 }
 
 test("outages: offline computers with computer-brain agents, waiting routines vs conversations, and the targets", async () => {
@@ -254,6 +256,7 @@ test("outages: a member sees only the agents they own; none when the computer is
 
 test("move: re-points agents that the target can run, resumes runs without executed tools, keeps the others waiting", async () => {
   const s = await scene();
+  const midCallRun = await s.waitingRun(f.agent.id, s.air, { executed: [], open: ["run_code"] });
   const events: { type: string; event?: { type: string; [k: string]: unknown } }[] = [];
   f.pubsub.subscribe(orgTopic(f.org.id), (e) => events.push(e as (typeof events)[number]));
 
@@ -265,7 +268,7 @@ test("move: re-points agents that the target can run, resumes runs without execu
     moved: [f.agent.id],
     skipped: [{ agentId: s.qa.id, reason: "brain_unavailable" }],
     resumed: 1,
-    stillWaiting: 1,
+    stillWaiting: 2,
     planDropped: [],
   });
 
@@ -286,14 +289,16 @@ test("move: re-points agents that the target can run, resumes runs without execu
     .from(schema.outbox)
     .where(and(eq(schema.outbox.kind, "agent_run.execute"), eq(schema.outbox.status, "pending")));
   expect(jobs.filter((j) => j.payload.runId === s.routineRun.id).map((j) => j.payload.wait)).toEqual([wait.waitId]);
-  // Tools already ran on the old computer: it keeps waiting for it, no job.
-  expect((await runRow(s.editedRun.id))?.waitingMachineId).toBe(s.air);
-  expect(jobs.some((j) => j.payload.runId === s.editedRun.id)).toBe(false);
+  // Tools already ran on the old computer, or one may run there still: it keeps waiting for it, no job.
+  for (const { id } of [s.editedRun, midCallRun]) {
+    expect((await runRow(id))?.waitingMachineId).toBe(s.air);
+    expect(jobs.some((j) => j.payload.runId === id)).toBe(false);
+  }
 
   const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.orgId, f.org.id));
   expect(audit.find((a) => a.action === "machine.agents_moved")).toMatchObject({
     targetId: s.air,
-    details: { moved: [f.agent.id], resumed: 1, stillWaiting: 1, to: { kind: "machine", machineId: s.pro } },
+    details: { moved: [f.agent.id], resumed: 1, stillWaiting: 2, to: { kind: "machine", machineId: s.pro } },
   });
   expect(audit.some((a) => a.action === "agent.computer_target" && a.targetId === f.agent.id)).toBe(true);
   expect(events.map((e) => e.event?.type)).toContain("machine.agents_moved");
@@ -302,10 +307,10 @@ test("move: re-points agents that the target can run, resumes runs without execu
     agentIds: [f.agent.id],
   });
 
-  // Dev still has the run that waits for the Air: it stays in the outage for that one.
+  // Dev still has the runs that wait for the Air: it stays in the outage for those.
   const { outages } = await listMachineOutages(s.outageDeps, f.owner.id, f.org.id);
   expect(outages[0]?.agents).toEqual([
-    { agentId: f.agent.id, name: "Dev", brain: "claude_code", waiting: { routines: 0, conversations: 1 } },
+    { agentId: f.agent.id, name: "Dev", brain: "claude_code", waiting: { routines: 0, conversations: 2 } },
     { agentId: s.qa.id, name: "QA", brain: "codex", waiting: { routines: 0, conversations: 1 } },
   ]);
 });

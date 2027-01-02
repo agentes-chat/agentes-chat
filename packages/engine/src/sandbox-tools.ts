@@ -186,7 +186,7 @@ import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput, ToolSource }
 import { untrustedBlock } from "./untrusted";
 import { uploadedFile, uploadFromComputer } from "./uploads";
 import {
-  recordVaultUse,
+  recordKeyUses,
   releaseVaultKeys,
   restoreMadePassword,
   saveMadePassword,
@@ -1049,12 +1049,7 @@ export function createSandboxToolSource(
   const keysUsed = async (ctx: ToolContext, uses: { itemId: string; approvedBy?: string }[]) => {
     const { vault } = deps;
     if (!vault) return;
-    const run = { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId };
-    await Promise.all(
-      uses.map(({ itemId, ...by }) =>
-        recordVaultUse(vault, run, itemId, { action: "key", ...by }).catch(() => undefined),
-      ),
-    );
+    await recordKeyUses(vault, { orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId }, uses);
   };
 
   /**
@@ -1123,10 +1118,12 @@ export function createSandboxToolSource(
 
   const auditedCommand = (command: string) => maskSecrets(cutText(command, 200));
   /** The bridge call a command is the whole answer of (`ExecAnswers`): for another process, should this one go away. */
-  const answersOf = (ctx: ToolContext, given: Omit<ExecAnswers, "callId">): Pick<ExecRequest, "answers"> =>
-    ctx.bridge && ctx.runId && ctx.toolUseId
-      ? { answers: { callId: ctx.toolUseId, ...given, command: auditedCommand(given.command) } }
-      : {};
+  const answersOf = (ctx: ToolContext, given: Omit<ExecAnswers, "callId" | "from">): Pick<ExecRequest, "answers"> => {
+    if (!ctx.bridge || !ctx.runId || !ctx.toolUseId) return {};
+    const { machineId, tokenId } = ctx.bridge;
+    const from = { machineId, ...(tokenId ? { tokenId } : {}) };
+    return { answers: { callId: ctx.toolUseId, from, ...given, command: auditedCommand(given.command) } };
+  };
   /** `finishLeft` of the tools that answer with one command. */
   const finishLeft = async ({ machineId, answers, reply, seconds, timeoutSeconds }: LeftCommand, ctx: ToolContext) => {
     const hub = deps.machines?.hub;

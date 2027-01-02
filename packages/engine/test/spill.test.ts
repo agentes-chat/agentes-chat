@@ -231,6 +231,21 @@ test("a turn dropped at home keeps its tool token while its run is in line there
   expect(turns).toEqual(["laptop: bridge.invalid_token"]);
 });
 
+test("a turn dropped at home with a command open never goes to the laptop: that command may run on at home", async () => {
+  f = await setup();
+  const home = await fullHome();
+  const { run, seen, handlers } = await ask();
+  const interruptedTurn = { prompt: "oi", executed: [], open: ["run_code"], drops: 1, held: home };
+  await f.db
+    .update(schema.agentRuns)
+    .set({ transcript: sql`${schema.agentRuns.transcript} || ${JSON.stringify({ interruptedTurn })}::jsonb` })
+    .where(eq(schema.agentRuns.id, run?.id as string));
+  await pair(f.owner.id, "laptop");
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  expect(seen).toEqual([]);
+  expect(await runOf(run?.id as string)).toMatchObject({ status: "waiting_input", waitingMachineId: home });
+});
+
 test("no spill-over where its owner turned it off, nor to someone else's own computer: only to one marked the workspace's", async () => {
   f = await setup();
   const home = await fullHome();

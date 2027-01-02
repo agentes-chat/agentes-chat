@@ -44,6 +44,16 @@ export function ranAs(result: Record<string, unknown>, name: string): string | n
   return partly === true ? `${name} [only in part: look at what it left before you go on]` : null;
 }
 
+/** `interruptedTurn.open` of a turn cut with these calls open, a cut before it in the same turn counted in. */
+export const openOfCut = (prev: { open?: string[] } | undefined, open: string[]) => {
+  const all = [...new Set([...(prev?.open ?? []), ...open])];
+  return all.length > 0 ? { open: all } : {};
+};
+
+/** Those calls in a list of what already ran, for a turn that goes on elsewhere. */
+export const openAsRan = (open: readonly string[] = []) =>
+  open.map((name) => `${name} [no result recorded: it may or may not have taken effect, check first]`);
+
 /** What a turn sent again is told of the calls whose outcome nobody recorded (none: nobody knows which, if any). */
 export const outcomeUnknown = (names: string[]) =>
   names.length > 0

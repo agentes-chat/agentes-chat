@@ -127,17 +127,19 @@ export class MachineOfflineError extends Error {
 /**
  * The request was sent and the link to the machine (or the agent's process there) went away before its
  * answer: it may have stopped partway or finished, with effects. `serverStop`: our own server stopped (a
- * restart), not the computer or its network.
+ * restart), not the computer or its network. `answered`: the computer said so itself, its link up: what ran there is over.
  */
 export class MachineDroppedError extends MachineOfflineError {
   readonly serverStop: boolean;
-  constructor(machineName: string, options: { serverStop?: boolean; message?: string } = {}) {
+  readonly answered: boolean;
+  constructor(machineName: string, options: { serverStop?: boolean; answered?: boolean; message?: string } = {}) {
     super(machineName, null);
     this.name = "MachineDroppedError";
     this.serverStop = options.serverStop === true;
+    this.answered = options.answered === true;
     this.message =
       options.message ??
-      `The connection to the computer ${machineName} dropped while this ran: it may have stopped partway or finished, and may have had effects. Check before running it again.`;
+      `The connection to the computer ${machineName} dropped while this ran: it may still be running there, or have stopped partway or finished, and may have had effects. Check before running it again.`;
   }
 }
 

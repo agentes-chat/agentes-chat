@@ -156,6 +156,7 @@ describe("dispatchMentions", () => {
   for (const [away, cut, joins, what] of [
     [3 * 86_400_000, true, false, "a cut turn's, days away, starts a run of its own"],
     [5 * 60_000, true, true, "a cut turn's, 5 minutes away, joins it"],
+    [3 * 86_400_000, "a command open", false, "a turn's cut with a command open, days away, starts a run of its own"],
     [3 * 86_400_000, false, true, "a fresh turn's, days away, joins it (one catch-up per conversation)"],
   ] as const) {
     test(`a mention while the agent's run waits on its plan's limit: ${what}`, async () => {
@@ -164,11 +165,13 @@ describe("dispatchMentions", () => {
       const asked = await post("@dev oi");
       const [parked] = await f.db.select().from(schema.agentRuns);
       const resetsAt = new Date(Date.now() + away).toISOString();
+      const turn = { prompt: "oi", executed: [], drops: 0 };
       await f.db.update(schema.agentRuns).set({
         status: "waiting_input",
         transcript: {
           waitingForBrain: { kind: "claude_code", machineId: "", code: "plan_limit", resetsAt, until: resetsAt },
-          ...(cut ? { interruptedTurn: { prompt: "oi", executed: [], drops: 0, cause: "plan_limit" } } : {}),
+          ...(cut === true ? { interruptedTurn: { ...turn, cause: "plan_limit" } } : {}),
+          ...(cut === "a command open" ? { interruptedTurn: { ...turn, open: ["run_code"], cause: "restart" } } : {}),
         },
       });
       const [helper] = await f.db

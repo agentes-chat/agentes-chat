@@ -115,6 +115,17 @@ export async function recordVaultUse(
   });
 }
 
+/** The Vault keys one command was given, once it started (`recordVaultUse`). */
+export async function recordKeyUses(
+  deps: Pick<VaultDeps, "db" | "now">,
+  run: VaultRun,
+  uses: readonly { itemId: string; approvedBy?: string }[],
+): Promise<void> {
+  await Promise.all(
+    uses.map(({ itemId, ...by }) => recordVaultUse(deps, run, itemId, { action: "key", ...by }).catch(() => undefined)),
+  );
+}
+
 /** An agent read contacts' fields: one `read` per item and run, however often it lists them. */
 export async function recordReads(
   deps: Pick<VaultDeps, "db" | "now">,

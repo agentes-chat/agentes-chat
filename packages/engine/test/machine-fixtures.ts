@@ -228,6 +228,10 @@ export function fakeRunner(hub: MachineHub, options: FakeRunnerOptions = {}) {
         }
         return ok({});
       }
+      case "vault.key": {
+        const { publicKey } = await generateSecretKeyPair();
+        return ok({ vaultKey: { keyId: crypto.randomUUID(), publicKey, expiresAt: new Date().toISOString() } });
+      }
       case "exec": {
         if (options.execAllowed === false) return fail("exec_disabled", "commands are off");
         const r = options.exec?.(req, (stream, chunk) => void reply({ type: "output", id: req.id, stream, chunk })) ?? {

@@ -706,6 +706,27 @@ test("a call that failed halfway did something: the turn cut after it is told so
   expect(seen[1]?.trigger).toContain(IN_PART);
 });
 
+test("the computer drops with a call open and comes back without the turn: the new one is told of that call", async () => {
+  f = await setup();
+  await computerAgent(f);
+  const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
+    if (n > 0) return yield { type: "done", text: "Conferi: já foi pago." };
+    const call = { toolUseId: "call-1", name: "run_code", input: { language: "bash", code: "./pay.sh" } };
+    await addRunStep(f.db, { id: turn.runId, orgId: turn.orgId }, "tool_call", call);
+    yield { type: "error", code: "machine_offline", message: "The computer MacBook is offline.", retryable: true };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev paga a fatura");
+  await drainOutbox(f.db, handlers);
+  expect(seen).toHaveLength(2);
+  expect(seen[1]?.trigger).toContain("with no result recorded: run_code.");
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
+});
+
 test("the computer drops mid-turn and is already back: the turn is sent again right away", async () => {
   f = await setup();
   await computerAgent(f);

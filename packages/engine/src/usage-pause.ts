@@ -28,6 +28,7 @@ import { type Membership, requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
 import { isRightHand, RIGHT_HAND, rightHandPerson } from "./right-hand";
 import { missStaleRoutineRun } from "./routine-firing";
+import { callsOfCutSql } from "./run-scope";
 import { runState } from "./run-state";
 import { isTerminal } from "./runs";
 import { effectiveAgentBudget, monthStartUtc } from "./usage";
@@ -1557,7 +1558,7 @@ export async function wakeAgentUsageWaits(
       id: agentRuns.id,
       waitId: sql<string | null>`${runState}->'waitingForBrain'->>'waitId'`,
       code: sql<string | null>`${runState}->'waitingForBrain'->>'code'`,
-      executed: sql<number>`coalesce(jsonb_array_length(${agentRuns.transcript}->'interruptedTurn'->'executed'), 0)`,
+      calls: callsOfCutSql(sql`${agentRuns.transcript}`),
       cut: sql<string | null>`${agentRuns.transcript}->'interruptedTurn'->>'cause'`,
       background: agentRuns.background,
       workId: agentRuns.workId,
@@ -1583,9 +1584,7 @@ export async function wakeAgentUsageWaits(
     : null;
   const rows = found
     .filter((_, i) => theirs?.[i] ?? true)
-    .filter(
-      (r) => r.waitId && (USAGE_WAIT_CODES.has(r.code ?? "") || !turnStaysOnItsComputer(Number(r.executed), r.cut)),
-    )
+    .filter((r) => r.waitId && (USAGE_WAIT_CODES.has(r.code ?? "") || !turnStaysOnItsComputer(Number(r.calls), r.cut)))
     .map((r) => ({ ...r, since: Number(r.since) }))
     .sort(inLineOrder);
   const woken: string[] = [];
@@ -1673,12 +1672,17 @@ export async function wakeLimitWaitsElsewhere(
   return due.map((r) => r.id);
 }
 
+/** The calls a cut-off turn made: those that ran, and those open as it was cut, which may run on there. */
+export const callsOfCut = (cut: { executed: string[]; open?: string[] } | undefined) =>
+  (cut?.executed.length ?? 0) + (cut?.open?.length ?? 0);
+
 /**
- * A cut-off turn only its own computer may finish: tools already ran in it (another brain would redo them), or the
- * plan cut it after it worked, stored with no executed tools when the runner can't name them (a CLI's own tools).
+ * A cut-off turn only its own computer may finish: tools already ran in it or were under way (`callsOfCut`; another
+ * brain would redo them), or the plan cut it after it worked, stored with no executed tools when the runner can't name
+ * them (a CLI's own tools).
  */
-export const turnStaysOnItsComputer = (executed: number, cause: string | null | undefined) =>
-  executed > 0 || cause === "plan_limit";
+export const turnStaysOnItsComputer = (calls: number, cause: string | null | undefined) =>
+  calls > 0 || cause === "plan_limit";
 
 /**
  * Agents with a run waiting on one of these accounts: one it moved to at its plan's limit (`Transcript.accountMove`),
