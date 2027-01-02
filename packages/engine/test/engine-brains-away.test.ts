@@ -432,6 +432,50 @@ function sleepingComputer(wakes: boolean) {
   return { machines, woke };
 }
 
+test.each([
+  ["claude_code", false],
+  ["claude_code", true],
+  ["codex", false],
+  ["codex", true],
+] as const)(
+  "the workspace's own computer away (%s, said restarting: %p): the line kept in the conversation never says offline nor a number of minutes",
+  async (kind, restarting) => {
+    f = await setup();
+    await computerAgent(f, { brain: kind });
+    const maintenance: MachineStatus["maintenance"] = {
+      kind: "restarting",
+      since: new Date().toISOString(),
+      eta: new Date(Date.now() + 2 * 60_000).toISOString(),
+      detail: null,
+      away: true,
+    };
+    const lastSeenAt = new Date(Date.now() - 10 * 60_000).toISOString();
+    const { brain, seen } = scriptedComputerBrain(() => [{ type: "done", text: "Pronto." }]);
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      brains: { [kind]: () => brain },
+      machines: {
+        status: async (id) =>
+          statusOf(id, { online: false, kind: "managed", lastSeenAt, ...(restarting ? { maintenance } : {}) }),
+      },
+    });
+    await post(f, "@dev oi");
+    await drainOutbox(f.db, handlers);
+    expect(seen).toHaveLength(0);
+    const note = (await timeline(f)).at(-1);
+    expect(note?.body).toBe(
+      restarting
+        ? "The computer MacBook is restarting. I'll answer when it's back."
+        : "The computer MacBook isn't answering right now. It usually comes back within minutes. I'll answer when it's back.",
+    );
+    // What the apps word it by, in the reader's language, whatever the sentence says.
+    expect(note?.meta).toMatchObject({
+      bodyCode: "brain_unavailable",
+      brainUnavailable: { brain: kind, code: "machine_offline" },
+    });
+  },
+);
+
 test("a computer in standby: the run asks it to wake and waits quietly however long it slept, then answers", async () => {
   f = await setup();
   const machineId = await computerAgent(f);

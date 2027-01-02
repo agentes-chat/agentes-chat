@@ -36,7 +36,7 @@ import { fetchesCli } from "../cli-fetch";
 import type { CodeSessionContext } from "../code-sessions";
 import type { ModelGateway } from "../gateway";
 import type { MachineStatus } from "../machine-hub";
-import { lentOfflineText, maintenanceWords, pausedMessage } from "../machines";
+import { brainAwayWords, lentOfflineText, pausedMessage } from "../machines";
 import { missionTurnFor } from "../missions-engine";
 import {
   isRightHand,
@@ -568,16 +568,7 @@ export function computerBrainUnavailable(
     if (e?.type !== "error") return null;
     return { code: e.code, message: e.message, ...(e.code === "machine_paused" ? pausedUntil : {}) };
   }
-  if (!status?.online) {
-    const away = status?.maintenance?.away ? status.maintenance : null;
-    return {
-      code: "machine_offline",
-      message:
-        away && status
-          ? maintenanceWords(status.name, away)
-          : `${name}${status ? ` on ${status.name}` : ""} is offline.`,
-    };
-  }
+  if (!status?.online) return { code: "machine_offline", message: brainAwayWords(name, status) };
   if (status.paused) {
     return {
       code: "machine_paused",

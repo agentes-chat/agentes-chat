@@ -101,6 +101,10 @@ export interface MachineDeps {
 export const REMOVED_COMPUTER_MESSAGE =
   "Your connected computer was removed. Ask an admin or your owner to choose another one.";
 
+/** The workspace's own computer (`managed`) away with nothing said of why: never "offline", nobody there can start it. */
+const notAnsweringWords = (name: string) =>
+  `The computer ${name} isn't answering right now. It usually comes back within minutes.`;
+
 /**
  * The machine can't be reached now (runner not connected): nothing was sent. The workspace's own computer
  * (`managed`) has no runner for anyone to start: it comes back by itself. `kind` has no default, so no
@@ -117,7 +121,7 @@ export class MachineOfflineError extends Error {
       maintenance?.away
         ? maintenanceWords(machineName, maintenance)
         : kind === "managed"
-          ? `The computer ${machineName} isn't answering right now. It usually comes back within minutes.`
+          ? notAnsweringWords(machineName)
           : `The computer ${machineName} is offline. Ask its owner to start agentes.chat there.`,
     );
     this.name = "MachineOfflineError";
@@ -383,11 +387,8 @@ const KIND_WORDS: Record<ShownMaintenance["kind"], string> = {
   reconnecting: "reconnecting",
 };
 
-/**
- * What we do to it in an agent's words (English, as tools and notes speak): what, why and when it should be back.
- * "restarting: it stopped answering, so it was restarted automatically, back in about 2 minutes".
- */
-export function maintenancePhrase(m: ShownMaintenance, now = new Date()) {
+/** What we do to it and why, without when it should be back: "restarting: it stopped answering, so it was …". */
+function maintenanceDoing(m: ShownMaintenance) {
   const why =
     m.detail === "unresponsive"
       ? ": it stopped answering, so it was restarted automatically"
@@ -396,6 +397,14 @@ export function maintenancePhrase(m: ShownMaintenance, now = new Date()) {
         : m.detail === "handover"
           ? ": its last changes are being handed over"
           : "";
+  return `${KIND_WORDS[m.kind]}${why}`;
+}
+
+/**
+ * What we do to it in an agent's words (English, as tools and notes speak): what, why and when it should be back.
+ * "restarting: it stopped answering, so it was restarted automatically, back in about 2 minutes".
+ */
+export function maintenancePhrase(m: ShownMaintenance, now = new Date()) {
   const left = m.eta ? Math.ceil((Date.parse(m.eta) - now.getTime()) / 60_000) : null;
   const back =
     left === null
@@ -405,12 +414,25 @@ export function maintenancePhrase(m: ShownMaintenance, now = new Date()) {
       : left <= 0
         ? ", taking longer than expected"
         : `, ${m.away ? "back" : "done"} in about ${left} minute${left === 1 ? "" : "s"}`;
-  return `${KIND_WORDS[m.kind]}${why}${back}`;
+  return `${maintenanceDoing(m)}${back}`;
 }
 
 /** "The computer X is restarting: it stopped answering, so it was restarted automatically, back in about 2 minutes." */
 export const maintenanceWords = (name: string, m: ShownMaintenance, now = new Date()) =>
   `The computer ${name} is ${maintenancePhrase(m, now)}.`;
+
+/**
+ * Why a computer brain can't answer while its computer is away. Its run keeps the sentence and the chat's note is never
+ * written again, so it says no time: the apps show that live. Only a computer someone brought reads offline.
+ */
+export function brainAwayWords(
+  brain: string,
+  status: { name: string; kind?: string | null; maintenance?: ShownMaintenance | null } | null,
+) {
+  if (status?.maintenance?.away) return `The computer ${status.name} is ${maintenanceDoing(status.maintenance)}.`;
+  if (status?.kind === "managed") return notAnsweringWords(status.name);
+  return `${brain}${status ? ` on ${status.name}` : ""} is offline.`;
+}
 
 export type OfflineCause = "unresponsive" | "stopped" | "dropped";
 
