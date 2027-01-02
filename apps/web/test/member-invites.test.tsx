@@ -186,6 +186,24 @@ const link = (over: Partial<InviteLink> & Pick<InviteLink, "id">): InviteLink =>
 });
 
 describe("the invite dialog, one screen", () => {
+  test("without email, start on Link and let each address get its own private invitation", async () => {
+    const state = seedState();
+    state.authConfig = { passwordReset: false };
+    await members(state);
+    const invite = await openInvite();
+    expect(within(invite).getByRole("radio", { name: "Link" }).getAttribute("aria-checked")).toBe("true");
+    await click(within(invite).getByRole("radio", { name: "Por endereço" }));
+    expect(invite.textContent).toContain("Nenhum e-mail será enviado.");
+    await address("ana@example.com", "bruno@example.com");
+    await click(within(invite).getByRole("button", { name: "Criar links de convite" }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "orgs.inviteMany")?.args).toMatchObject([
+      ORG_ID,
+      { emails: ["ana@example.com", "bruno@example.com"] },
+    ]);
+    expect(text()).toContain("Links disponíveis para copiar em Convites.");
+  });
+
   test("a server only its own computer opens: Membros, Convites and the dialog say its invitations open for nobody else, and the way out", async () => {
     const NOTE =
       "Este servidor só abre no computador onde ele roda, então quem você convidar não consegue abrir o convite.";

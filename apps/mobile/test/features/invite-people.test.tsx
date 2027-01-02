@@ -24,6 +24,17 @@ test("inviting with a role sends it, to the address still in the field too", asy
   ]);
 });
 
+test("without email, an address can still get a private invitation", async () => {
+  const state = seedState();
+  state.authConfig = { passwordReset: false };
+  await show(<InvitePeopleScreen />, { state });
+  await press("By address");
+  expect(words()).toContain("No email will be sent. Copy each person’s link from Invitations and share it privately.");
+  await type("To", "ana@example.com");
+  await press("Create invitation links");
+  expect(asked(state, "orgs.inviteMany")).toMatchObject([[ORG_ID, { emails: ["ana@example.com"] }]]);
+});
+
 test("a note goes with the invitation, however its tray was left", async () => {
   const { state } = await show(<InvitePeopleScreen />);
   await type("To", "ana@example.com ");

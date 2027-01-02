@@ -23043,6 +23043,18 @@
   "invites.byLink": {
     "value": "Link"
   },
+  "invites.byAddress": {
+    "value": "By address"
+  },
+  "invites.makeAddressLinks": {
+    "value": "Create invitation links"
+  },
+  "invites.manualDelivery": {
+    "value": "No email will be sent. Copy each person’s link from Invitations and share it privately."
+  },
+  "invites.linksReady": {
+    "value": "Links ready to copy in Invitations."
+  },
   "invites.to": {
     "value": "To"
   },
