@@ -25,6 +25,8 @@ name: Browser extension
 #              per publisher).
 #   variable   CWS_EXTENSION_ID  the item's 32-letter id (its Package tab; public on the store listing anyway)
 # Without CWS_PUBLISHER_ID or CWS_EXTENSION_ID the store job only warns; the GitHub Release is made either way.
+# A permission new to the manifest needs its justification in the Developer Dashboard (the item's Privacy tab) before
+# the store takes the version for review: the API can't fill it in.
 on:
   workflow_dispatch:
     inputs:
@@ -286,6 +288,22 @@ jobs:
           ITEM_URL="https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER/items/$ITEM"
           UPLOAD_URL="https://chromewebstore.googleapis.com/upload/v2/publishers/$PUBLISHER/items/$ITEM:upload"
 
+          # A call to Google. Refused, it says why: only the error's code, reason and message, without the publisher or the
+          # project's number, since this repository's logs are public. On stderr, as callers keep the answer.
+          google() {
+            local answer why failed=0
+            answer=$(curl -sS --fail-with-body "$@") || failed=$?
+            if [ "$failed" != 0 ]; then
+              why=$(jq -r 'if (.error | type) == "object"
+                then "\(.error.code) \([.error.details[]?.reason // empty] | first // .error.status): \(.error.message)"
+                else "\(.error): \(.error_description)" end' <<< "$answer" 2> /dev/null \
+                | tr '\n' ' ' | sed -E 's#publishers/[^/ ]+#publishers/…#g; s#(projects?[ =/])[0-9]+#\1…#g') || true
+              echo "::error::Google refused: ${why:-an unreadable answer}" >&2
+              return "$failed"
+            fi
+            printf '%s\n' "$answer"
+          }
+
           # An access token for the service account: a JWT signed with its key, exchanged at Google's token endpoint.
           b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
           KEY="$RUNNER_TEMP/cws-key.pem"
@@ -297,21 +315,21 @@ jobs:
             '{iss: $iss, scope: "https://www.googleapis.com/auth/chromewebstore",
               aud: "https://oauth2.googleapis.com/token", iat: $now, exp: ($now + 600)}' | b64url)
           SIGNATURE=$(printf '%s.%s' "$HEADER" "$CLAIMS" | openssl dgst -sha256 -sign "$KEY" | b64url)
-          TOKEN=$(curl -sS --fail-with-body https://oauth2.googleapis.com/token \
+          TOKEN=$(google https://oauth2.googleapis.com/token \
             --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
             --data-urlencode "assertion=$HEADER.$CLAIMS.$SIGNATURE" | jq -r .access_token)
           echo "::add-mask::$TOKEN"
           AUTH="Authorization: Bearer $TOKEN"
 
           # The store refuses a version that isn't higher than the last one uploaded: the version job's bump is that.
-          UPLOAD=$(curl -sS --fail-with-body -X POST -H "$AUTH" -T "out/agentes-chat-chromium-$VERSION.zip" "$UPLOAD_URL")
+          UPLOAD=$(google -X POST -H "$AUTH" -T "out/agentes-chat-chromium-$VERSION.zip" "$UPLOAD_URL")
           # Only the fields that say how it went: the full answers name the publisher, and this repository's logs are public.
           jq '{uploadState, crxVersion}' <<< "$UPLOAD"
           STATE=$(jq -r .uploadState <<< "$UPLOAD")
           for _ in $(seq 1 30); do
             [ "$STATE" = IN_PROGRESS ] || break
             sleep 10
-            STATE=$(curl -sS --fail-with-body -H "$AUTH" "$ITEM_URL:fetchStatus" | jq -r .lastAsyncUploadState)
+            STATE=$(google -H "$AUTH" "$ITEM_URL:fetchStatus" | jq -r .lastAsyncUploadState)
           done
           if [ "$STATE" != SUCCEEDED ]; then
             echo "::error::The Chrome Web Store didn't take the upload (uploadState $STATE)"
@@ -319,7 +337,7 @@ jobs:
           fi
 
           # Submitted for review, published as soon as it is approved.
-          curl -sS --fail-with-body -X POST -H "$AUTH" -H "content-type: application/json" \
+          google -X POST -H "$AUTH" -H "content-type: application/json" \
             -d '{"publishType": "DEFAULT_PUBLISH"}' "$ITEM_URL:publish" > publish.json
           jq '{state, warningInfo}' publish.json
           echo "Chrome Web Store: $VERSION submitted, $(jq -r '.state // "state unknown"' publish.json)" >> "$GITHUB_STEP_SUMMARY"
