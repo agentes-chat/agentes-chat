@@ -32,6 +32,8 @@ import {
   type IconName,
   ProviderLogo,
   SettingNote,
+  SettingRow,
+  Switch,
 } from "@agenteschat/ui";
 
 import { useNavigate } from "@tanstack/react-router";
@@ -75,6 +77,7 @@ import "./brain-dialog.css";
  */
 
 type Screen = "glance" | "more" | "computer" | "signin";
+type More = Advanced & Pick<AgentBrain, "nativeDelegation">;
 
 /** What this agent thought with before a switch, for "Desfazer". */
 interface Before {
@@ -283,7 +286,7 @@ function BrainFlow({
   const choice = useAiChoice(org.id, { kind: "agent", agentId: agent.id });
   const [adding, setAdding] = useState<Adding>();
   const [arrived, setArrived] = useState<MachineAccount | null>(null);
-  const [more, setMore] = useState<Advanced | null>(null);
+  const [more, setMore] = useState<More | null>(null);
   const [contextOpen, setContextOpen] = useState(false);
   const [machinePick, setMachinePick] = useState<string>();
   const [copying, setCopying] = useState(false);
@@ -648,12 +651,17 @@ function BrainFlow({
   // ── how it thinks ──
   // "Só esta conta" where its account could move on, or where it is on: a right hand's own plan never moves.
   const pinShown = !view.scope && (s.moves || view.accountPinned === true);
-  const moreNow: Advanced = {
+  const delegationShown =
+    !view.scope && view.canEdit && can("brain") && (s.kind === "claude_code" || s.kind === "codex");
+  const savedDelegation = view.nativeDelegation ?? null;
+  const delegationOn = savedDelegation ?? s.kind === "claude_code";
+  const moreNow: More = {
     effort: s.effort,
     speed: "standard",
     contextTokens: s.savedContext,
     onlyOwner: view.onlyOwner,
     ...(pinShown ? { accountPinned: view.accountPinned === true } : {}),
+    ...(delegationShown ? { nativeDelegation: savedDelegation } : {}),
   };
   const m = more ?? moreNow;
   const openMore = () => {
@@ -673,6 +681,8 @@ function BrainFlow({
         input.accountPinned = m.accountPinned;
     }
     if (m.contextTokens !== s.savedContext) input.contextTokens = m.contextTokens;
+    if (delegationShown && m.nativeDelegation !== undefined && m.nativeDelegation !== savedDelegation)
+      input.nativeDelegation = m.nativeDelegation;
     if (Object.keys(input).length === 0) return home();
     // Letting more people in on someone else's plan asks first: it spends their plan.
     if (input.onlyOwner === false && !(await asks.ask(EVERYONE_AUDIENCE)([]))) return;
@@ -1038,6 +1048,21 @@ function BrainFlow({
               />
             </div>
           </Fold>
+          {delegationShown && (
+            <SettingRow
+              className="bd-row"
+              title={t("agentPage.work.brain.delegation.title")}
+              status={t("agentPage.work.brain.delegation.hint")}
+            >
+              <Switch
+                checked={m.nativeDelegation ?? s.kind === "claude_code"}
+                disabled={busy}
+                onCheckedChange={(on) =>
+                  setMore({ ...m, nativeDelegation: on === delegationOn ? savedDelegation : on })
+                }
+              />
+            </SettingRow>
+          )}
           {m.accountPinned !== undefined && (
             <div className="bd-row">
               <PinAccount on={m.accountPinned} onChange={(on) => setMore({ ...m, accountPinned: on })} />
@@ -1141,11 +1166,22 @@ function BrainFlow({
         ...(m.accountPinned !== undefined ? { accountPinned: m.accountPinned } : {}),
       };
       // The effort and the speed are the first screen's and whom it answers the account's: only what this screen holds goes back.
-      const reset: Advanced = { ...m, ...advancedDefaults(s.kind, now), effort: m.effort, onlyOwner: m.onlyOwner };
+      const reset: More = {
+        ...m,
+        ...advancedDefaults(s.kind, now),
+        effort: m.effort,
+        onlyOwner: m.onlyOwner,
+        ...(delegationShown ? { nativeDelegation: null } : {}),
+      };
       return footer({
         second: (
           <Button
-            disabled={(reset.contextTokens === m.contextTokens && reset.accountPinned === m.accountPinned) || busy}
+            disabled={
+              (reset.contextTokens === m.contextTokens &&
+                reset.nativeDelegation === m.nativeDelegation &&
+                reset.accountPinned === m.accountPinned) ||
+              busy
+            }
             onClick={() => setMore(reset)}
           >
             {t("agentPage.work.brain.advanced.defaults")}

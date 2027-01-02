@@ -3711,6 +3711,13 @@
       "when": 1798756092217,
       "tag": "0583_push_voip_token",
       "breakpoints": true
+    },
+    {
+      "idx": 584,
+      "version": "7",
+      "when": 1798843267557,
+      "tag": "0584_native_delegation",
+      "breakpoints": true
     }
   ]
 }
