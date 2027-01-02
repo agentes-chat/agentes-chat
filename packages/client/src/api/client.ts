@@ -1703,6 +1703,7 @@ export interface ApiClient {
     query(
       orgId: string,
       input: { q: string; kinds?: SearchKind[]; limit?: number; filters?: SearchFilterInput },
+      options?: { signal?: AbortSignal },
     ): Promise<SearchHit[]>;
   };
   sandbox: {

@@ -2472,7 +2472,6 @@
     "settingsWorkspace": "Pengaturan {{org}}",
     "settingsWorkspaceDesc": "Orang, agen, aplikasi, dan paket.",
     "settingsPersonalDesc": "Akun Anda, agen, aplikasi, dan paket.",
-    "find": "Cari",
     "settingsServer": "Server ini",
     "settingsDevice": "{{device}} ini",
     "settingsDeviceDesc": "Folder, alat, dan aplikasi.",
@@ -2743,7 +2742,6 @@
     "list": {
       "agents": "Agen",
       "people": "Orang",
-      "search": "Cari di tim",
       "filterLabel": "Tampilkan agen",
       "filter": {
         "mine": "Milikku",
@@ -11455,6 +11453,8 @@
     }
   },
   "filters": {
+    "localSearch": "Filter tampilan ini",
+    "localSearchNamed": "Filter hanya {{view}}",
     "clear": "Hapus {{name}}",
     "search": "Cari",
     "searchPlaceholder": "Cari…",
@@ -12994,7 +12994,6 @@
     "inviteKeywords": "undang undangan anggota orang tim invite invitation member people team",
     "wikiPage": "halaman wiki",
     "wikiNew": "Halaman wiki baru",
-    "jump": "Buka",
     "open": "Buka, atau tanya agen",
     "placeholder": "Buka, atau tanya agen…",
     "results": "Hasil",
@@ -18338,8 +18337,6 @@
     "moreFiltersHint": "tanggal, hanya agen, disematkan",
     "clearRecentAll": "Hapus pencarian terbaru",
     "header": {
-      "placeholder": "Cari di {{org}}",
-      "placeholderPersonal": "Cari semuanya",
       "clear": "Hapus pencarian"
     },
     "panel": {

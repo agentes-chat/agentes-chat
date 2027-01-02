@@ -2635,7 +2635,6 @@
     "settingsWorkspace": "Impostazioni di {{org}}",
     "settingsWorkspaceDesc": "Persone, agenti, app e il piano.",
     "settingsPersonalDesc": "Il tuo account, agenti, app e il piano.",
-    "find": "Cerca",
     "settingsServer": "Questo server",
     "settingsDevice": "Questo {{device}}",
     "settingsDeviceDesc": "Cartelle, strumenti e l'app.",
@@ -2924,7 +2923,6 @@
     "list": {
       "agents": "Agenti",
       "people": "Persone",
-      "search": "Cerca nel team",
       "filterLabel": "Mostra agenti",
       "filter": {
         "mine": "Miei",
@@ -12353,6 +12351,8 @@
     }
   },
   "filters": {
+    "localSearch": "Filtra questa vista",
+    "localSearchNamed": "Filtra solo {{view}}",
     "clear": "Cancella {{name}}",
     "search": "Cerca",
     "searchPlaceholder": "Cerca…",
@@ -14012,7 +14012,6 @@
     "inviteKeywords": "invita invito inviti membro membri persona persone team invite",
     "wikiPage": "pagina wiki",
     "wikiNew": "Nuova pagina wiki",
-    "jump": "Vai a",
     "open": "Vai a, o chiedi a un agente",
     "placeholder": "Vai a, o chiedi a un agente…",
     "results": "Risultati",
@@ -19684,8 +19683,6 @@
     "moreFiltersHint": "date, solo agenti, fissati",
     "clearRecentAll": "Cancella le ricerche recenti",
     "header": {
-      "placeholder": "Cerca in {{org}}",
-      "placeholderPersonal": "Cerca ovunque",
       "clear": "Cancella la ricerca"
     },
     "panel": {

@@ -2554,7 +2554,6 @@
     "settingsWorkspace": "Instellingen van {{org}}",
     "settingsWorkspaceDesc": "Mensen, agents, apps en het abonnement.",
     "settingsPersonalDesc": "Je account, agents, apps en het abonnement.",
-    "find": "Zoeken",
     "settingsServer": "Deze server",
     "settingsDevice": "Deze {{device}}",
     "settingsDeviceDesc": "Mappen, tools en de app.",
@@ -2834,7 +2833,6 @@
     "list": {
       "agents": "Agenten",
       "people": "Mensen",
-      "search": "Zoeken in het team",
       "filterLabel": "Agenten tonen",
       "filter": {
         "mine": "Mijn",
@@ -11932,6 +11930,8 @@
     }
   },
   "filters": {
+    "localSearch": "Deze weergave filteren",
+    "localSearchNamed": "Alleen {{view}} filteren",
     "clear": "{{name}} wissen",
     "search": "Zoeken",
     "searchPlaceholder": "Zoeken…",
@@ -13545,7 +13545,6 @@
     "inviteKeywords": "uitnodigen uitnodiging uitnodigingen lid leden persoon mensen team invite invitation member people",
     "wikiPage": "wikipagina",
     "wikiNew": "Nieuwe wikipagina",
-    "jump": "Ga naar",
     "open": "Ga naar, of vraag een agent",
     "placeholder": "Ga naar, of vraag een agent…",
     "results": "Resultaten",
@@ -19066,8 +19065,6 @@
     "moreFiltersHint": "datums, alleen agents, vastgezet",
     "clearRecentAll": "Recente zoekopdrachten wissen",
     "header": {
-      "placeholder": "Zoeken in {{org}}",
-      "placeholderPersonal": "Alles doorzoeken",
       "clear": "Zoekopdracht wissen"
     },
     "panel": {
