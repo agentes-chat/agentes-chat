@@ -95,10 +95,10 @@ its way. Missed again in that call, its one line in Activity is news again and i
 Android app from `ANDROID_RINGS_ALONE_SINCE` on keeps ringing by itself: it gets the ring once, with `endsAt` in its
 data (sent again only to a phone Firebase couldn't take it for), and when the ring ends early a push with no title nor
 text, kind `call_ring_over`, whose `ringId` is the ring push's `notificationId`: it takes down that ring alone, never a
-later one nor the missed call, and one that comes before its ring keeps that ring from starting. No release does this
-yet, so the constant stands above them all. iPhones never get it. An app that joins calls and asks something marks the
-person's phones registered as too old with the first version that joins calls, never its own: another phone would be
-sent what only that version understands.
+later one nor the missed call, and one that comes before its ring keeps that ring from starting. Android apps before
+that version are still sent the ring again every 5 s. iPhones never get it. An app that joins calls and asks something
+marks the person's phones registered as too old with the first version that joins calls, never its own: another phone
+would be sent what only that version understands.
 
 **An Android phone rings by itself** (`apps/mobile/modules/push-faces`: `RingBook` decides, `CallRings` does it). A
 ring's push with `endsAt`, the app away, is one notification in the system's call style that Android itself keeps

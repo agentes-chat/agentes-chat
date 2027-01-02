@@ -361,9 +361,9 @@ export const phoneJoinsCalls = (version: string | null) => atLeast(version, PHON
 
 /**
  * The Android app's first release that rings by itself: one push with `endsAt` starts the ring, `call_ring_over` stops
- * it. No release does yet, so this stands above any: the release that brings it puts its own version here.
+ * it. Earlier ones are sent the ring again every few seconds (`RING_AGAIN_MS`).
  */
-export const ANDROID_RINGS_ALONE_SINCE = "999.0.0";
+export const ANDROID_RINGS_ALONE_SINCE = "0.1.41";
 
 /** This Android keeps a call ringing by itself, so it is told once that it rings and once that it is over. */
 export const phoneHearsRingOver = (phone: { platform: string; appVersion: string | null }) =>
