@@ -29,7 +29,6 @@ import {
   Text as RNText,
   ScrollView,
   StyleSheet,
-  TextInput,
   type TextInputInstance,
   type TextStyle,
   useWindowDimensions,
@@ -85,6 +84,7 @@ import { focusField } from "./focus-field";
 import { Glass, liquidHere } from "./Glass";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
+import { ListInput } from "./ListInput";
 import { PRESS_IN, PRESS_OUT, PressScale } from "./PressScale";
 import { withAlpha } from "./palette";
 import { RowAction } from "./RowAction";
@@ -866,7 +866,8 @@ export function Composer({
                 color={colors.faint}
               />
             ) : null}
-            <TextInput
+            <ListInput
+              onListCaret={(tail) => put(textRef.current, textRef.current.length - tail)}
               ref={input}
               {...(inputNativeID ? { nativeID: inputNativeID } : {})}
               value={field}
