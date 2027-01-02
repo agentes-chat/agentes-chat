@@ -1658,7 +1658,10 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         await Bun.sleep(300);
         expect(reattached(second)).toEqual([true]);
         await endOf(second, "released 1.2");
-        expect(await second.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+        expect(await second.answer("call-1")).toMatchObject({
+          ok: true,
+          text: expect.stringContaining("released 1.2"),
+        });
       } finally {
         life.dead = false;
       }
