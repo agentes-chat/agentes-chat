@@ -3,7 +3,7 @@ import { outboundFetch, type ResolveHost } from "../../net-guard";
 import type { GitHost, HostAt } from "./types";
 
 /**
- * Where a connection's host is reached from this server. A host at an address a person typed (a GitLab of their own,
+ * Where account checks and repository requests reach a connection's host. A host at an address a person typed (a GitLab of their own,
  * a git server) is fetched as every typed address is, through the guard that keeps private networks out
  * (`outboundFetch`); `http` is the network given from outside (tests).
  */
