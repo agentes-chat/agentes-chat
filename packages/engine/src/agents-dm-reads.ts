@@ -3,6 +3,7 @@ import { feedingBrief, mailFed, messageRoot, type RunAuthority, runAuthorityById
 import { getChannelCached } from "./context";
 import { mayCoverMore } from "./context/summary-sources";
 import { isAgentOnlyDm } from "./dms";
+import { consultationGuidanceSql } from "./message-origin";
 import { routineCreatorOf } from "./requester";
 import { isMailRoomKey, isRoutineRoomKey } from "./routine-brief";
 
@@ -89,6 +90,7 @@ export async function agentsDmReads(
         and(
           eq(messages.orgId, orgId),
           inArray(messages.id, unique),
+          sql`not ${consultationGuidanceSql}`,
           !stranger
             ? undefined
             : mailRoom

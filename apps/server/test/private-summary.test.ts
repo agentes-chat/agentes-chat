@@ -171,6 +171,10 @@ test("a thread is summed up alone, and only from its own channel", async () => {
   await say("Elsewhere in the channel");
   const root = await say("Who takes the invoice?");
   await say("I do", { threadId: root.id });
+  await say("Check the amount privately", {
+    threadId: root.id,
+    meta: { consultationGuidance: { consultationId: crypto.randomUUID(), runId: crypto.randomUUID() } },
+  });
   expect((await ask(owner, { threadId: root.id })).status).toBe(200);
   expect(prompt()).toBe("<thread>\n[owner]: Who takes the invoice?\n[owner]: I do\n</thread>");
 

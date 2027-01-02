@@ -10,7 +10,7 @@ import { publishDelivery } from "../delivery";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
-import { cardReplyOf, ownBodySql, ownTypedSql } from "../message-origin";
+import { cardReplyOf, consultationGuidanceSql, ownBodySql, ownTypedSql } from "../message-origin";
 import type { ReplyRef } from "../messages";
 import { postOffer } from "../offer-cards";
 import { BusyJobError, enqueue, type OutboxJob } from "../outbox";
@@ -158,7 +158,12 @@ export async function typedFor(ctx: Ctx, person: string): Promise<Said | null> {
   const chain = ctx.runId ? await runChain(ctx.db, ctx.orgId, ctx.runId) : null;
   if (!chain?.rootMessageId) return null;
   const { rootMessageId, runIds } = chain;
-  const theirs = and(eq(messages.orgId, ctx.orgId), eq(messages.authorUserId, person), ownTypedSql());
+  const theirs = and(
+    eq(messages.orgId, ctx.orgId),
+    eq(messages.authorUserId, person),
+    ownTypedSql(),
+    sql`not ${consultationGuidanceSql}`,
+  );
   const columns = { body: ownBodySql(), meta: messages.meta, createdAt: messages.createdAt };
   const [root] = await ctx.db
     .select(columns)
