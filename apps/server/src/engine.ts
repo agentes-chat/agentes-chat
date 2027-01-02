@@ -45,6 +45,7 @@ import {
   checkGroupBudget,
   codeSessionTurnPermissions,
   composioConnectorsOf,
+  configureServiceRunners,
   connectOverHttp,
   connectorMediaLinks,
   connectorsInReview,
@@ -323,6 +324,7 @@ export function embeddingsOf(config: Config): GatewayEmbeddings | undefined {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
+  configureServiceRunners(db, config.CLI_SERVICE_BINDINGS?.split(";"));
   const keyWrappers = [adapters.keyWrapper];
   const embeddings = o.embeddings ?? embeddingsOf(config);
   const gateway = createModelGateway({
