@@ -14468,13 +14468,12 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 }
 /*
  * A name and an agent's role (`RowName`), in both lists: the role right after the name, in the time's quiet words, no
- * plate, whole or not at all. Short of room it wraps onto a second line that the box's one-line height clips, so the
- * name is never cut for it and it never ends in "…" (the row's title has it). The compact list's count ends the row.
+ * plate. Short of room the role gives way and ends in "…", never the name for it (the row's tip has the role whole
+ * then). The name is cut only when it is longer than the line itself. The compact list's count ends the row.
  */
 .sidebar__who {
   display: flex;
   flex: 0 1 auto;
-  flex-wrap: wrap;
   align-items: baseline;
   column-gap: 6px;
   min-width: 0;
@@ -14485,15 +14484,13 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   flex: 1;
 }
 .sidebar__who > .sidebar__item-label {
-  flex: 0 1 auto;
-  max-width: none;
-  line-height: 20px;
-}
-/* A role longer than the whole line, wrapped out of sight, keeps to the line's width instead of running past its end
-   (the "…" can't show: on the name's line it is only ever whole). */
-.sidebar__who > .sidebar__kind {
   flex: none;
   max-width: 100%;
+  line-height: 20px;
+}
+.sidebar__who > .sidebar__kind {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--text-xs);

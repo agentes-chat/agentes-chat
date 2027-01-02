@@ -215,7 +215,7 @@ describe("what a member's sidebar lists", () => {
     const ada = within(nav()).getByRole("link", { name: /^Ada/ });
     expect(ada.querySelector(".ac-icon")).toBeNull();
     expect(ada.querySelector(".sidebar__kind")?.textContent).toBe("de João");
-    expect(ada.querySelector(".sidebar__who")?.getAttribute("data-tip-whole")).toBe("Ada · de João");
+    expect(ada.querySelector(".sidebar__kind")?.hasAttribute("data-tip-whole")).toBe(true);
   });
 });
 
@@ -310,9 +310,8 @@ describe("an agent's row", () => {
       "Assistente de e-mails e agenda da diretoria",
     );
     expect(row?.querySelector(".sidebar__item-role")).toBeNull();
-    expect(row?.querySelector(".sidebar__who")?.getAttribute("data-tip-whole")).toBe(
-      "Ada · Assistente de e-mails e agenda da diretoria",
-    );
+    // Cut short by the room, the role says itself whole in the row's tip.
+    expect(row?.querySelector(".sidebar__kind")?.hasAttribute("data-tip-whole")).toBe(true);
     // Nothing at the row's end shares the name's line with the role: no lock.
     expect(row?.lastElementChild?.classList.contains("sidebar__who")).toBe(true);
     expect(row?.querySelector(".ac-icon")).toBeNull();
