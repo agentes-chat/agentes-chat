@@ -1640,6 +1640,30 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       }
     }, 20_000);
 
+    test("a command taken over by a process that is gone since: the next one takes it over, once", async () => {
+      const { life, socket, run_code, restarted } = await leftRunning({}, true);
+      try {
+        const { machineRpc: rows } = schema;
+        const second = await restarted(async () => {
+          await socket.stop();
+          life.dead = true;
+        }, 100);
+        const taken = JSON.stringify({ taken: { by: "gone", at: new Date().toISOString() } });
+        await f.db.update(rows).set({ reply: sql`(${rows.reply} - 'gone') || ${taken}::jsonb` });
+        await run_code(second);
+        // Not at once: that process may only be slow to ask.
+        await Bun.sleep(2_000);
+        expect(reattached(second)).toEqual([]);
+        for (let waited = 0; waited < 8_000 && asksOf(second).length === 0; waited += 100) await Bun.sleep(100);
+        await Bun.sleep(300);
+        expect(reattached(second)).toEqual([true]);
+        await endOf(second, "released 1.2");
+        expect(await second.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
+      } finally {
+        life.dead = false;
+      }
+    }, 20_000);
+
     test("a process its call was sent to never stops the command another one still waits for", async () => {
       const { runner, run_code, steps, restarted, socket } = await leftRunning();
       const second = await restarted(() => socket.stop(), 100);

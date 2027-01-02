@@ -1137,6 +1137,18 @@ describe("a run's wait while it wakes", () => {
     expect(woke).toEqual(["m1:run"]);
   });
 
+  test("waited for however long it is away (`lookMs`): never asked to wake, back once it is", async () => {
+    let looks = 0;
+    let wakes = 0;
+    const machines = {
+      status: async () => statusOf(++looks >= 3 ? { online: true } : { standby: true }),
+      wake: async () => void wakes++,
+    };
+    const waitMs = Number.POSITIVE_INFINITY;
+    expect(await computerBackSoon(machines, "m1", { waitMs, lookMs: 20 })).toBe(true);
+    expect([looks, wakes]).toEqual([3, 0]);
+  });
+
   test("a computer it woke: seen back within a short look of its hello, not on the next whole second", async () => {
     const started = Date.now();
     const machines = {
