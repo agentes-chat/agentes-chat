@@ -5,19 +5,27 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { assertPublicHttpsUrl } from "../net-guard";
 import { requirePermission } from "../organizations";
 import { oauthRedirectUri } from "./connections";
-import { authServerMetadata, clientAad, discoveryFailed, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
+import {
+  authServerMetadata,
+  clientAad,
+  discoveryFailed,
+  entraRegistration,
+  type McpOAuthDeps,
+  mcpRegistrationKey,
+  probeMcpServer,
+} from "./oauth-mcp";
 
 const { oauthClients, connectorConnections } = schema;
 
 /**
  * An admin's own OAuth client for an MCP server that takes only clients it approved (Meta Ads): their app at the
- * provider, one per issuer for the workspace, used by every sign-in there instead of a registration of ours. Its
- * secret is sealed and never returned.
+ * provider, used instead of a registration of ours. The workspace shares registrations by issuer, with a separate
+ * registration for each MCP endpoint that uses Entra. Its secret is sealed and never returned.
  */
 export interface OwnOAuthClient {
   /** The redirect URI to register in that app: our one OAuth callback. */
   redirectUri: string;
-  /** The authorization server the server named. */
+  /** The registration key, used when removing this client. */
   issuer: string;
   client: { clientId: string; hasSecret: boolean; scopes: string | null } | null;
 }
@@ -29,7 +37,7 @@ async function issuerOf(deps: McpOAuthDeps, serverUrl: string) {
   if (probe.kind !== "oauth") throw new ValidationError("This server doesn't sign in with OAuth", "connector.no_oauth");
   const meta = await authServerMetadata(deps, probe.issuer);
   if (!meta) throw discoveryFailed(probe.issuer);
-  return { issuer: probe.issuer, meta };
+  return { issuer: mcpRegistrationKey(probe.issuer, url.href), meta };
 }
 
 async function rowOf(deps: McpOAuthDeps, orgId: string, issuer: string) {
@@ -88,6 +96,8 @@ export async function setOwnOAuthClient(
       .filter(Boolean)
       .join(" ") || null;
   const { issuer, meta } = await issuerOf(deps, input.serverUrl);
+  if (entraRegistration(issuer) && !scopes)
+    throw new ValidationError("Enter the delegated scope for this Entra MCP server");
   const existing = await rowOf(deps, orgId, issuer);
   if (existing && existing.clientId !== clientId && (await inUse(deps, existing.id))) {
     throw new ConflictError("Accounts still sign in with the client saved before", "connector.oauth_client_in_use");
