@@ -21,10 +21,11 @@ function useBrainWait(m: Pick<Message, "meta" | "author">) {
   const info = brainUnavailableOf(m.meta);
   const outages = useMachineOutages();
   const machines = useMachines(orgId);
+  const now = useNow(30_000);
   if (!info?.machineId || !waitsForComputer(info)) return null;
   const state = waitCardState(info, outages.data?.outages, m.author.type === "agent" ? m.author.id : null);
   const name = machines.data?.find((x) => x.id === info.machineId)?.name ?? null;
-  const text = waitCardText(t, state, info.brain, name);
+  const text = waitCardText(t, state, info.brain, name, new Date(now));
   if (!text) return null;
   return { ...text, machineId: info.machineId, brain: info.brain };
 }

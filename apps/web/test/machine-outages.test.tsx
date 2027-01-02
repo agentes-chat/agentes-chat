@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -80,7 +80,10 @@ function setup(data: MachineOutages = outages()) {
 }
 
 beforeEach(() => localStorage.clear());
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  setSystemTime();
+});
 
 describe("an offline computer: the notice", () => {
   test("shows who waits and what stopped, and opens the dialog", async () => {
@@ -261,6 +264,29 @@ describe("in the chat and the sidebar", () => {
     expect(back.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
     expect(within(back).queryByRole("button")).toBeNull();
     expect(screen().queryByRole("region", { name: "Computadores desconectados" })).toBeNull();
+  });
+
+  test("a restart under way: the card's minutes go down by themselves, and past the time it says so", async () => {
+    const data = outages();
+    const [first] = data.outages;
+    if (!first) throw new Error("no outage");
+    const since = new Date().toISOString();
+    const eta = new Date(Date.now() + 5 * 60_000).toISOString();
+    first.maintenance = { kind: "restarting", since, eta, detail: null, away: true };
+    const { api, state } = setup(data);
+    withNotice(state);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    const title = () => document.querySelector(".rq-open")?.textContent ?? "";
+    expect(title()).toContain("volta em cerca de 5 min");
+    const later = async (ms: number) => {
+      setSystemTime(new Date(Date.now() + ms));
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    };
+    await later(3 * 60_000);
+    expect(title()).toContain("volta em cerca de 2 min");
+    await later(3 * 60_000);
+    expect(title()).toContain("Reiniciando… está levando um pouco mais que o previsto");
   });
 
   test("on the Cloud the card offers no switch: its workspace has one computer", async () => {
