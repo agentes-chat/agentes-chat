@@ -6,7 +6,8 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 // Not among the library's exports: what tells its Android toolbars that the status bar's room is taken above them.
 import { EdgeInsetApplicationContext } from "react-native-screens/src/components/contexts/EdgeInsetApplicationContext";
 import { needsHeaderBlur } from "@/lib/nav";
-import { BAR_LOWERED, clockAtSide, DUO_BAR } from "@/ui/bar-size";
+import { isPad } from "@/ui/area";
+import { BAR_LOWERED, barGuessed, clockAtSide, DUO_BAR } from "@/ui/bar-size";
 import { os } from "@/ui/Text";
 import { useTopRoom } from "../calls/bar";
 
@@ -59,8 +60,12 @@ export function useSystemBar() {
   const { top, left, right } = useSafeAreaInsets();
   const window = useWindowDimensions();
   const status = room ?? top;
-  // The first is a guess from the inset the page opens with: taken for the one of a page with no bar of ours over it.
-  const [told, setTold] = useState(() => ({ height, end: height && height - top + status, under: false }));
+  // A page opens on a guess from the inset it has: taken for the one of a page with no bar of ours over it. A part of the
+  // page that comes later, under one, finds what the system told. Where nothing is lowered the two are the same number.
+  const [told, setTold] = useState(() => {
+    const under = up && LOWERED > 0 && !!height && !barGuessed(height, top, isPad());
+    return { height, end: under || !height ? height : height - top + status, under };
+  });
   let last = told;
   if (told.height !== height) {
     last = { height, end: height, under: up };

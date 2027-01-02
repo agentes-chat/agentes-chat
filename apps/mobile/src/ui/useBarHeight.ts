@@ -1,8 +1,8 @@
-import { Platform, useWindowDimensions } from "react-native";
+import { useWindowDimensions } from "react-native";
 import { useSystemBar } from "@/features/shared/UnderBar";
+import { isPad } from "./area";
 import { barUnder, iphoneBar } from "./bar-size";
-
-const IPHONE = Platform.OS === "ios" && !Platform.isPad;
+import { os } from "./Text";
 
 /**
  * Where the stack's bar over this screen ends, from its first frame on (`iphoneBar`): Android's toolbar is taller than
@@ -12,6 +12,7 @@ const IPHONE = Platform.OS === "ios" && !Platform.isPad;
 export function useBarHeight(titled = true): number {
   const { told = 0, under, moved, status } = useSystemBar();
   const { width, height } = useWindowDimensions();
-  const end = !IPHONE ? told : under ? barUnder(told) : iphoneBar(told, status, titled, Math.min(width, height));
+  const iphone = os === "ios" && !isPad();
+  const end = !iphone ? told : under ? barUnder(told) : iphoneBar(told, status, titled, Math.min(width, height));
   return end && end + moved;
 }

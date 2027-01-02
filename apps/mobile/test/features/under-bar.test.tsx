@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { PhoneDevice } from "@agenteschat/client";
 import { type ReactNode, useState } from "react";
 import { animate, given, styleOf } from "../native";
@@ -11,6 +11,7 @@ const ALONE = 64;
 /** What the stack takes the system's bar for until it is told, under the top inset. */
 const GUESS = 54;
 
+const { Platform } = await import("react-native");
 const { HeaderHeightContext } = await import("expo-router/react-navigation");
 const safeArea = await import("react-native-safe-area-context");
 const { SafeAreaInsetsContext } = safeArea;
@@ -38,6 +39,8 @@ const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
 const { DUO_BAR } = await import("../../src/ui/bar-size");
 const { LargeTitleScreen } = await import("../../src/ui/LargeTitleScreen");
 const { useBarHeight } = await import("../../src/ui/useBarHeight");
+
+afterEach(() => void Object.assign(Platform, { isPad: false }));
 
 /** A page under a call's bar and the connection's, with the system's bar measured at `height`. */
 let set = (_: { call?: boolean; band?: boolean; height?: number }) => {};
@@ -161,6 +164,16 @@ describe.each(PHONES)("on %s a page is where it will be from its first frame", (
   });
 
   test.each([
+    ["a page", false],
+    ["a place in the tabs", true],
+  ])("a part of it that comes once it is in, under one which then goes: %s", async (_what, late) => {
+    const after = await open({ bar: under, band: true }, late);
+    expect(await after()).toBe(under);
+    expect(await after({ band: false })).toBe(none);
+    expect(await after({ height: none })).toBe(none);
+  });
+
+  test.each([
     ["a page", GUESS, false],
     ["a place in the tabs", insets.top + GUESS, true],
   ])("opened under one, which then goes: %s", async (_what, bar, late) => {
@@ -170,6 +183,31 @@ describe.each(PHONES)("on %s a page is where it will be from its first frame", (
     expect(await after({ height: under })).toBe(under);
     expect(await after({ band: false })).toBe(none);
   });
+});
+
+test("on an iPad a part of a page that comes later stands where the page does, a bar over them or not", async () => {
+  Object.assign(Platform, { isPad: true });
+  // Measured on iPadOS 26.2, whose bar starts 10 under the page's top as an iPhone's.
+  const [none, under] = [86, 64];
+  let end = 0;
+  function Part() {
+    end = useBarHeight();
+    return null;
+  }
+  const pad = { ...WINDOW, top: 32 };
+  await show(
+    <App insets={pad} bar={under} band>
+      <Part />
+    </App>,
+    { width: 820, height: 1180 },
+  );
+  expect(end).toBe(under);
+  await tell(() => set({ band: false }));
+  expect(end).toBe(none);
+  await tell(() => set({ height: none }));
+  expect(end).toBe(none);
+  await tell(() => set({ band: true }));
+  expect(end).toBe(under);
 });
 
 /** The bottom bar's search, over the page. */

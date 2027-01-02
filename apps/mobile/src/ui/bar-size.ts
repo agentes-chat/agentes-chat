@@ -98,6 +98,13 @@ export const besideClock = (top: number): boolean => top + SHEET_ROOM < DUO_CLOC
 /** What the stack takes an iPhone's bar for under the top inset, and on a screen wider than it is tall. */
 const TAKEN_FOR = 54;
 const TAKEN_FOR_WIDE = 32;
+/** And an iPad's. */
+const TAKEN_FOR_PAD = 50;
+
+/** Whether the stack only takes the system's bar to end there, under a top inset this tall, and hasn't been told. */
+export const barGuessed = (said: number, inset: number, pad: boolean): boolean =>
+  pad ? said === inset + TAKEN_FOR_PAD : said === inset + TAKEN_FOR || said === inset + TAKEN_FOR_WIDE;
+
 /** The widest iPhone that doesn't fold. A Duo is 466 across closed, and 669 open. */
 const WIDEST = 440;
 
@@ -111,7 +118,7 @@ const WIDEST = 440;
 export function iphoneBar(said: number, inset: number, titled: boolean, side: number): number {
   if (!said) return 0;
   // As a Duo turns or folds, a page may still be told the other way's guess, the upright one's among them.
-  const guess = said === inset + TAKEN_FOR || said === inset + TAKEN_FOR_WIDE || said === DUO_BAR.end + TAKEN_FOR;
+  const guess = barGuessed(said, inset, false) || said === DUO_BAR.end + TAKEN_FOR;
   if (inset >= DUO_BAR.end) return guess ? DUO_BAR.end : Math.max(said, DUO_BAR.end);
   if (inset > 0 || side <= WIDEST || !guess) return said;
   return titled ? DUO_BAR.end : DUO_BAR.top;
