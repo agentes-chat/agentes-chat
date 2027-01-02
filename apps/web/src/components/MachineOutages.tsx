@@ -396,7 +396,7 @@ export function WaitingCard({ notice, agentId }: { notice: BrainUnavailable; age
   const [open, setOpen] = useState(false);
   const { outages, outage, mine, state, name, away } = useWaitState(notice, agentId);
   const waiting = mine ? waitingText(t, mine.waiting) : null;
-  const now = useNow(30_000);
+  const now = useNow(state === "waiting" && away ? 30_000 : false);
   if (state !== "waiting") {
     const text = state === "back" ? t("outage.card.back", { name }) : t("outage.card.moved");
     return (
