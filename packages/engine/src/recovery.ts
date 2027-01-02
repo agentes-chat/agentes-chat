@@ -22,7 +22,7 @@ import { isOpening } from "./browser/open-page";
 import { executesHere, RUN_STALE_MS } from "./cancel";
 import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
 import { reportRunFailure } from "./continuation";
-import { outcomeUnknown, ranAs, type Step, unansweredCalls } from "./cut-turn";
+import { openOfCut, outcomeUnknown, ranAs, type Step, unansweredCalls } from "./cut-turn";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { Transcript } from "./executor";
@@ -376,6 +376,7 @@ async function resume(
       const turn: Transcript["interruptedTurn"] = {
         prompt: unknown.length > 0 ? `${asked}\n\n${outcomeUnknown(unknown)}` : asked,
         executed: [...new Set([...(prev?.executed ?? []), ...ran])],
+        ...openOfCut(prev, unknown),
         drops: prev?.drops ?? 0,
         ...(prev?.early ? { early: prev.early } : {}),
         cause: "restart",

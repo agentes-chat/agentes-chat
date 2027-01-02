@@ -348,7 +348,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
-import { outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
+import { openAsRan, openOfCut, outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -664,6 +664,7 @@ import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import { asOneEntry, quotedUntrusted, speakerMark } from "./untrusted";
 import {
   budgetUsedPercent,
+  callsOfCut,
   continuesPastPlan,
   dropPlanAsks,
   isLongWork,
@@ -1248,13 +1249,15 @@ export interface Transcript {
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
    * when our server stopped in the middle of the turn, not the computer; `pause` when an admin paused every agent;
    * `plan_limit` when the plan refused the rest of the turn, `crash` when its CLI stopped halfway (none of them one of
-   * the computer's drops). `held`: the computer whose runner may hold that turn still, until the run's next turn goes
-   * out: the turn's tokens stay good, and its calls are told to wait (`verifyRunToolToken`), since one made while the
-   * run is only looked at (for room, its plan) would be named to no turn sent later.
+   * the computer's drops). `open`: its calls with no result recorded, which may run on there. `held`: the computer whose
+   * runner may hold that turn still, until the run's next turn goes out: the turn's tokens stay good, and its calls are
+   * told to wait (`verifyRunToolToken`), since one made while the run is only looked at (for room, its plan) would be
+   * named to no turn sent later.
    */
   interruptedTurn?: {
     prompt: string;
     executed: string[];
+    open?: string[];
     drops: number;
     early?: number;
     cause?: "restart" | "pause" | "plan_limit" | "crash";
@@ -5072,7 +5075,7 @@ async function executeRunInner(
           )
         : null;
     const cut = transcript.interruptedTurn;
-    const stays = turnStaysOnItsComputer(cut?.executed.length ?? 0, cut?.cause);
+    const stays = turnStaysOnItsComputer(callsOfCut(cut), cut?.cause);
     if (there && (stays || !there.unavailable || !NO_AI_CODES.has(there.unavailable.code))) brainPlan = there;
     else {
       const fresh = Bun.randomUUIDv7();
@@ -5295,6 +5298,7 @@ async function executeRunInner(
     t.interruptedTurn = {
       prompt: open.length > 0 ? `${prompt}\n\n${outcomeUnknown(open)}` : prompt,
       executed: [...new Set([...(prev?.executed ?? []), ...executed])],
+      ...openOfCut(prev, open),
       drops: prev?.drops ?? 0,
       ...(prev?.early ? { early: prev.early } : {}),
       cause: paused ? "pause" : "restart",
@@ -5966,7 +5970,7 @@ async function executeRunInner(
     const home = plan.account;
     const homeMachine = plan.session?.machineId;
     if (plan.kind === "model" || t.spill) return null;
-    if (turnStaysOnItsComputer(t.interruptedTurn?.executed.length ?? 0, t.interruptedTurn?.cause)) return null;
+    if (turnStaysOnItsComputer(callsOfCut(t.interruptedTurn), t.interruptedTurn?.cause)) return null;
     const homeId = home?.id ?? OWN_SIGN_IN;
     const prev = t.accountMove;
     const own = prev?.from ?? homeId;
@@ -6086,7 +6090,7 @@ async function executeRunInner(
       plan.session?.codeSession ||
       isRightHand(agent) ||
       transcript.spill ||
-      turnStaysOnItsComputer(transcript.interruptedTurn?.executed.length ?? 0, transcript.interruptedTurn?.cause)
+      turnStaysOnItsComputer(callsOfCut(transcript.interruptedTurn), transcript.interruptedTurn?.cause)
     )
       return false;
     if ((await agentRepositoryList(db, run.orgId, agent.id)).length > 0) return false;
@@ -6264,7 +6268,7 @@ async function executeRunInner(
       if (back) return "back";
     }
     // Only the computer that cut the turn may finish it, so the run waits for it.
-    const onlyThisComputer = turnStaysOnItsComputer(t.interruptedTurn?.executed.length ?? 0, t.interruptedTurn?.cause);
+    const onlyThisComputer = turnStaysOnItsComputer(callsOfCut(t.interruptedTurn), t.interruptedTurn?.cause);
     // The team's right hand on a plan (ADR 0137 §7, amended 2026-11-15): with no next account of the person it answers
     // (above), the workspace's key takes the turn over when it can (its reply gets one line saying so); else one line
     // says why. Waiting its turn for room, or for its plan at its limit, stays a wait.
@@ -6990,8 +6994,8 @@ async function executeRunInner(
     executed: string[],
     serverStop: boolean,
     early: boolean,
-    recoveringNow = false,
-    open: string[] = [],
+    recoveringNow: boolean,
+    open: string[],
   ) => {
     if (await endScriptAnswer("computer")) return;
     await deferred;
@@ -7002,6 +7006,7 @@ async function executeRunInner(
     t.interruptedTurn = {
       prompt: open.length > 0 ? `${asked}\n\n${outcomeUnknown(open)}` : asked,
       executed: [...new Set([...(prev?.executed ?? []), ...executed])],
+      ...openOfCut(prev, open),
       drops: (prev?.drops ?? 0) + (serverStop || early ? 0 : 1),
       ...(earlyDrops > 0 ? { early: earlyDrops } : {}),
       ...(serverStop ? { cause: "restart" as const } : {}),
@@ -7411,7 +7416,7 @@ async function executeRunInner(
     !plan.unavailable.scope &&
     cutParked?.cause === "plan_limit"
   ) {
-    cutTurnRan = [...new Set([...cutTurnRan, ...cutParked.executed])];
+    cutTurnRan = [...new Set([...cutTurnRan, ...cutParked.executed, ...openAsRan(cutParked.open)])];
     delete transcript.interruptedTurn;
     const handled = await brainUnavailable(plan.unavailable, undefined, true);
     if (handled === "failed") return;
@@ -7742,10 +7747,7 @@ async function executeRunInner(
       // after it worked waits there: only its session may finish it.
       let ownReset: number | null = null;
       const moved = transcript.accountMove;
-      const cut = turnStaysOnItsComputer(
-        transcript.interruptedTurn?.executed.length ?? 0,
-        transcript.interruptedTurn?.cause,
-      );
+      const cut = turnStaysOnItsComputer(callsOfCut(transcript.interruptedTurn), transcript.interruptedTurn?.cause);
       if (pause?.source === "plan" && moved && !cut) {
         triedThisClaim.delete(moved.from);
         const back = await moveToNextAccount(
@@ -8565,6 +8567,9 @@ async function executeRunInner(
             error instanceof BrainFailure &&
             (error.code === "machine_offline" || notBack || recoveringNow)
           ) {
+            // In this order: a call that ends between the two is in both, never in neither.
+            const open = await openSince(turnStepSeq, ownOpen.values());
+            executed = await executedSince(db, run.id, turnStepSeq, executedNow);
             const early = executed.length === 0 && !deltas.text();
             const cut = transcript.interruptedTurn;
             if (
@@ -8572,8 +8577,6 @@ async function executeRunInner(
               (early ? (cut?.early ?? 0) < MAX_EARLY_COMPUTER_DROPS : (cut?.drops ?? 0) < MAX_COMPUTER_DROPS)
             ) {
               const labels = executed.map((c) => c.label);
-              // Only the worker that is gone was told of these.
-              const open = notBack ? await openSince(turnStepSeq, ownOpen.values()) : [];
               return waitForDroppedComputer(
                 turnPlan.kind,
                 machineId,
@@ -8681,7 +8684,14 @@ async function executeRunInner(
             const refusal = await refusalOf(machineId, error);
             const prev = transcript.interruptedTurn;
             if (!refusal.scope) {
-              cutTurnRan = [...new Set([...cutTurnRan, ...(prev?.executed ?? []), ...executed.map((c) => c.label)])];
+              cutTurnRan = [
+                ...new Set([
+                  ...cutTurnRan,
+                  ...(prev?.executed ?? []),
+                  ...executed.map((c) => c.label),
+                  ...openAsRan(openOfCut(prev, unended).open),
+                ]),
+              ];
               delete transcript.interruptedTurn;
               const handled = await brainUnavailable(
                 { code: "plan_limit", message: error.message, ...refusal },
@@ -8699,6 +8709,7 @@ async function executeRunInner(
             transcript.interruptedTurn = {
               prompt: prev?.prompt ?? prompt,
               executed: [...new Set([...(prev?.executed ?? []), ...executed.map((c) => c.label)])],
+              ...openOfCut(prev, unended),
               drops: prev?.drops ?? 0,
               ...(prev?.early ? { early: prev.early } : {}),
               cause: "plan_limit",
@@ -8762,6 +8773,7 @@ async function executeRunInner(
               transcript.interruptedTurn = {
                 prompt: allKnown ? asked : `${asked}\n\n${outcomeUnknown(open)}`,
                 executed: [...new Set([...(cut?.executed ?? []), ...executed.map((c) => c.label)])],
+                ...openOfCut(cut, open),
                 drops: cut?.drops ?? 0,
                 ...(cut?.early ? { early: cut.early } : {}),
                 cause: "crash",

@@ -136,6 +136,11 @@ export const workTakesPersonMessage = (r: SQL, userId: string | null, target: SQ
 export const waitsOnUsage = (r: SQL) =>
   sql`(${r}.status = 'waiting_input' and coalesce(${r}.state, ${r}.transcript)->'waitingForBrain'->>'code' in ('plan_limit', 'budget'))`;
 
+/** SQL: `callsOfCut` of the turn cut in this transcript. */
+export const callsOfCutSql = (transcript: SQL) =>
+  sql<number>`(coalesce(jsonb_array_length(${transcript}->'interruptedTurn'->'executed'), 0)
+    + coalesce(jsonb_array_length(${transcript}->'interruptedTurn'->'open'), 0))`;
+
 /** A run parked on its plan's limit that goes on further away than this takes no new message (`parkedLong`). */
 export const PARKED_JOIN_MS = 10 * 60_000;
 
@@ -153,7 +158,7 @@ export const parkedLong = (r: SQL) => {
   const wait = sql`coalesce(${r}.state, ${r}.transcript)->'waitingForBrain'`;
   return sql`(case when ${r}.status = 'waiting_input' and ${wait}->>'code' = 'plan_limit'
       and coalesce(${wait}->>'until', ${wait}->>'resetsAt')::timestamptz > ${new Date(Date.now() + PARKED_JOIN_MS).toISOString()}::timestamptz
-    then coalesce(${r}.transcript->'interruptedTurn'->>'cause' = 'plan_limit'
-      or jsonb_array_length(${r}.transcript->'interruptedTurn'->'executed') > 0, false)
+    then coalesce(${r}.transcript->'interruptedTurn'->>'cause' = 'plan_limit', false)
+      or ${callsOfCutSql(sql`${r}.transcript`)} > 0
     else false end)`;
 };

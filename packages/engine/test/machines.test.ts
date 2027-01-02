@@ -85,6 +85,7 @@ import {
   shownMaintenance,
   shownMoving,
   shownReconnecting,
+  stopHeld,
   stopHeldTurn,
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
@@ -3689,7 +3690,7 @@ test("a runner older than protocol 85 gets the co-author line in the only capita
 
 describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => {
   const DROPPED =
-    "The connection to the computer Build box dropped while this ran: it may have stopped partway or finished, and may have had effects. Check before running it again.";
+    "The connection to the computer Build box dropped while this ran: it may still be running there, or have stopped partway or finished, and may have had effects. Check before running it again.";
   const done = { exitCode: 0, stdout: "released 1.2\n", stderr: "" };
   type Exec = Extract<Request, { op: "exec" }>;
 
@@ -4066,6 +4067,122 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     // Nobody is left to take it over: it ends with the link.
     expect(last.sent).toContainEqual({ type: "cancel", id: c.asks.at(-1)?.id as string });
   }, 20_000);
+
+  test("past the wait, a call made elsewhere, which is heard, gets its failure; one made from the command's own computer stays open", async () => {
+    const c = await computer();
+    const first = await c.link();
+    const command = { op: "exec" as const, command: "make", timeoutSeconds: 60, stream: false };
+    const ask = (callId: string, machineId: string) =>
+      callCommandThroughDrops(c.hub, c.id, command, {
+        waitMs: 300,
+        answers: { callId, label: "run_code bash", command: "make", from: { machineId } },
+      }).catch((error: unknown) => error);
+    const elsewhere = ask("call-1", crypto.randomUUID());
+    const own = ask("call-2", c.id);
+    await c.asked(2);
+    c.hub.setMissionHooks({ mcp: async () => ({ ok: true, text: String(await own) }) });
+    const call = { type: "mcp.call", callId: "call-2", taskId: "run", tool: "run_code", args: {} };
+    await first.frame(call);
+    const [heard, unheard] = c.asks.map((a) => a.hold);
+    await first.disconnect();
+    expect(await elsewhere).toMatchObject({ message: DROPPED });
+    expect(await Promise.race([own, Bun.sleep(1_000).then(() => "waiting")])).toBe("waiting");
+    await (await c.link()).frame(call);
+    expect(await own).toMatchObject(done);
+    await c.asked(4);
+    await Bun.sleep(300);
+    expect(c.asks.slice(2).map((a) => [a.hold, a.reattach])).toEqual(
+      expect.arrayContaining([
+        [heard, "stop"],
+        [unheard, true],
+      ]),
+    );
+    expect(c.asks).toHaveLength(4);
+  }, 15_000);
+
+  test.each(["the process with its link", "another process"])(
+    "the computer itself says it dropped, its link up: a call made there gets its failure after the drops one rides through (%s asks)",
+    async (who) => {
+      const dropped = { fail: { code: "dropped", message: "The agent's worker on this computer stopped." } };
+      const c = await computer({ held: () => dropped });
+      const worker = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "worker", rpcPollMs: 10 });
+      hubs.push(worker);
+      const first = await c.link();
+      const run = callCommandThroughDrops(
+        who === "another process" ? worker : c.hub,
+        c.id,
+        { op: "exec", command: "make", timeoutSeconds: 60, stream: false },
+        { answers: { callId: "call-1", label: "run_code bash", command: "make", from: { machineId: c.id } } },
+      ).catch((error: unknown) => error);
+      await c.asked(1);
+      await until(() => first.sent.some((s) => s.type === "request" && s.op === "exec"));
+      const { id } = first.sent.find((s) => s.type === "request" && s.op === "exec") as { id: string };
+      const { fail: error } = dropped;
+      await first.frame({ type: "result", id, ok: false, error });
+      expect(await run).toMatchObject({ name: "MachineDroppedError", message: error.message });
+      await Bun.sleep(2_500);
+      expect(c.asks.map((a) => a.reattach)).toEqual([undefined, true, true, true, "stop"]);
+    },
+    20_000,
+  );
+
+  test("its computer removed while a call made there waits: the wait ends, and the command is never asked for again", async () => {
+    const asks: unknown[] = [];
+    let removed = false;
+    let wake = () => {};
+    const hub = {
+      status: async () => (removed ? null : { online: false, protocol: HELD_EXEC_PROTOCOL }) as never,
+      onOnline: (_id: string, listener: () => void) => {
+        wake = listener;
+        return () => {};
+      },
+      call: async (_id: string, request: Extract<MachineRequest, { op: "exec" }>) => {
+        asks.push(request.reattach);
+        throw new MachineDroppedError("box");
+      },
+    } as unknown as Parameters<typeof callCommandThroughDrops>[0];
+    const run = callCommandThroughDrops(
+      hub,
+      "m1",
+      { op: "exec", command: "make", timeoutSeconds: 60, stream: false },
+      { waitMs: 0, answers: { callId: "c1", label: "run_code bash", command: "make", from: { machineId: "m1" } } },
+    ).catch((error: unknown) => error);
+    expect(await Promise.race([run, Bun.sleep(300).then(() => "waiting")])).toBe("waiting");
+    removed = true;
+    wake();
+    expect(await run).toBeInstanceOf(MachineDroppedError);
+    expect(asks).toEqual([undefined]);
+  });
+
+  test("a stop waits for a computer whose state can't be read, and not for one that was removed", async () => {
+    const stop = (status: () => Promise<never>) => {
+      const hub = { status, call: async () => ({}) } as unknown as Parameters<typeof stopHeld>[0];
+      const request = { op: "exec" as const, command: "make", timeoutSeconds: 60, stream: false };
+      const over = stopHeld(hub, "m1", request, 600).then(() => "over");
+      return Promise.race([over, Bun.sleep(300).then(() => "waiting")]);
+    };
+    expect(await stop(async () => null as never)).toBe("over");
+    expect(await stop(() => Promise.reject(new Error("the database restarts")))).toBe("waiting");
+  });
+
+  test("a command stopped while its computer was away past the wait is told once it is back", async () => {
+    const c = await computer();
+    const first = await c.link();
+    const stop = new AbortController();
+    const command = { op: "exec" as const, command: "make", timeoutSeconds: 60, stream: false };
+    const run = callCommandThroughDrops(c.hub, c.id, command, { waitMs: 300, signal: stop.signal }).catch(
+      (error: unknown) => error,
+    );
+    await c.asked(1);
+    await first.disconnect();
+    stop.abort(new Error("run canceled"));
+    expect(await run).toMatchObject({ code: "canceled" });
+    await Bun.sleep(2_500);
+    await c.link();
+    await c.asked(2);
+    await Bun.sleep(300);
+    expect(c.asks.map((a) => a.reattach)).toEqual([undefined, "stop"]);
+  }, 15_000);
 
   test("a turn nobody wants any more: its stop reaches the computer once it is back, paused too, from the process with the link and from another", async () => {
     const c = await computer();

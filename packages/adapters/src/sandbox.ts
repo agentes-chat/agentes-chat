@@ -34,6 +34,8 @@ export interface ExecRequest {
 export interface ExecAnswers {
   /** The bridge's id of the call. */
   callId: string;
+  /** Who made it: the computer it came from, and the row of its turn's token. */
+  from?: { machineId: string; tokenId?: string };
   /** How the answer names the command (`run_code bash`), and what follows its output. */
   label: string;
   note?: string;

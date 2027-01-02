@@ -1570,6 +1570,11 @@ describe("what the agent thinks with changes: its computer waits look again", ()
     });
     const ranTools = await parked(fx, dropped(["github_open_pr", "post_message"]));
     const noTools = await parked(fx, dropped([]));
+    // A command it was cut in the middle of may run on there.
+    const midCall = await parked(fx, {
+      ...dropped([]),
+      interruptedTurn: { ...dropped([]).interruptedTurn, open: ["run_code"] },
+    });
     // The plan cut it mid-work with tools its CLI ran but can't name, then its computer went away.
     const planCut = await parked(
       fx,
@@ -1577,6 +1582,7 @@ describe("what the agent thinks with changes: its computer waits look again", ()
     );
     await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, { brain: "model" });
     expect(await wokenNow(fx, ranTools)).toBe(false);
+    expect(await wokenNow(fx, midCall)).toBe(false);
     expect(await wokenNow(fx, planCut)).toBe(false);
     expect(await wokenNow(fx, noTools)).toBe(true);
   });

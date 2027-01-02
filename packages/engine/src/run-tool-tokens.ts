@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { isRunToolToken, RUN_TOOL_TOKEN_PREFIX } from "@agenteschat/adapters";
-import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gt, isNull, notInArray, schema, sql } from "@agenteschat/db";
 import { sha256 } from "./crypto";
 import { type RunRow, runColumns } from "./run-state";
 
@@ -84,6 +84,17 @@ export async function issueRunToolToken(
 }
 
 /**
+ * Parked while this computer's link was down: the turn its runner held goes on once the run asks for it again, not as
+ * soon as the run is claimed (`Transcript.interruptedTurn.held`).
+ */
+const turnParked = (run: Pick<RunRow, "status" | "waitingMachineId">, heldOn: string | null, machineId: string) =>
+  (run.status === "waiting_input" && run.waitingMachineId === machineId) ||
+  (run.status === "running" && heldOn === machineId);
+
+/** SQL: the computer that may hold the run's cut turn still. */
+const heldOn = sql<string | null>`${agentRuns.transcript}->'interruptedTurn'->>'held'`;
+
+/**
  * Checks a token the runner sent (ADR 0032): known, not revoked or expired,
  * issued to the machine holding this socket, and its run still running (or
  * its task not ended). Every refusal is `bridge.*`.
@@ -107,7 +118,7 @@ export async function verifyRunToolToken(
       run: runColumns,
       // Mirrors `joinsPause` (run-tools `suspendRunForTool`): parked on a bridged call, not on its computer.
       joinable: sql<boolean>`(coalesce(jsonb_typeof(${agentRuns.transcript}->'waitingForBrain'), 'null') = 'null' and coalesce(jsonb_path_exists(${agentRuns.transcript}, '$.pending.calls[*] ? (@.bridged == true)'), false))`,
-      heldOn: sql<string | null>`${agentRuns.transcript}->'interruptedTurn'->>'held'`,
+      heldOn,
     })
     .from(runToolTokens)
     .leftJoin(machineTasks, eq(machineTasks.id, runToolTokens.taskId))
@@ -140,12 +151,7 @@ export async function verifyRunToolToken(
   if (!run || run.orgId !== row.orgId || run.agentId !== row.agentId) {
     return refuse("bridge.invalid_token", "Not allowed: unknown run.");
   }
-  // Parked while this computer's link was down: the turn the runner held goes on once the run asks for it again, not
-  // as soon as the run is claimed (`Transcript.interruptedTurn.held`).
-  if (
-    (run.status === "waiting_input" && run.waitingMachineId === machineId) ||
-    (run.status === "running" && read.heldOn === machineId)
-  ) {
+  if (turnParked(run, read.heldOn, machineId)) {
     return refuse(
       "bridge.reconnecting",
       "This computer is reconnecting to the server: wait a few seconds, then make the same call again.",
@@ -170,6 +176,37 @@ export async function runTokenRevoked(db: Executor, tokenId: string): Promise<bo
     .from(runToolTokens)
     .where(eq(runToolTokens.id, tokenId));
   return !row || row.revokedAt !== null;
+}
+
+/**
+ * Whether a run may still want what a call of one of its turns left running: that turn's token is good, which it isn't
+ * once the work went on without the turn, and the run isn't over (null). One that only waits (for its computer, a
+ * person, its plan) still wants it; `parked`: it hasn't asked its computer for that turn again (`turnParked`).
+ */
+export async function runStillWants(
+  db: Executor,
+  of: { tokenId: string } | { token: string },
+  now = new Date(),
+): Promise<"going" | "parked" | null> {
+  const [row] = await db
+    .select({
+      machineId: runToolTokens.machineId,
+      run: { status: agentRuns.status, waitingMachineId: agentRuns.waitingMachineId },
+      heldOn,
+    })
+    .from(runToolTokens)
+    .innerJoin(agentRuns, eq(agentRuns.id, runToolTokens.runId))
+    .where(
+      and(
+        "tokenId" in of ? eq(runToolTokens.id, of.tokenId) : eq(runToolTokens.tokenHash, sha256(of.token)),
+        isNull(runToolTokens.revokedAt),
+        gt(runToolTokens.expiresAt, now),
+        notInArray(agentRuns.status, ["done", "failed", "canceled"]),
+      ),
+    );
+  if (!row) return null;
+  // Whatever the run waits for since (its plan, room): `held` goes only as its next turn does.
+  return row.heldOn === row.machineId || turnParked(row.run, row.heldOn, row.machineId) ? "parked" : "going";
 }
 
 /**

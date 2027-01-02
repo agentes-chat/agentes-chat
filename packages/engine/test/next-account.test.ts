@@ -4,6 +4,7 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import { ProviderError } from "@agenteschat/providers";
 import {
   ACCOUNT_OPENED_JOB,
+  addRunStep,
   agentStatuses,
   answerQuestion,
   type Brain,
@@ -19,6 +20,7 @@ import {
   createJobHandlers,
   createRoutine,
   decideApproval,
+  drainLocalRuns,
   drainOutbox,
   enqueue,
   executeToolForRun,
@@ -653,6 +655,107 @@ test("a turn its computer may hold since a drop calls no tool beside the workspa
   expect((await runs(fx))[0]).toMatchObject({ status: "done", brain: "model" });
   expect(await beside).toBe("bridge.invalid_token");
 });
+
+/** A command its turn began, with no result on record. */
+const openCommand = (fx: Fixture, turn: BrainTurn) =>
+  addRunStep(fx.db, { id: turn.runId, orgId: turn.orgId }, "tool_call", {
+    toolUseId: "call-1",
+    name: "run_code",
+    input: { code: "./pay.sh" },
+  });
+
+test.each([
+  ["the next account", "a command open", [OWN1]],
+  ["the next account", "nothing open", [OWN1, OWN2]],
+  ["the workspace's key", "a command open", [OWN1]],
+  ["the workspace's key", "nothing open", [OWN1, "key"]],
+])(
+  "a turn its computer dropped, its plan full since: only with no call left open does other AI take it over (%s, %s)",
+  async (who, left, thought) => {
+    const { fx, account, usage } = await world({}, { reply: () => ({ chunks: ["Pela chave."] }) });
+    if (who === "the next account") await account(OWN2, fx.owner.id);
+    else await setPlanKeyFallback(fx.db, fx.owner.id, fx.org.id, true);
+    const seen: (string | undefined)[] = [];
+    const brain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        if (seen.length > 1) return yield* answers;
+        if (left === "a command open") await openCommand(fx, turn);
+        await usage(OWN1, 100);
+        yield { type: "error", code: "machine_offline", message: "Dropped.", retryable: true };
+      },
+    };
+    await ask(fx);
+    await drainOutbox(fx.db, handlersWith(fx, brain));
+    const [run] = await runs(fx);
+    expect([...seen, ...(run?.brain === "model" ? ["key"] : [])]).toEqual(thought);
+    expect(run?.status).toBe(left === "a command open" ? "waiting_input" : "done");
+  },
+);
+
+test.each(["the server stopped", "its program crashed"])(
+  "a turn cut with a command open as %s, its plan full since: no other account takes it over",
+  async (how) => {
+    const { fx, account, usage } = await world();
+    await account(OWN2, fx.owner.id);
+    const seen: (string | undefined)[] = [];
+    const brain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        const full: BrainEvent = { type: "error", code: "plan_limit", message: "You've hit your limit", worked: false };
+        if (seen.length > 1) return yield* turn.account?.id === OWN1 ? [full] : answers;
+        await openCommand(fx, turn);
+        if (how === "its program crashed") {
+          yield { type: "error", code: "claude_failed", message: "Claude Code exited", retryable: false };
+          return;
+        }
+        await usage(OWN1, 100);
+        void drainLocalRuns(0, { graceMs: 0 });
+        yield { type: "error", code: "canceled", message: "The turn was canceled." };
+      },
+    };
+    await scheduledSlot(fx);
+    const handlers = handlersWith(fx, brain);
+    await drainOutbox(fx.db, handlers, { maxBatches: 1 });
+    await drainOutbox(fx.db, handlers);
+    expect(new Set(seen)).toEqual(new Set([OWN1]));
+    const [run] = await runs(fx);
+    expect(run?.status).toBe("waiting_input");
+    expect(run?.transcript).toMatchObject({ interruptedTurn: { open: ["run_code"] } });
+  },
+);
+
+test.each(["at once", "once it has room"])(
+  "a turn its plan cut with a command open goes on with the next account %s, told that nobody knows its end",
+  async (when) => {
+    const { fx, account, usage } = await world();
+    if (when === "at once") await account(OWN2, fx.owner.id);
+    const seen: (string | undefined)[] = [];
+    const brain: Brain = {
+      kind: "claude_code",
+      async *run(turn) {
+        seen.push(turn.account?.id);
+        if (seen.length > 1) return yield* answers;
+        await openCommand(fx, turn);
+        await usage(OWN1, 100);
+        yield { type: "error", code: "plan_limit", message: "You've hit your limit", worked: true };
+      },
+    };
+    await ask(fx);
+    const handlers = handlersWith(fx, brain);
+    await drainOutbox(fx.db, handlers);
+    if (when === "once it has room") {
+      expect(seen).toEqual([OWN1]);
+      await account(OWN2, fx.owner.id);
+      await wakeParkedWithRoom(fx.db);
+      await drainOutbox(fx.db, handlers);
+    }
+    expect(seen).toEqual([OWN1, OWN2]);
+    expect(await turnPrompt(fx)).toContain("run_code [no result recorded: it may or may not have taken effect");
+  },
+);
 
 test("every account at its limit with the key on and Automático as its API model: the key answers on the workspace's model for the tier", async () => {
   const { fx, usage } = await world({ model: "auto" });
@@ -1754,6 +1857,44 @@ test("long work whose turn the plan cut on the account it moved to stays there a
   expect(moveOf(run)?.to).toBe(OWN2);
   expect(run?.brainSessionId).toBe(seen[0]?.session?.id ?? "");
 });
+
+test.each(["at the pause line", "signed out"])(
+  "a turn cut with a command open on the account its run moved to, that account %s since: the run stays with it",
+  async (now) => {
+    const { fx, account, usage } = await world();
+    await account(OWN2, fx.owner.id);
+    await usage(OWN1, 100, iso(5 * 3600_000));
+    const { brain, seen } = scripted((n) =>
+      n === 0
+        ? [
+            { type: "usage", input: 100, output: 10, source: "plan", model: "sonnet" },
+            { type: "limit", resetsAt: iso(3600_000) },
+            { type: "error", code: "plan_limit", message: "You've hit your limit", worked: true },
+          ]
+        : answers,
+    );
+    await scheduledSlot(fx);
+    const handlers = handlersWith(fx, brain);
+    await drainOutbox(fx.db, handlers);
+    expect(moveOf((await runs(fx))[0])?.to).toBe(OWN2);
+    const cut = { prompt: "Check the deploys.", executed: [], open: ["run_code"], drops: 0, cause: "restart" };
+    await fx.db
+      .update(schema.agentRuns)
+      .set({ transcript: sql`${schema.agentRuns.transcript} || ${JSON.stringify({ interruptedTurn: cut })}::jsonb` });
+    await usage(OWN1, 10);
+    const week = [{ kind: "seven_day", usedPercent: 99, resetsAt: iso(5 * 24 * 3600_000) }];
+    await fx.db
+      .update(schema.machineAccounts)
+      .set(now === "signed out" ? { status: "expired" } : { usage: { ...reading(0), windows: week } as never })
+      .where(eq(schema.machineAccounts.id, OWN2));
+    clearPlanLimits();
+    await drainOutbox(fx.db, handlers, { now: later(3600_000 + RESUME_AFTER_MS + 1000) });
+    expect(seen.map((t) => t.account?.id)).toEqual([OWN2]);
+    const [run] = await runs(fx);
+    expect(moveOf(run)?.to).toBe(OWN2);
+    expect(run?.brainSessionId).toBe(seen[0]?.session?.id ?? "");
+  },
+);
 
 test("a run refused by the account it just moved to moves again with one note, never two stacked", async () => {
   const { fx, account } = await world({}, goesOn);

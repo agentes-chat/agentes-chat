@@ -28,6 +28,7 @@ import { missionTurnFor } from "./missions-engine";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { missStaleRoutineRun } from "./routine-firing";
+import { callsOfCutSql } from "./run-scope";
 import { runState } from "./run-state";
 
 const { machines, agents, agentRuns, routineRuns } = schema;
@@ -113,7 +114,7 @@ async function waitingRunsFor(db: Database, orgId: string, machineIds: string[],
       code: sql<string | null>`${runState}->'waitingForBrain'->>'code'`,
       /** Its computer just went (within the grace): it waits without a word. */
       quiet: sql<boolean>`coalesce((${runState}->'waitingForBrain'->>'quiet')::boolean, false)`,
-      executed: sql<number>`coalesce(jsonb_array_length(${agentRuns.transcript}->'interruptedTurn'->'executed'), 0)`,
+      calls: callsOfCutSql(sql`${agentRuns.transcript}`),
       routineRunId: routineRuns.id,
     })
     .from(agentRuns)
@@ -352,8 +353,8 @@ export async function moveAgentsFromMachine(
     if (!movedSet.has(r.agentId)) continue;
     // A routine's run whose slot is more than 12 hours old doesn't run late on the new computer: it is missed.
     if (r.routineRunId && (await missStaleRoutineRun(deps, r.id, now))) continue;
-    // Tools already ran in the cut-off turn: only the old computer may finish it.
-    if (r.executed > 0) {
+    // Tools already ran in the cut-off turn, or may still: only the old computer may finish it.
+    if (Number(r.calls) > 0) {
       stillWaiting++;
       continue;
     }
