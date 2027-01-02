@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import os from "node:os";
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
-import { VoiceBrains } from "../../runner/brain-voice";
+import { StartsEach, VoiceBrains } from "../../runner/brain-voice";
 import { agentsGoLast } from "../../runner/exec";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
@@ -86,7 +86,7 @@ function setup(kind: Kind) {
   } as unknown as HandlerContext;
   const stop = new AbortController();
   const frames: RunnerFrame[] = [];
-  const say = async (notes: string, over: Record<string, unknown> = {}) => {
+  const say = async (notes: string, over: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => {
     const req = {
       op: "brain.turn",
       kind,
@@ -102,6 +102,7 @@ function setup(kind: Kind) {
       account: ACCOUNT,
       agent: AGENT,
       voice: { callId: "c", system: "You are Pico.", messages: [{ role: "user", content: "Ana: hi" }], notes, ...over },
+      ...more,
     } as unknown as MachineRequest;
     const scope = { signal: stop.signal, output: () => {}, emit: (f: RunnerFrame) => void frames.push(f) };
     return ((await handleRequest(ctx, req, scope)) as { final: WireBrainEvent }).final;
@@ -179,6 +180,46 @@ const alive = (pid: number) => {
   }
 };
 
+test.if(posix)(
+  "a file somebody names out loud is a word to a CLI that would read it; an address stays whole",
+  async () => {
+    const t = setup("grok");
+    const messages = [{ role: "user", content: "Ana: @/etc/hosts or ana@example.com, and @lia" }];
+    await t.say("WORDS @~/.ssh/id", { messages, system: "Ask @../x." });
+    for (const said of ["＠/etc/hosts", "ana@example.com", "@lia", "＠~/.ssh/id", "＠../x"])
+      expect(t.logged()).toContain(said);
+    expect(t.logged()).not.toMatch(/[^＠\w]@[/~.]/);
+  },
+);
+
+test.if(posix)("Gemini speaks on the small model its account lists, told nothing of the CLI's own", async () => {
+  const t = setup("antigravity");
+  const listed = ["gemini-4-neon-high", "gemini-4-hydrogen-low"];
+  Object.assign(t.accounts, {
+    listedModels: (_kind: string, of?: string) => (of === ACCOUNT ? listed.map((id) => ({ id })) : undefined),
+  });
+  const model = () => /"--model","([^"]+)"/.exec(t.logged().trim().split("\n").at(-1) ?? "")?.[1];
+  await t.say("WORDS");
+  expect(model()).toBe("gemini-4-hydrogen-low");
+  expect(t.logged()).toContain('"--agent","agenteschat-voice"');
+  listed.push("gemini-helium-low");
+  await t.say("WORDS");
+  expect(model()).toBe("gemini-helium-low");
+  // What was chosen speaks, and what is written after the call isn't on the small one.
+  await t.say("WORDS", {}, { model: "gemini-4-argon-high" });
+  expect(model()).toBe("gemini-4-argon-high");
+  await t.say("WORDS", { written: true });
+  expect(model()).toBeUndefined();
+});
+
+test.if(posix)("a CLI that starts for each answer says so, and is never started to decide who answers", async () => {
+  const t = setup("grok");
+  expect(await t.say("WORDS")).toMatchObject({ type: "done", timings: { warm: false, cold: "exec" } });
+  const started = t.logged();
+  expect(await t.say("Who answers?", { yields: true }).catch((err) => err)).toBeInstanceOf(StartsEach);
+  expect(t.logged()).toBe(started);
+});
+
 const shown = { pictures: [{ name: "Ana's screen now", mediaType: "image/png", data: btoa("pixels") }] };
 
 test.if(posix)("Codex sees what people show; another CLI is told it can't", async () => {
@@ -192,10 +233,11 @@ test.if(posix)("Codex sees what people show; another CLI is told it can't", asyn
 });
 
 test("a CLI that starts for each answer has nothing to open at the join", async () => {
-  const t = setup("grok");
-  const warm = { op: "brain.warm", kind: "grok", agent: AGENT, voice: { callId: "c", system: "" } };
+  const t = setup("cursor");
+  const warm = { op: "brain.warm", kind: "cursor", agent: AGENT, voice: { callId: "c", system: "" } };
   const scope = { signal: t.stop.signal, output: () => {} };
-  expect(await handleRequest(t.ctx, warm as unknown as MachineRequest, scope)).toEqual({ open: false, started: false });
+  const reply = await handleRequest(t.ctx, warm as unknown as MachineRequest, scope);
+  expect(reply).toEqual({ open: false, started: false, startsEach: true });
 });
 
 test.if(posix)("on a person's own computer, an answer spoken in a call isn't put behind their programs", async () => {

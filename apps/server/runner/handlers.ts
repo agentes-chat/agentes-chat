@@ -31,6 +31,7 @@ import {
   type WireBrainEvent,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
+import { ANTIGRAVITY_SPOKEN_MODELS } from "@agenteschat/providers/plans";
 import { allowedForOthers, realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
@@ -53,7 +54,7 @@ import { type DevinBrainTurnRequest, handleDevinBrainTurn } from "./brain-devin"
 import { type GrokBrainTurnRequest, handleGrokBrainTurn } from "./brain-grok";
 import { handleOpencodeBrainTurn, type OpencodeBrainTurnRequest, steerOpencodeTurn } from "./brain-opencode";
 import { routeWithPlan } from "./brain-route";
-import { StartsEach, staysOpen, type VoiceBrains, withVoice } from "./brain-voice";
+import { StartsEach, staysOpen, type VoiceBrains, wholeCli, withVoice } from "./brain-voice";
 import { type BrowserManager, browserSetupText } from "./browser";
 import type { BrowserViews } from "./browser-views";
 import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-gate";
@@ -947,7 +948,17 @@ async function scrubbed(ctx: HandlerContext, req: MachineRequest, err: unknown):
   return clean === message ? err : new RunnerError(code, clean);
 }
 
-async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
+/** What an agent says in a call, with the small model it says it on where none was chosen: root knows what each account lists. */
+function onSpokenModel(accounts: AccountManager | undefined, req: MachineRequest): MachineRequest {
+  if ((req.op !== "brain.turn" && req.op !== "brain.warm") || !req.voice || req.model) return req;
+  if (req.kind !== "antigravity" || !req.account || ("written" in req.voice && req.voice.written)) return req;
+  const listed = accounts?.listedModels(req.kind, req.account);
+  const model = ANTIGRAVITY_SPOKEN_MODELS.find((id) => listed?.some((m) => m.id === id));
+  return model ? { ...req, model } : req;
+}
+
+async function routeRequest(ctx: HandlerContext, asked: MachineRequest, scope: RequestScope): Promise<unknown> {
+  const req = onSpokenModel(ctx.accounts, asked);
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
   if ((NEW_WORK_OPS.has(req.op) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
   if (req.op === "maestri") {
@@ -1167,9 +1178,10 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
       return doBrainTurn(ctx, req, scope, secrets);
     case "brain.warm": {
       if (req.voice) {
-        if (!staysOpen(req.kind) || !ctx.voice || !req.agent) return { open: false, started: false };
-        requireTool(ctx, req.kind === "codex" ? "codex" : "claude");
-        if (req.kind === "codex" && !req.voice.end) await ctx.cliEnsure?.(req.kind);
+        if (!staysOpen(req.kind)) return { open: false, started: false, startsEach: true };
+        if (!ctx.voice || !req.agent) return { open: false, started: false };
+        requireTool(ctx, req.kind === "claude_code" ? "claude" : req.kind);
+        if (req.kind !== "claude_code" && !req.voice.end) await ctx.cliEnsure?.(req.kind);
         return ctx.voice.prewarm(req, {
           agent: req.agent,
           folder: ctx.workspaceReal,
@@ -1792,18 +1804,27 @@ async function doSpokenTurn(
   if (!req.agent) throw new RunnerError("bad_request", "A brain turn belongs to an agent");
   const { voice } = ctx;
   if (!voice) throw new RunnerError("unsupported", "This runner can't speak in calls");
-  const oneTurn = async () => {
+  const oneTurn = async (): Promise<MachineReplies["brain.turn"]> => {
     const one = voice.oneTurn(req);
     const emit = (frame: RunnerFrame) => {
       if (!scope.signal.aborted || (frame.type === "brain.event" && frame.event.type === "usage")) scope.emit?.(frame);
     };
     try {
-      return await doCodexTurn(ctx, { ...one.req, op: req.op }, { ...scope, emit }, runId, true, one.spoken);
+      const reply = await doCodexTurn(ctx, { ...one.req, op: req.op }, { ...scope, emit }, runId, true, one.spoken);
+      const { final } = reply;
+      if (final?.type !== "done" || final.timings?.cold) return reply;
+      // Nothing is open for the next one either: it waits for a start too.
+      return { ...reply, final: { ...final, timings: { ...final.timings, warm: false, cold: "exec" } } };
     } finally {
       await rm(one.spoken.dir, { recursive: true, force: true }).catch(() => {});
     }
   };
-  if (!staysOpen(req.kind)) return oneTurn();
+  const startsEach = (why = new StartsEach()) => {
+    // Who answers next is decided in a moment or by a rule: a CLI that starts for it is too slow.
+    if (req.voice?.yields) throw why;
+    return oneTurn();
+  };
+  if (!staysOpen(req.kind)) return startsEach();
   let final: WireBrainEvent;
   try {
     final = await voice.turn(req, {
@@ -1814,9 +1835,8 @@ async function doSpokenTurn(
       ...(ctx.grant ? { grant: ctx.grant } : {}),
     });
   } catch (err) {
-    // Who answers next is decided in a moment or by a rule: a CLI that starts for it is too slow.
-    if (!(err instanceof StartsEach) || req.voice?.yields) throw err;
-    return oneTurn();
+    if (!(err instanceof StartsEach)) throw err;
+    return startsEach(err);
   }
   signedOut(ctx, req, final);
   if (!scope.signal.aborted) scope.emit?.({ type: "brain.done", runId });
@@ -2611,13 +2631,14 @@ export class RequestRunner {
   /**
    * Room to open the process an agent speaks in a call with, on its own small floor. Its answers on an open one ask
    * for none, so a call never takes the room of the agents' work. Three per agent at most (`VoiceBrains`), so where
-   * memory isn't known there is no count. Another CLI starts for each answer (`oneTurn`) and takes a coding CLI's room.
+   * memory isn't known there is no count. `whole` (`wholeCli`): one that takes a coding CLI's room, as it may have to
+   * start for each answer.
    */
-  private admitVoice(oneTurn: boolean) {
+  private admitVoice(whole: boolean) {
     const free = this.memAvailable();
-    const floor = oneTurn ? PERSON_TURN_MIN_FREE_BYTES : VOICE_MIN_FREE_BYTES;
+    const floor = whole ? PERSON_TURN_MIN_FREE_BYTES : VOICE_MIN_FREE_BYTES;
     if (free !== null && free - this.settling() < floor) return null;
-    const taken = { at: (this.admission.now ?? Date.now)(), bytes: oneTurn ? TURN_BYTES : VOICE_BYTES };
+    const taken = { at: (this.admission.now ?? Date.now)(), bytes: whole ? TURN_BYTES : VOICE_BYTES };
     this.admitted.push(taken);
     return taken;
   }
@@ -2631,11 +2652,12 @@ export class RequestRunner {
     this.inflight.set(id, controller);
     const key = brainKey(req.agent?.id ?? "", String((req as { session?: { id?: unknown } }).session?.id ?? ""));
     const oneTurn = !staysOpen(req.kind);
-    const nothing = req.op === "brain.warm" && (oneTurn || req.voice?.end === true);
+    const nothing =
+      req.op === "brain.warm" ? oneTurn || req.voice?.end === true : oneTurn && req.voice?.yields === true;
     const { reclaimBrains: close, warmBrain } = this.ctx;
     let taken: ReturnType<typeof this.admitVoice> = null;
     const admit = () => {
-      taken = this.admitVoice(oneTurn);
+      taken = this.admitVoice(wholeCli(req.kind));
       return taken !== null;
     };
     let room = nothing || (!oneTurn && (await warmBrain?.(key).catch(() => false))) || admit();

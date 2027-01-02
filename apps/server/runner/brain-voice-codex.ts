@@ -48,13 +48,14 @@ const VOICE_ARGS = [
 
 /**
  * Whether nothing of the home's own would reach the call: rules, or an endpoint. Its config is parsed, as TOML has many
- * ways to write a key; one that can't be (Node has no parser) counts as having an endpoint.
+ * ways to write a key; one that can't be (Node has no parser) counts as having an endpoint. Older
+ * Buns read one that begins with a byte-order mark as empty.
  */
-function plainHome(home: string, cwd: string) {
+export function plainHome(home: string, cwd: string) {
   if (codexRulesNear(home, cwd)) return false;
   try {
-    const config = Bun.TOML.parse(readFileSync(path.join(home, "config.toml"), "utf8"));
-    return !/"\w+_base_url":/.test(JSON.stringify(config));
+    const text = readFileSync(path.join(home, "config.toml"), "utf8");
+    return !/"\w+_base_url":/.test(JSON.stringify(Bun.TOML.parse(text.replace(/^\uFEFF/, ""))));
   } catch (err) {
     return (err as NodeJS.ErrnoException).code === "ENOENT";
   }
@@ -72,12 +73,15 @@ function breachOf(method: string, params: Record<string, unknown>, threadId: str
 
 export type CodexVoiceInput = { type: "text"; text: string; text_elements: never[] } | { type: "image"; url: string };
 
-export interface CodexVoiceAnswer {
+/** How one answer of an open process ended. */
+export interface OpenAnswer {
   /** None: it was cut, or the process died. */
   final?: WireBrainEvent;
   wrote: string;
   cut: boolean;
   used?: Extract<WireBrainEvent, { type: "usage" }>;
+  /** The plan is at its limit, and until when. */
+  limit?: Extract<WireBrainEvent, { type: "limit" }>;
   /** The process is no use after it. */
   gone: boolean;
 }
@@ -203,7 +207,7 @@ export class CodexVoice {
   answer(
     input: CodexVoiceInput[],
     o: { say: (text: string) => void; signal?: AbortSignal; deltaMs: number; interruptMs: number },
-  ): Promise<CodexVoiceAnswer> {
+  ): Promise<OpenAnswer> {
     const { client, threadId } = this;
     const mapper = new CodexAppMapper({
       cwd: "",

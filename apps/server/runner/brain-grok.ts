@@ -8,6 +8,7 @@ import { ARGUMENT_MAX_BYTES } from "@agenteschat/adapters/argument-limit";
 import type { CommandProfile } from "@agenteschat/adapters/command-policy";
 import type { AgentScope, BrainEffort } from "@agenteschat/adapters/machine-protocol";
 import { freshPromptOf, isAccountId } from "@agenteschat/adapters/machine-protocol";
+import { GROK_SPOKEN_MODELS } from "@agenteschat/providers/plans";
 import {
   ACCOUNT_MISSING_MESSAGE,
   ACCOUNT_SIGNED_OUT,
@@ -15,9 +16,11 @@ import {
   type AccountGrant,
   accountEnv,
   accountSignIn,
+  GROK_AUTH_FILE,
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
+import { AcpError } from "./acp";
 import { ClaudeStreamParser, LIMIT_TEXT } from "./brain";
 import {
   type CodexBrainEvent,
@@ -477,6 +480,83 @@ export function grokProblem(problem: string, worked = false): CodexBrainEvent[] 
   }
   if (GROK_AUTH.test(problem)) return [{ type: "error", code: "not_logged_in", message: problem, retryable: true }];
   return [{ type: "error", code: "grok_failed", message: problem, retryable: true }];
+}
+
+/** The agent a process that stays open to speak in calls runs as. */
+const GROK_VOICE_AGENT = "voice";
+
+/**
+ * Grok Build 1.0 kept open to speak in a call (`brain-voice.ts`): `grok agent stdio` as an agent of ours, told `system`
+ * alone and given no tool, in a home of its own (`dir`) with the account's sign-in read, and refreshed, where it is
+ * (`home`). A profile Grok can't take leaves its own agent with every tool, and it says so only when asked: so it is
+ * asked, and for the servers and hooks a computer's settings may add. No sandbox: there is no tool to hold, and on Linux
+ * Grok's needs bubblewrap for a rule that denies reading.
+ */
+export function grokVoice(input: { dir: string; home: string; system: string; effort?: BrainEffort }) {
+  const { dir, system } = input;
+  const env: NodeJS.ProcessEnv = {
+    ...accountEnv("grok", dir, withoutContainers(withoutSignIns(process.env))),
+    HOME: dir,
+    USERPROFILE: dir,
+    GROK_AUTH_PATH: path.join(input.home, GROK_AUTH_FILE),
+    // One request an answer: no summary, no new title, no search of old sessions, no word of its workflows.
+    GROK_TURN_SUMMARY: "0",
+    GROK_TITLE_REFRESH: "0",
+    GROK_SESSION_RECAP: "0",
+    GROK_SESSION_SEARCH: "0",
+    GROK_BACKEND_SEARCH: "0",
+    GROK_WORKFLOWS: "0",
+  };
+  const meta = {
+    systemPromptOverride: system,
+    askUserQuestion: false,
+    startupHints: { nonInteractive: true },
+    agentProfile: {
+      name: GROK_VOICE_AGENT,
+      description: "Speaks in a call.",
+      promptMode: "full",
+      promptBody: system,
+      // It takes no empty list: one tool, and that one denied.
+      toolConfig: { tools: [{ id: "GrokBuild:todo_write" }] },
+      disallowedTools: ["todo_write", "web_search", "x_search", "Agent"],
+      injectDefaultTools: false,
+      discoverSkills: false,
+      inheritSkills: false,
+      agentsMd: false,
+      permissionMode: "dontAsk",
+      mcpInheritance: "none",
+    },
+  };
+  const check = async (ask: (method: string) => Promise<unknown>) => {
+    const said = async (method: string) => {
+      const reply = await ask(`_x.ai/${method}`).catch((err: unknown) => {
+        // It knows no such question. Its own end is another matter.
+        if (err instanceof AcpError && err.code !== 0) return null;
+        throw err;
+      });
+      return isRecord(reply) && isRecord(reply.result) ? reply.result : {};
+    };
+    const { agentName, context } = await said("session/info");
+    if (agentName !== GROK_VOICE_AGENT || !isRecord(context) || context.toolDefinitionsCount !== 0)
+      return "it isn't running as our agent, with no tool";
+    const none = (v: unknown) => Array.isArray(v) && v.length === 0;
+    const { servers } = await said("mcp/list");
+    const { hooks } = await said("hooks/list");
+    return none(servers) && none(hooks) ? null : "it has a server or a hook that isn't ours";
+  };
+  return {
+    env,
+    command: [GROK_BIN],
+    // Its rule against reading holds a file somebody names too, which Grok reads with no tool.
+    args: [
+      ...["--disable-web-search", "--no-subagents", "--deny", "Read", "agent", "--no-leader"],
+      ...["--reasoning-effort", grokEffort(input.effort) ?? "low", "stdio"],
+    ],
+    small: GROK_SPOKEN_MODELS,
+    meta,
+    check,
+    problem: (message: string) => grokProblem(message),
+  };
 }
 
 export interface GrokTurnInput {

@@ -423,6 +423,8 @@ export const GROK_QUIET_ENV: Readonly<Record<string, string>> = {
   GROK_TELEMETRY_MIXPANEL_ENABLED: "false",
   GROK_FEEDBACK_ENABLED: "false",
   GROK_DISABLE_AUTOUPDATER: "1",
+  // xAI's own remote settings can have Grok keep its sessions in the person's xAI account too: this wins.
+  GROK_STORAGE_MODE: "local",
   // Memory is shared by every turn on the account (several agents', Lodi's): forced off whatever a config says.
   GROK_MEMORY: "0",
 };
@@ -692,7 +694,7 @@ const modelsIn = (v: unknown): CursorModelInfo[] =>
  * from any folder, which is what lending it to another agent rests on (probe: two fresh `GROK_HOME`s, one copied
  * `auth.json`, both sent that bearer to the chat proxy; ADR 0142 §4, amended by ADR 0059 §2).
  */
-const GROK_AUTH_FILE = "auth.json";
+export const GROK_AUTH_FILE = "auth.json";
 const MAX_GROK_AUTH_CHARS = 64_000;
 /** How long an access token lasts (7 days, its docs say): a copy dated further ahead than this isn't one. */
 export const GROK_TOKEN_MAX_MS = 8 * 24 * 3600_000;
@@ -982,13 +984,18 @@ export async function accountSignIn(
   };
 }
 
+/** The env name an account's OpenCode key reaches its CLI through. */
+export const OPENCODE_KEY_ENV = "OPENCODE_API_KEY";
+
 /** The redaction of a CLI on an account also hides the key or token it got (an agent's shell could print a key). */
 export function withSignIn(secrets: TaskSecrets | null | undefined, signIn: AccountSignIn): TaskSecrets | null {
   const secret = signIn.planKey
     ? { name: planOf(signIn.planKey.provider)?.claudeCode.tokenEnv ?? "PLAN_KEY", value: signIn.planKey.key }
     : signIn.token
       ? { name: "CLAUDE_CODE_OAUTH_TOKEN", value: signIn.token }
-      : null;
+      : signIn.opencodeKey
+        ? { name: OPENCODE_KEY_ENV, value: signIn.opencodeKey }
+        : null;
   if (!secret) return secrets ?? null;
   const before = secrets?.redact ?? ((text: string) => text);
   return {
@@ -3164,8 +3171,10 @@ export class AccountManager {
    * folder), kept across restarts: a folder lent to an agent is never looked at again. Every account's once, the one
    * listing the most first: accounts of one CLI can be on different plans (a free Google account lists no Gemini 4
    * model), and the models offered are the computer's. A removed account's go with its folder. Undefined before any.
+   * `of`: that account's alone.
    */
-  listedModels(kind: ListingKind): CursorModelInfo[] | undefined {
+  listedModels(kind: ListingKind, of?: string): CursorModelInfo[] | undefined {
+    if (of) return this.listedBy(kind).get(of);
     const lists = [...this.listedBy(kind)]
       .filter(([id]) => id === "" || (existsSync(this.dirOf(kind, id)) && !this.isOthers(kind, id)))
       .map(([, list]) => list)

@@ -391,6 +391,7 @@ test("an account folder is GROK_HOME, other vendors' config and telemetry off, a
     GROK_TELEMETRY_ENABLED: "false",
     GROK_DISABLE_AUTOUPDATER: "1",
     GROK_MEMORY: "0",
+    GROK_STORAGE_MODE: "local",
   });
   expect(env.XAI_API_KEY).toBeUndefined();
   expect(env.GROK_FOLDER_TRUST).toBeUndefined();

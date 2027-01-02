@@ -4,6 +4,7 @@ import {
   parseBrainEvent,
   VOICE_BRAIN_PROTOCOL,
   VOICE_CODEX_PROTOCOL,
+  VOICE_OPEN_PROTOCOL,
   VOICE_YIELDS_PROTOCOL,
   type VoiceTurn,
   type WireBrainEvent,
@@ -44,7 +45,7 @@ import { splitLines } from "../format";
 import { type GatewayCall, type ModelGateway, ownKeysOnly } from "../gateway";
 import type { Judge } from "../judge";
 import { publishAccountsChanged } from "../machine-accounts";
-import { computerBackSoon, type MachineStatus } from "../machine-hub";
+import { computerBackSoon, MachineRequestError, type MachineStatus } from "../machine-hub";
 import { reconnectEnds } from "../machines";
 import { enqueue } from "../outbox";
 import { assertPersonUnderLimit } from "../person-usage";
@@ -104,6 +105,8 @@ const BUSY_MS = 500;
 const AI_KEPT_MS = 30_000;
 /** How long a refusal nothing reports the end of holds: a sign-in that ended, a program missing. */
 const REFUSED_MS = 60_000;
+/** How long an agent isn't asked who answers once its computer said its CLI starts for each answer (`STARTS_EACH_MS` there). */
+const STARTS_EACH_MS = 10 * 60_000;
 /** An agent whose AI can't answer is looked at again this often while it is in the call. */
 export const CALL_AI_EVERY_MS = 15_000;
 /** The same for one whose computer is getting ready, which takes a moment: past `READY_SOON_MS`, as any other. */
@@ -259,9 +262,14 @@ export function voiceAi(
   return ai;
 }
 
-/** The CLIs whose process stays open between answers there (`brain-voice.ts`); any other starts anew for each. */
+/**
+ * The CLIs whose process stays open between answers there (`brain-voice.ts`); any other starts anew for each. From
+ * `VOICE_OPEN_PROTOCOL` on the computer itself says which don't (`openProcess`), so any of them may.
+ */
 const staysOpen = ({ plan, protocol }: Pick<OnComputer, "plan" | "protocol">) =>
-  plan.kind === "claude_code" || (plan.kind === "codex" && protocol >= VOICE_CODEX_PROTOCOL);
+  plan.kind === "claude_code" ||
+  (plan.kind === "codex" && protocol >= VOICE_CODEX_PROTOCOL) ||
+  protocol >= VOICE_OPEN_PROTOCOL;
 
 const cannot = (c: Cannot): VoiceAi => ({ on: null, cannot: c });
 const NO_KEY: Cannot = { code: "no_ai", reason: "no_key", line: { key: "chat.body.no_ai" } };
@@ -732,10 +740,14 @@ async function turnOnComputer(
     if (final?.type !== "done")
       return failed((final as BrainEvent | null) ?? claudeCodeCallError(new Error("The answer has no end")));
     const process = s.open.get(common.session.id);
-    // A Codex that couldn't keep one open there started for this answer alone.
-    if (process) process.ready = final.timings?.cold !== "exec";
+    // A CLI that couldn't keep one open there started for this answer alone.
+    if (final.timings?.cold === "exec") s.open.delete(common.session.id);
+    else if (process) process.ready = true;
     return { text: final.text };
   } catch (error) {
+    // Its CLI starts for each answer, which is too slow to decide.
+    if (standing === "who" && error instanceof MachineRequestError && error.code === "unsupported")
+      return { failed: failure("unsupported", error.message) };
     return failed(claudeCodeCallError(error));
   } finally {
     const process = s.open.get(common.session.id);
@@ -1247,6 +1259,7 @@ async function writeOnce(
     system: ask.system,
     messages: [{ role: "user", content: text }],
     notes: how,
+    written: true,
   };
   return turnOnComputer({ ...deps, hub }, call, agentId, ai, voice, "after", { signal });
 }
@@ -1421,12 +1434,21 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       return { agentId, s, ...place, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
     if (ai?.on !== "computer" || !staysOpen(ai) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
+    // A personal Google plan may hold only some hundred requests a week, and a busy call asks as many in an hour or two. An
+    // outside meeting asks about few of its lines.
+    if (!meeting && ai.plan.kind === "antigravity") continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
     return { agentId, s, ...place, ai: onEveryday(ai) };
   }
   return null;
+}
+
+/** Another agent is asked who answers next, for that long. */
+function passOver(deps: VoiceAiDeps, call: CallRow, s: Seen, ms: number) {
+  s.deciding = { ...s.deciding, misses: 0, until: Date.now() + ms };
+  void openDecider(deps, call).catch(() => {});
 }
 
 /** Opens the process that will decide, once a line may be for more than one: one person with one agent asks nothing. */
@@ -1471,12 +1493,8 @@ export async function decideOnOwnAi(
     const { s } = by;
     let { ai } = by;
     const startedAt = Date.now();
-    const passOver = (ms: number) => {
-      s.deciding = { ...s.deciding, misses: 0, until: Date.now() + ms };
-      void openDecider(deps, call).catch(() => {});
-    };
     const missed = () => {
-      if (++s.deciding.misses > 1) passOver(REFUSED_MS);
+      if (++s.deciding.misses > 1) passOver(deps, call, s, REFUSED_MS);
     };
     const { call: roster, turn, keys } = whoPrompt(input);
     const ask = async () => {
@@ -1504,7 +1522,10 @@ export async function decideOnOwnAi(
     }
     if ("failed" in told) {
       const { code } = told.failed;
-      passOver(code === "busy" || code === "machine_offline" ? CALL_READY_EVERY_MS : REFUSED_MS);
+      const moment = code === "busy" || code === "machine_offline";
+      // An older runner says so of a start that only failed too.
+      const never = code === "unsupported" && ai.on === "computer" && ai.protocol >= VOICE_OPEN_PROTOCOL;
+      passOver(deps, call, s, moment ? CALL_READY_EVERY_MS : never ? STARTS_EACH_MS : REFUSED_MS);
       return { ...(await byRule()), failed: code };
     }
     const aside = parseAside(told.text);
@@ -1596,6 +1617,11 @@ async function openProcess(
     },
     { timeoutMs: WARM_CALL_MS },
   );
+  if (reply.startsEach) {
+    s.open.delete(request.session.id);
+    if (standing === "who") passOver(deps, call, s, STARTS_EACH_MS);
+    return;
+  }
   // It had to start one: the one that answered is gone.
   const process = s.open.get(request.session.id);
   if (process && reply.started) process.ready = false;

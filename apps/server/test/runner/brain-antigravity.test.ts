@@ -42,6 +42,7 @@ import {
   AGY_KEYCHAIN,
   AGY_PLANTED,
   AGY_SIGN_IN_FILE,
+  AGY_VOICE_AGENT,
   agyAuthOf,
   agyKeychain,
   agyRuntimeDir,
@@ -118,6 +119,8 @@ test("command line: headless stream-json in the sandbox; work takes edits, plan 
   expect(plan).not.toContain("--dangerously-skip-permissions");
   const chat = antigravityTurnArgs({ prompt: "oi", locked: true }).join(" ");
   expect(chat).toContain(`--agent ${AGY_CHAT_AGENT}`);
+  const spoken = antigravityTurnArgs({ prompt: "oi", locked: true, spoken: true }).join(" ");
+  expect(spoken).toContain(`--agent ${AGY_VOICE_AGENT}`);
   expect(chat).not.toContain("accept-edits");
 });
 
@@ -152,6 +155,9 @@ test("the account's home: what a turn planted goes, our settings, our server alo
   const agent = readFileSync(path.join(home, `.gemini/config/agents/${AGY_CHAT_AGENT}/agent.md`), "utf8");
   expect(agent).toContain("tools: []");
   expect(agent).toContain("subagent: false");
+  // One that speaks is told nothing of the CLI's own either.
+  const voice = readFileSync(path.join(home, `.gemini/config/agents/${AGY_VOICE_AGENT}/agent.md`), "utf8");
+  expect(voice).toContain("tools: []\nexcludeDefaultComponents: true");
 });
 
 test("macOS: each Gemini account signs in to a keychain of its own in its folder, made once and unlocked before every run", () => {
@@ -1069,8 +1075,8 @@ test.skipIf(!posix)(
     const dir = chatFolder(home, AGENT.id);
     write(dir, { ".agents/hooks.json": "{}", "_agent/hooks.json": "{}", ".gemini/config.json": "{}" });
     const done = await run(ctx, turn({ ...chat, prompt: "BRIDGE_ONLY hi" }));
-    expect(logOf(log)[0]).toMatchObject({ cwd: dir, shell: [null, null] });
-    expect(readdirSync(dir)).toEqual([]);
+    expect(logOf(log)[0]).toMatchObject({ cwd: dir, project: true, shell: [null, null] });
+    expect(readdirSync(dir).sort()).toEqual([".git", ".jj", ".repo"]);
     expect(done.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log)[0]?.args.join(" ")).toContain(`--agent ${AGY_CHAT_AGENT}`);
     expect(logOf(log)[0]?.geminiKey).toBeNull();
@@ -1299,6 +1305,8 @@ test.skipIf(!posix)(
     const again = new AccountManager({ root });
     managers.push(again);
     expect(again.listedModels("antigravity")).toEqual([...paid, flash]);
+    expect(again.listedModels("antigravity", other)).toEqual(paid);
+    expect(again.listedModels("antigravity", ACCOUNT)).toBeUndefined();
     // A removed account's models go with its folder.
     rmSync(path.join(root, "antigravity", other), { recursive: true, force: true });
     expect(again.listedModels("antigravity")).toEqual([

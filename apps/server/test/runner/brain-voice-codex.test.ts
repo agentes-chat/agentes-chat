@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import type { MachineRequest, RunnerFrame, VoiceTurn, WireBrainEvent } from "@agenteschat/adapters/machine-protocol";
 import { StartsEach, VOICE_ANSWERS, VoiceBrains, voiceSystem, withVoice } from "../../runner/brain-voice";
+import { plainHome } from "../../runner/brain-voice-codex";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
@@ -254,10 +255,10 @@ test.if(posix)("what it says about its work before the answer isn't said", async
   expect((await s.say([them("Ana: hi")], "ASIDE")).words).toBe("answer 1");
 });
 
-for (const [mode, joining] of [
+for (const [mode, joining, no] of [
   // The next one to join may find it well: only answers don't wait for it.
-  ["no_app", ["app-server"]],
-  ["open", []],
+  ["no_app", ["app-server"], {}],
+  ["open", [], { startsEach: true }],
 ] as const)
   test.if(posix)(
     `a Codex that can't (${mode}): the same answer comes from codex exec, and the next doesn't wait for it`,
@@ -268,7 +269,7 @@ for (const [mode, joining] of [
       expect(out.words).toBe("answer by exec");
       expect(out.frames.filter((f) => f.type === "brain.done")).toHaveLength(1);
       expect((await s.say([them("Ana: hi")])).final).toMatchObject({ type: "done" });
-      expect(await s.warm()).toEqual({ open: false, started: false });
+      expect(await s.warm()).toEqual({ open: false, started: false, ...no });
       expect(s.starts().map((l) => l.start)).toEqual(["app-server", "exec", "exec", ...joining]);
       expect(s.starts()[1]?.args).toContain("--ignore-user-config");
       expect(readdirSync(s.voiceRoot)).toEqual([]);
@@ -340,6 +341,7 @@ for (const [file, text, by] of [
   ["config.toml", `"chatgpt\\u005fbase_url" = "${PROXY}"`, "exec"],
   ["config.toml", `profile = "a"\nprofiles.a.chatgpt_base_url = "${PROXY}"`, "exec"],
   ["config.toml", `profile = "a"\nprofiles = { a = { "chatgpt_base_url" = "${PROXY}" } }`, "exec"],
+  ["config.toml", `\uFEFFopenai_base_url = "${PROXY}"`, "exec"],
   // One that can't be read could hold one.
   ["config.toml", "model = ", "exec"],
   [
@@ -356,12 +358,33 @@ for (const [file, text, by] of [
     expect(s.starts().map((l) => l.start)).toEqual([by]);
   });
 
-test.if(posix)("who answers next is never asked of a Codex that starts for it", async () => {
-  const s = setup("no_app");
-  const ask = s.say([], "Who answers?", { voice: { yields: true } });
-  expect(await ask.catch((err) => err)).toBeInstanceOf(StartsEach);
-  expect(s.starts().map((l) => l.start)).toEqual(["app-server"]);
+test("a home with no config is plain where nothing parses TOML, as on Node; one with a config isn't", () => {
+  const home = tempDir("codex-home-");
+  dirs.push(home);
+  const bun = Bun as { TOML?: typeof Bun.TOML };
+  const { TOML } = bun;
+  try {
+    bun.TOML = undefined;
+    expect(plainHome(home, home)).toBe(true);
+    writeFileSync(path.join(home, "config.toml"), 'model = "gpt-fake"');
+    expect(plainHome(home, home)).toBe(false);
+  } finally {
+    bun.TOML = TOML;
+  }
 });
+
+// Only one that can't for good says so: the server then asks another agent for a long while.
+for (const [mode, code] of [
+  ["no_app", "internal"],
+  ["open", "unsupported"],
+] as const)
+  test.if(posix)(`who answers next is never asked of a Codex that starts for it (${mode}: ${code})`, async () => {
+    const s = setup(mode);
+    const refused = await s.say([], "Who answers?", { voice: { yields: true } }).catch((err) => err);
+    expect(refused).toBeInstanceOf(StartsEach);
+    expect(refused.code).toBe(code);
+    expect(s.starts().map((l) => l.start)).toEqual(["app-server"]);
+  });
 
 test.if(posix)("dead before a word: a new process answers once with the whole call, then codex exec does", async () => {
   const s = setup();

@@ -46,6 +46,13 @@ const upFrom = (dir: string, top?: string): string[] =>
 /** Two more marks the CLI takes for a project's root, beside `.git`. */
 const OTHER_MARKS = [".jj", ".repo"];
 
+/** Makes `dir` a project of its own, by every mark the CLI knows of one: it looks no further up. */
+export function markAgyProject(dir: string) {
+  for (const mark of [".git/objects", ".git/refs", ...OTHER_MARKS])
+    mkdirSync(path.join(dir, mark), { recursive: true });
+  writeFileSync(path.join(dir, ".git", "HEAD"), "ref: refs/heads/main\n", { mode: 0o600 });
+}
+
 /** The project `dir` is in: its repository, unless that holds the person's whole home, else `dir`. */
 function projectOf(dir: string): string {
   const stat = (...at: string[]) => statSync(path.join(...at), { throwIfNoEntry: false });
@@ -267,10 +274,7 @@ export function openAgyFolder(
     mkdirSync(path.dirname(path.join(made, file)), { recursive: true, mode: 0o700 });
     writeFileSync(path.join(made, file), text, { mode: 0o600 });
   };
-  // A project of its own, by every mark the CLI knows of one: it looks no further up.
-  put(".git/HEAD", "ref: refs/heads/main\n");
-  for (const mark of [".git/objects", ".git/refs", ...OTHER_MARKS])
-    mkdirSync(path.join(made, mark), { recursive: true });
+  markAgyProject(made);
   put(SHELL_START, `[ . -ef ${quoted(folder)} ] && cd ${quoted(realFolder(cwd))}\n`);
   // Where it works goes last, too: a long message can lose it, and a subagent reads no message of the turn.
   for (const [i, text] of [...agyInstructions(cwd), agyWorkNote(cwd, folder, platform)].entries()) {

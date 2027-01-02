@@ -1,0 +1,42 @@
+name: Voice lock
+
+# The programs that stay open to speak in calls hear strangers. This runs their vendors' real ones, the pinned build and the
+# newest, against a made-up model (apps/server/scripts/voice-lock.ts): no account and no secret. Daily too, as computers
+# move to a vendor's new release on their own.
+on:
+  pull_request:
+    paths:
+      - "apps/server/runner/acp.ts"
+      - "apps/server/runner/agy-home.ts"
+      - "apps/server/runner/brain-antigravity.ts"
+      - "apps/server/runner/brain-grok.ts"
+      - "apps/server/runner/brain-opencode.ts"
+      - "apps/server/runner/brain-voice*.ts"
+      - "apps/server/scripts/voice-lock.ts"
+      - ".github/workflows/voice-lock.yml"
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-lock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        program: [antigravity, opencode, grok]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun apps/server/scripts/voice-lock.ts ${{ matrix.program }}

@@ -493,11 +493,21 @@ plan never leaves its computer.
   the workspace's key where it chose that. Someone outside the agent's audience is not answered.
 - **Which model.** The one chosen, else the everyday one, never a judge's pick, at the lowest effort. A ChatGPT plan that
   refuses it speaks, and decides who answers, on Codex's small one, which the free plan has too, not on the default
-  Codex would choose: the same line is asked again at once.
+  Codex would choose: the same line is asked again at once. A Gemini plan's is chosen on the computer, which knows what
+  each account lists: the first of `ANTIGRAVITY_SPOKEN_MODELS`, as the CLI's own default is its largest. Not for what is
+  written after the call (`written`), which nobody waits for. On an OpenCode key an open process takes the first of
+  `OPENCODE_SPOKEN_MODELS` its session lists, and on a Grok plan of `GROK_SPOKEN_MODELS`, else its default at low effort.
 - **On a computer** (`VOICE_BRAIN_PROTOCOL`): a `brain.turn` with `voice` and `permissions.mode: "chat"`, so with no
-  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, and Codex from
-  protocol 128 on (`VOICE_CODEX_PROTOCOL`), keep one process per call, agent and account, opened by `POST /warm` once the
-  service has the prompt and closed by the same with `end`. The other CLIs start at each answer.
+  tools, straight through `hub.call`: a voice can't wait for a computer that dropped. Claude Code, Codex from protocol
+  128 on (`VOICE_CODEX_PROTOCOL`) and, from 132 on, the Antigravity CLI, OpenCode 1 and Grok Build 1.0 keep one process
+  per call, agent and account, opened by `POST /warm` once the service has the prompt and closed by the same with `end`.
+  The other CLIs start at each answer.
+- **Which CLIs stay open** is the computer's to say from protocol 132 on (`VOICE_OPEN_PROTOCOL`): a warm start answers
+  `startsEach` where one can't, a decision about who answers is refused there at once (`unsupported`), and an answer that
+  had to start its CLI says `cold: "exec"`. That agent isn't asked to decide for 10 minutes, and the next one is. A start
+  that only failed says neither, and is tried again. Below 132 the server asks only the CLIs it knows stay open there, as
+  an older runner would start any other for a decision, and one that refuses is asked again after a minute: that runner says
+  the same of a start that only failed.
 - **Codex's process** (`brain-voice-codex.ts`) is a `codex app-server` with one ephemeral thread, a Codex turn per
   answer. Codex isolates the thread (`isolatedDynamicTools`, experimental in codex-cli 0.180.0): the model is given our
   text and no tool at all, no MCP server and no instructions of the person's. The runner goes on only where Codex says it
@@ -513,6 +523,59 @@ plan never leaves its computer.
   just woke is slow: an answer waits 5 seconds for it, and after one that waited in vain, answers alone don't try again
   for a minute. `brain.warm` and a decision give it 25 seconds and try each time. An answer asked while that one opens
   waits for it, as for Claude Code's.
+- **The Antigravity CLI's process** (`brain-voice-acp.ts`) speaks the Agent Client Protocol, one session of `agy acp`, a
+  prompt per answer. Its home is a folder of that process alone, with a copy of the account's sign-in, our settings and
+  one agent (`agyVoiceHome`): no tool, none of the CLI's own instructions, no server and no hook, which that CLI starts
+  whatever the agent says. The one tool it still offers lists commands left running. The CLI writes the conversation to
+  that home, so on Linux the folder is in shared memory. Google's sign-in is copied into it, where elsewhere the CLI reads
+  the account's in place (an agent's own worker has a copy too). The folder goes when the process ends. After a runner that
+  was killed it stays, with that copy and some of the call's words, until the runner's next start or a reboot.
+  A sign-in the system's keychain holds (macOS, Windows) can't be copied, and there the CLI starts for each answer.
+- **What it must show first.** ACP never names the agent, and a CLI that doesn't find ours runs its own, with 15 tools,
+  and says nothing. So our instructions hold a random code, and the first message is ours, before any word of the call:
+  no code back, and the process is closed. That is one small request to the plan per process, counted with its first
+  answer. Then a tool call in any state, a plan, another session or any request of the CLI's to the runner kills it. An
+  answer that is cut keeps the process (`session/cancel`), and one that doesn't stop in half a second ends it. The CLI
+  tells what is its own as the agent's words: a refusal of Google's ("⚠ agent executor error"), a used-up quota, an answer
+  the safety filter blocked, which comes with the tokens of its tries. It writes the plain sign and a space, where a model
+  writes the emoji, so a line that begins with "⚠ " is never said, whatever it tells, nor read for what it says, as
+  strangers can have the model write one. With no tokens a new process answers, and then a CLI that starts, which says why
+  it can't in its own way; with tokens that answer ends there. An answer the filter or the length cuts is asked again by
+  the CLI itself, up to four times, and its first words come each time.
+- **OpenCode 1's process** is `opencode acp` with a port and a password of ours (`opencodeVoice`), only on an OpenCode
+  key of the account's: the computer's own sign-ins and the free tier, some of whose models train on what they read, start
+  for each answer. All of its folders are the process's own and its conversations stay in memory (`OPENCODE_DB=:memory:`).
+  It starts in its own configuration folder, and reads only our settings.
+  Our agent refuses every tool and is told our text and some 400 characters of OpenCode's about the folder. Before the
+  first message its own server says which settings it runs with (`/config`), and one that isn't ours closes it: a planted
+  MCP server, plugin, instruction or rule shows there, though such a server has started by then. npm is offline for it
+  (`npm_config_offline`): OpenCode 1 installs its plugins' package into every new config folder, and on a computer with
+  internet that took a core and 0.7 GB for over 30 seconds, in which every third answer was lost or cut. OpenCode 2's
+  `acp` refuses the port and hides its server, so it starts for each answer.
+- **Grok Build 1.0's process** is `grok agent stdio` (`grokVoice`) in a `GROK_HOME` of its own, reading the account's
+  sign-in where it is (`GROK_AUTH_PATH`), so a renewed one is kept there too. Its session opens with a profile of ours:
+  our text in place of Grok's, no tool, nothing read from the computer. Grok drops a profile it can't take without a word
+  and runs its own agent with 23 tools, so it is asked first what it runs as (`_x.ai/session/info`: our agent, no tool)
+  and for its servers and hooks, which must be none. Grok reads a file somebody names with an `@` by itself: a rule
+  against reading stops that, beside our "＠". No sandbox, which on Linux refuses that rule without bubblewrap: there is
+  no tool to hold in it. Grok titles a session from its first message, which is our own line.
+- **Their room.** The Antigravity CLI, OpenCode and Grok Build are let in with a coding CLI's (0.6 GB and a margin), kept
+  open or not, as any of them may have to start for the answer (`wholeCli`). Open for half a minute, OpenCode took up to
+  0.43 GB and the other two 0.33. Short of memory (`MIN_FREE_BYTES`), a worn one's next process opens with the next
+  answer, not ahead of it.
+- **The lock, on the real programs:** `bun apps/server/scripts/voice-lock.ts antigravity|opencode|grok [path/to/it]`,
+  daily and on changes to it (`voice-lock.yml`). It runs the pinned build and the vendor's newest (OpenCode's 1.19.3,
+  the runner's last ready one) through the runner's own code against a made-up model, which writes down what it is sent
+  and asks for a shell, a file, the web and another agent, then looks for what those would have left and for the call's
+  words on the disk. In between it leaves the program open for half a minute with a line every 4 seconds, on a computer
+  with internet: each answer within 2 seconds, from one process, in the room it is counted as. Run on Linux on
+  2026-12-31 with the Antigravity CLI 1.5.14, 1.5.16, 1.6.6 and 1.6.7, OpenCode 1.19.3 and Grok Build 1.0.70, 1.0.92 and
+  1.0.122: nothing ran and nothing was left, and one that isn't ours was closed before it heard the call. The half minute
+  was run on 1.5.16, 1.6.7, 1.19.3, 1.0.92 and 1.0.122. The Antigravity CLI's 1.5.14 refuses a tool it doesn't have
+  without saying so, so there the answer goes on. A process a slow computer can't open again in time is told as that, and
+  the rest goes on: what wasn't tried is counted at the end.
+- **What people say is words to a CLI.** A file named with an `@` is read by some of them on their own, with no tool:
+  there the sign becomes "＠", but in an address (`plainFileMentions`).
 - **On a key:** `gateway.stream` with `ownKeyOnly`, so the platform's key is never used. The agent's budget and the
   person's limit hold, as for its runs.
 - **Deadlines** are the server's: 5 seconds to the first word on an open process, 8 on a key's model, 15 on a process
@@ -542,7 +605,9 @@ plan never leaves its computer.
   Usage is kind `voice`.
 - **Who answers next** is decided the same way (`decideOnOwnAi`), on the first agent to have joined whose AI answers at
   once: the workspace's key, on its small model, or a plan whose CLI's process stays open, on its everyday model, in a
-  process apart from those that speak and only where the plan serves who brought that agent. When none can now, as when
+  process apart from those that speak and only where the plan serves who brought that agent. An agent on a Google plan
+  decides in an outside meeting alone, where few lines ask it: such a plan may hold only some hundred requests a week
+  (seen 2026-12-31), as many as a busy call of the workspace asks in an hour or two. When none can now, as when
   the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line calls,
   else the first it names, else the one whose words came last, else the only one there, else nobody. An AI that refuses
   once, or fails twice in a row (late, or a reply that can't be read), isn't asked for a while, and another agent's

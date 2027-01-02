@@ -261,7 +261,7 @@ export const DELTA_FLUSH_MS = 50;
 const FAST_FAIL_MS = 30_000;
 export const SESSION_ID = /^[a-fA-F0-9-]{36}$/;
 export const RUN_ID = /^[a-zA-Z0-9-]{8,64}$/;
-const MODEL = /^[A-Za-z0-9._:[\]-]{1,100}$/;
+const MODEL = /^[A-Za-z0-9._:/[\]-]{1,100}$/;
 /** The parts of a launch (`signature`) that differ between two, by name: what they hold never leaves the runner. */
 function launchChanges(was: string, now: string): string[] {
   const [a, b] = [was, now].map((sig) => JSON.parse(sig) as Record<string, unknown>);
@@ -1109,6 +1109,12 @@ const ZERO_WIDTH = "\u200b";
  */
 export const neutralizeFileMentions = (text: string) =>
   text.replace(/(^|[\s。、？！])@(?=["'~./\\]|\S*[/\\])/g, `$1${ZERO_WIDTH}@`);
+
+/**
+ * The same for any other CLI, by another sign: Grok Build reads the file with the mark ahead of the `@` too, wherever no
+ * letter or digit is (1.0.70). An address (`ana@example.com`) stays one.
+ */
+export const plainFileMentions = (text: string) => text.replace(/(?<![A-Za-z0-9])@(?=["'~./\\]|\S*[/\\])/g, "＠");
 
 /** Whatever the CLI would act on in a user message itself rather than hand to the model (`!`, `#`, `/` up front). */
 export const neutralizeCliInput = (text: string) =>
@@ -2407,7 +2413,7 @@ export interface BrainManagerOptions {
 }
 
 /** A CLI process's own temp folder (`runTmpEnv`), gone with the process. */
-export const brainTmpDir = (id: string) => path.join(os.tmpdir(), `agentes-run-${id}`);
+const brainTmpDir = (id: string) => path.join(os.tmpdir(), `agentes-run-${id}`);
 
 interface Live {
   key: string;

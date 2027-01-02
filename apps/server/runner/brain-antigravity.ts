@@ -17,8 +17,8 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { agyShellEnv, agyWorkNote, agyWorkSettings, dropAgyFolders, openAgyFolder } from "./agy-folder";
-import { AGY_CHAT_AGENT, prepareAgyHome } from "./agy-home";
+import { agyShellEnv, agyWorkNote, agyWorkSettings, dropAgyFolders, markAgyProject, openAgyFolder } from "./agy-folder";
+import { AGY_CHAT_AGENT, AGY_VOICE_AGENT, dropAgySummaries, prepareAgyHome } from "./agy-home";
 import { AgySandbox, type AgySandboxState, agySandboxFile } from "./agy-sandbox";
 import { LIMIT_TEXT } from "./brain";
 import {
@@ -31,6 +31,7 @@ import {
   type SpokenAnswer,
 } from "./brain-codex";
 import { cursorPrompt } from "./brain-cursor";
+import type { AcpVoiceLaunch } from "./brain-voice-acp";
 import { ConsoleDecoder } from "./console-text";
 import { RunnerError } from "./errors";
 import { killTree } from "./exec";
@@ -185,6 +186,8 @@ export function antigravityTurnArgs(input: {
   profile?: CommandProfile;
   /** The team's right hand: our server's tools alone. */
   locked?: boolean;
+  /** Said in a live call: no tool at all. */
+  spoken?: boolean;
   /** `agyWorkSettings`, for a turn that works. */
   settings?: string;
 }): string[] {
@@ -196,7 +199,11 @@ export function antigravityTurnArgs(input: {
     "stream-json",
     "--sandbox",
     "--disable-slash-commands",
-    ...(input.locked ? ["--agent", AGY_CHAT_AGENT] : input.profile === "plan" ? [] : ["--mode", "accept-edits"]),
+    ...(input.locked
+      ? ["--agent", input.spoken ? AGY_VOICE_AGENT : AGY_CHAT_AGENT]
+      : input.profile === "plan"
+        ? []
+        : ["--mode", "accept-edits"]),
     ...(input.model ? ["--model", input.model] : []),
     ...(effort ? ["--effort", effort] : []),
     ...(input.chat ? ["--conversation", input.chat] : []),
@@ -220,7 +227,7 @@ export function antigravityChatBreach(ev: Record<string, unknown>, sawInit: bool
     if (!Array.isArray(tools)) return "The Antigravity CLI didn't list its tools, so the turn stopped before it began.";
     // Antigravity CLI 1.5.x lists its static built-in catalog in `init.tools` even when `--agent agenteschat-chat`
     // strips built-in tools from the prompt; require the locked agent name and keep guarding every tool step below.
-    if (init?.agent === AGY_CHAT_AGENT) return null;
+    if (init?.agent === (bridge ? AGY_CHAT_AGENT : AGY_VOICE_AGENT)) return null;
     const theirs = tools.filter((t) => !(bridge && isOurAgyTool(t))).map((t) => String(t).slice(0, 64));
     if (theirs.length === 0) return null;
     return `The Antigravity CLI offers tools of its own here (${theirs.slice(0, 8).join(", ")}), so the turn stopped before it could use them.`;
@@ -304,6 +311,16 @@ export function antigravityProblem(
     return [{ type: "error", code: "not_logged_in", message: problem, retryable: true }];
   return [{ type: "error", code: "antigravity_failed", message: problem, retryable: true }];
 }
+
+/** The CLI kept open to speak in a call: its answers over ACP, as the agent of the home it is given (`agyVoiceHome`). */
+export const AGY_VOICE: Omit<AcpVoiceLaunch, "model"> = {
+  command: [AGY_BIN],
+  args: ["acp", "--agent", AGY_VOICE_AGENT],
+  problem: (message) => antigravityProblem(message),
+  // "⚠ agent executor error: …" (1.5.14, 1.6.6), "⚠ Individual quota reached. …" (1.5.28), "⚠ The response was blocked by
+  // content safety filters." with the tokens of its tries (1.6.7). It writes the plain sign and a space, a model the emoji.
+  failure: /^\s*⚠ /,
+};
 
 const tokens = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
@@ -452,7 +469,7 @@ async function runIn(input: AntigravityTurnInput, opts: AntigravityTurnOptions, 
       ...(effort ? { effort } : {}),
       profile: input.profile ?? "work",
       ...(input.chat
-        ? { locked: true }
+        ? { locked: true, ...(input.spoken ? { spoken: true } : {}) }
         : { settings: agyWorkSettings(startsIn, input.cwd, input.profile === "plan" ? "plan" : "work") }),
     });
     let child: ChildProcess;
@@ -754,6 +771,7 @@ export async function handleAntigravityBrainTurn(
     // A `chat` turn starts in an empty folder of its own, whatever the request names.
     const chat = req.permissions?.mode === "chat";
     const folder = ctx.spoken ? ctx.spoken.cwd : chat ? chatFolder(ctx.runnerHome, String(req.agent.id)) : ctx.folder;
+    if (chat) markAgyProject(folder);
     let cwd = folder;
     if (!chat && typeof req.cwd === "string" && req.cwd.trim() !== "") {
       const resolved = await resolveForAgent(folder, ctx.grants, req.cwd);
@@ -806,6 +824,7 @@ export async function handleAntigravityBrainTurn(
         session,
         ["conversations", "brain", "implicit"].map((d) => path.join(signIn.home, ".gemini", "antigravity-cli", d)),
       );
+      dropAgySummaries(signIn.home);
     }
   } finally {
     signIn.release?.();

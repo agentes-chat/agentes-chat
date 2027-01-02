@@ -19,6 +19,9 @@ const configDir = (home: string) => path.join(home, ".gemini", "config");
 /** The agent Lodi's turns run as (`--agent`): no built-in tool, our server's alone. */
 export const AGY_CHAT_AGENT = "agenteschat-chat";
 
+/** The agent a spoken answer runs as: none of the CLI's own tools or instructions. */
+export const AGY_VOICE_AGENT = "agenteschat-voice";
+
 /** How the account signs in (`auth.type`): a personal Google account, or Gemini Enterprise. */
 export type AgyAuth = "oauth-personal" | "oauth-business";
 
@@ -245,7 +248,44 @@ export const agyChatAgent = (): string =>
   ].join("\n");
 
 /**
- * Before a turn: what an earlier turn planted dropped, then our settings, our server alone and Lodi's agent written
+ * `body` is all the model is told, and it is offered no tool that does anything: `manage_task`, which lists commands
+ * left running, is the one the CLI keeps (1.5.14 and 1.6.6, whatever the file says).
+ */
+export const agyVoiceAgent = (body = "Answer with the words to be said. You have no tools."): string =>
+  [
+    "---",
+    `name: ${AGY_VOICE_AGENT}`,
+    "description: Speaks in a call.",
+    "tools: []",
+    "excludeDefaultComponents: true",
+    "mainAgent: true",
+    "subagent: false",
+    "commandExecutionPolicy: off",
+    "---",
+    body,
+    "",
+  ].join("\n");
+
+/**
+ * The home of one process that speaks (`brain-voice.ts`), `dir` its own: a copy of the account's sign-in and that agent
+ * told `body`, with no server and no hook. The words of the call it keeps go with the folder.
+ */
+export function agyVoiceHome(dir: string, signIn: AgySignIn, body: string) {
+  placeAgySignIn(dir, signIn);
+  writeIfChanged(path.join(configDir(dir), "agents", AGY_VOICE_AGENT, "agent.md"), agyVoiceAgent(body));
+}
+
+/** The CLI's lists of every conversation, a line of each in them whatever became of its own files. */
+const AGY_SUMMARIES = ["conversation_summaries.db", "jetbox_summaries_proto.pb"];
+/** Those lists go: a conversation goes on without them, and the CLI makes them again (seen on 1.6.6). */
+export function dropAgySummaries(home: string) {
+  for (const name of AGY_SUMMARIES)
+    for (const end of ["", "-wal", "-shm"])
+      rmSync(path.join(path.dirname(settingsFile(home)), name + end), { force: true });
+}
+
+/**
+ * Before a turn: what an earlier turn planted dropped, then our settings, our server alone and our agents written
  * (each only when it differs).
  */
 export function prepareAgyHome(home: string, command: string[] | undefined) {
@@ -253,4 +293,5 @@ export function prepareAgyHome(home: string, command: string[] | undefined) {
   writeAgySettings(home);
   writeIfChanged(path.join(configDir(home), "mcp_config.json"), agyMcpConfig(command));
   writeIfChanged(path.join(configDir(home), "agents", AGY_CHAT_AGENT, "agent.md"), agyChatAgent());
+  writeIfChanged(path.join(configDir(home), "agents", AGY_VOICE_AGENT, "agent.md"), agyVoiceAgent());
 }
