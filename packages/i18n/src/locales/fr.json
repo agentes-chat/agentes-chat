@@ -21168,6 +21168,8 @@
     },
     "who": {
       "title": "Qui peut l'utiliser",
+      "othersTitle": "Qui peut l'utiliser via d'autres agents",
+      "agentsHere": "Les agents qui travaillent sur cet ordinateur l'utilisent pour toute personne qui peut leur parler.",
       "everyone": "Tout le monde",
       "only": "Seulement {{name}}",
       "onlyOwner": "Seulement le propriétaire",
@@ -21178,6 +21180,7 @@
       "roles_many": "{{count}} rôles",
       "roles_other": "{{count}} rôles",
       "phoneOnly": "{{who}}, téléphone seulement",
+      "plusAgents": "{{who}}, plus les agents qui y travaillent",
       "sameAs": "Comme {{host}}",
       "sameAsMac": "Comme son Mac",
       "rolesHint": "Toute personne ayant le rôle peut l'utiliser, y compris celles qui l'obtiendront plus tard.",

@@ -181,6 +181,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Kimler kullanabilir",
         blocks: [
           "Yeni bir cihaz yalnızca sizindir: **Yalnızca ben**, siz ve sizin için çalışan ajanlar demektir. İzin verirken ya da daha sonra **Ayarlar\u00a0›\u00a0Cihazlar** içindeki sayfasından onu çalışma alanındaki herkese ya da bazı kişilere ve rollere açın.",
+          "Bir bilgisayarda bu seçim, başka yerde çalışan ajanlar için geçerlidir. O bilgisayarda çalışan bir ajan, onu kendisiyle konuşabilen herkes için kullanır: kimlerin konuşabileceğini ajanın sayfasında seçin.",
         ],
       },
       {

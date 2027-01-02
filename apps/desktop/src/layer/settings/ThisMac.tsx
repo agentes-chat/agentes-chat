@@ -30,6 +30,7 @@ import {
   SettingRow,
   Switch,
 } from "@agenteschat/ui";
+import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost, useStore } from "../../app";
@@ -328,13 +329,10 @@ export function WhoUses({
       </Section>
 
       {whoHome && whoTarget?.server && whoTarget.orgId && (
-        <Dialog
-          open
-          onOpenChange={(open) => !open && setWho(null)}
-          title={t("desktop.prefs.thisMac.pickTitle")}
-          size="sm"
-        >
+        <Dialog open onOpenChange={(open) => !open && setWho(null)} title={whoTitle(t, whoComputer)} size="sm">
           <DialogBody>
+            {/* The agents that work here use it whatever is picked: the choice below is about the others. */}
+            {whoComputer?.agentsHere && <p className="dk-help">{t("devices.who.agentsHere")}</p>}
             <Section>
               <WhoRow
                 home={whoHome}
@@ -518,6 +516,10 @@ function ServerErrorRow({
   );
 }
 
+/** "Who can use this Mac", or "… through other agents" where agents work on it: they use it whatever is picked. */
+const whoTitle = (t: TFunction, computer: ComputerDevice | null) =>
+  t(computer?.agentsHere ? "desktop.prefs.thisMac.pickTitleOthers" : "desktop.prefs.thisMac.pickTitle");
+
 /** Who in `home` may point their agents at this computer, the web's three choices; people and roles in a dialog. */
 function WhoRow({
   home,
@@ -585,6 +587,8 @@ function WhoRow({
   };
   // Someone else's agents on a computer where every agent is this OS user: what they can reach, said once.
   const wider = audience.mode !== "owner" && !computer.systemMode && user;
+  // What "Only me" means: where agents work on this computer, it holds the others alone.
+  const others = computer.agentsHere;
 
   return (
     <>
@@ -595,7 +599,9 @@ function WhoRow({
         hint={hintFor(
           t,
           title,
-          wider ? t("desktop.prefs.thisMac.wider", { user }) : t("desktop.prefs.thisMac.whoDesc"),
+          wider
+            ? t(others ? "desktop.prefs.thisMac.widerOthers" : "desktop.prefs.thisMac.wider", { user })
+            : t(others ? "desktop.prefs.thisMac.whoDescOthers" : "desktop.prefs.thisMac.whoDesc"),
         )}
         status={
           audience.mode === "people" ? (
@@ -633,6 +639,7 @@ function WhoRow({
       </SettingRow>
       {picking && (
         <PeoplePicker
+          title={whoTitle(t, computer)}
           server={server}
           orgId={orgId}
           ownerUserId={computer.ownerUserId}
@@ -656,6 +663,7 @@ const fold = (s: string) =>
 
 /** "Specific people or roles": the workspace's people (the owner always can) and roles, ticked. */
 export function PeoplePicker({
+  title,
   server,
   orgId,
   ownerUserId,
@@ -664,6 +672,7 @@ export function PeoplePicker({
   onCancel,
   onSave,
 }: {
+  title: string;
   server: string;
   orgId: string;
   ownerUserId: string | null;
@@ -709,7 +718,7 @@ export function PeoplePicker({
     <Dialog
       open
       onOpenChange={(open) => !open && !saving && onCancel()}
-      title={t("desktop.prefs.thisMac.pickTitle")}
+      title={title}
       description={t("desktop.prefs.thisMac.ownerAlways")}
       size="sm"
     >

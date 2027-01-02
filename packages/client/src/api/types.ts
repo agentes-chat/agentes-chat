@@ -11617,6 +11617,11 @@ export interface ComputerDevice {
   maintenance?: ComputerMaintenance | null;
   systemMode: boolean;
   audience: DeviceAudience;
+  /**
+   * Agents work on it: they use it for whoever may talk to them, and `audience` is about every other agent. Absent
+   * from an older server.
+   */
+  agentsHere?: boolean;
   status: DeviceStatus;
   maxTasks: number | null;
   /** Tasks start on room, not on `maxTasks`; null: the count decides (an older app). Absent from an older server. */

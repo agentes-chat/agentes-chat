@@ -82,6 +82,9 @@ const rowOf = (el: HTMLElement, title: string) =>
 const button = (root: ParentNode | undefined, text: string) =>
   [...(root?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent === text);
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]') ?? undefined;
+/** The ⓘ's text on a row: it is in the page while closed. */
+const hintOf = (row: HTMLElement | undefined) =>
+  document.getElementById(row?.querySelector("button.ac-hint")?.getAttribute("aria-describedby") ?? "")?.textContent;
 
 /** Who can use it: the workspace's ⋯, then its item, in a dialog. */
 async function openWho(el: HTMLElement, org: string) {
@@ -107,6 +110,13 @@ describe("Settings › This Mac: who uses it, and its phones", () => {
       await openWho(el, "Acme");
       await until(() => rowOf(dialog() as HTMLElement, "Acme")?.querySelector('[role="combobox"]'));
       expect(rowOf(dialog() as HTMLElement, "Acme")?.querySelector('[role="combobox"]')?.textContent).toBe("Only me");
+      // Agents work on this Mac: the choice is about the others, and the dialog says so.
+      expect(dialog()?.getAttribute("aria-labelledby")).toBeTruthy();
+      expect(dialog()?.textContent).toContain("Who can use this Mac through other agents");
+      expect(dialog()?.textContent).toContain("Agents that work on this computer use it for whoever can talk to them.");
+      expect(hintOf(rowOf(dialog() as HTMLElement, "Acme"))).toBe(
+        "Only me means other agents use it only when they work for you.",
+      );
       await act(async () => dialog()?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click());
       await until(() => !dialog());
 
@@ -133,6 +143,28 @@ describe("Settings › This Mac: who uses it, and its phones", () => {
       await act(async () => button(rowOf(el, "Sam's iPhone 16"), "Show me how")?.click());
       expect(host.layer.route).toEqual({ screen: "iphone" });
     }));
+
+  test("no agent works on this Mac: who can use it reads as it always did", () =>
+    mount(
+      SETTINGS,
+      <OneWorkspace />,
+      async (el) => {
+        await until(() => rowOf(el, "Pixel 8"));
+        await openWho(el, "Acme");
+        await until(() => rowOf(dialog() as HTMLElement, "Acme")?.querySelector('[role="combobox"]'));
+        expect(dialog()?.textContent).toContain("Who can use this Mac");
+        expect(dialog()?.textContent).not.toContain("other agents");
+        expect(dialog()?.textContent).not.toContain("Agents that work on this computer");
+        expect(hintOf(rowOf(dialog() as HTMLElement, "Acme"))).toBe("Only me means you, and agents working for you.");
+      },
+      (host) => {
+        const ask = host.siteFetch;
+        host.siteFetch = async (...args) => {
+          const answer = await ask(...args);
+          return { ...answer, body: answer.body.replace('"agentsHere":true', '"agentsHere":false') };
+        };
+      },
+    ));
 
   test("a simulator on this Mac: Start when it's off, then Shut down while it starts", () =>
     mount(SETTINGS, <OneWorkspace />, async (el, host) => {
@@ -210,6 +242,7 @@ describe("Settings › This Mac: who uses it, and its phones", () => {
     return mount(
       SETTINGS,
       <PeoplePicker
+        title="Who can use this Mac"
         server="https://agentes.tail1234.ts.net"
         orgId="org_acme"
         ownerUserId="u_sam"

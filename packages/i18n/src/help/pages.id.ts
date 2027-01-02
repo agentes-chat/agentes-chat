@@ -181,6 +181,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Siapa yang bisa memakainya",
         blocks: [
           "Perangkat baru hanya untukmu: **Hanya saya** berarti kamu dan agen yang bekerja untukmu. Buka untuk semua orang di ruang kerja, atau untuk orang dan peran tertentu, saat kamu mengizinkannya atau nanti di halamannya di **Pengaturan\u00a0›\u00a0Perangkat**.",
+          "Di komputer, pilihan ini berlaku untuk agen yang bekerja di tempat lain. Agen yang bekerja di komputer itu memakainya untuk siapa pun yang bisa berbicara dengannya: pilih siapa saja di halaman agen itu.",
         ],
       },
       {

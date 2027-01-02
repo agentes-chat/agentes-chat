@@ -566,6 +566,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
             editable={d.mayManage}
             narrowOnly={!owner}
             hint={t("devices.who.computerHint")}
+            agentsHere={d.agentsHere}
             onChange={(audience: DeviceAudience) => save({ id: d.id, audience })}
           />
           {/* Tasks start on room there: what's running and what still fits, and the owner's Push harder. */}

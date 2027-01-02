@@ -2249,6 +2249,9 @@
   "prefs.thisMac.whoDesc": {
     "value": "Only me means you, and agents working for you."
   },
+  "prefs.thisMac.whoDescOthers": {
+    "value": "Only me means other agents use it only when they work for you."
+  },
   "prefs.thisMac.whoIn": {
     "value": "Who can use it in {{org}}"
   },
@@ -2266,6 +2269,9 @@
   },
   "prefs.thisMac.pickTitle": {
     "value": "Who can use this {{device}}"
+  },
+  "prefs.thisMac.pickTitleOthers": {
+    "value": "Who can use this {{device}} through other agents"
   },
   "prefs.thisMac.search": {
     "value": "Search people"
@@ -2296,6 +2302,9 @@
   },
   "prefs.thisMac.wider": {
     "value": "Only me means you, and agents working for you. Other people's agents run as {{user}} here and can read your files."
+  },
+  "prefs.thisMac.widerOthers": {
+    "value": "Only me means other agents use it only when they work for you. Other people's agents run as {{user}} here and can read your files."
   },
   "prefs.thisMac.phoneWho": {
     "value": "{{who}} can use it"

@@ -215,6 +215,10 @@ const Computer = z
         description:
           "The agents that can't run anything there, though it is online (their isolation can't be set up, or their process won't start), since when, and what it said (only for who manages the computer). Null: none, or offline.",
       }),
+    agentsHere: z.boolean().openapi({
+      description:
+        "Agents you can see work on this computer: they use it for whoever may talk to them, and its audience is about every other agent. The assistant counts on the workspace's computer, not on the one it works on for one person.",
+    }),
     opensXcode: z.boolean().openapi({
       description: "A Mac whose agentes.chat opens Xcode and looks at its iPhone again for the iPhone guide.",
     }),

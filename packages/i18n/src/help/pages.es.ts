@@ -221,6 +221,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Quién puede usarlo",
         blocks: [
           "Un dispositivo nuevo es solo para ti: **Solo yo** significa tú y los agentes que trabajan para ti. Ábrelo a todo el espacio de trabajo, o a algunas personas y roles, al permitirlo o más adelante en su página de **Configuración\u00a0›\u00a0Dispositivos**.",
+          "En una computadora, esta opción vale para los agentes que trabajan en otro lugar. Un agente que trabaja en esa computadora la usa para quien pueda hablar con él: elige quién en la página del agente.",
         ],
       },
       {

@@ -936,12 +936,14 @@ export const desktopPtBR = {
         "Testes, builds e outros comandos do Terminal. Rodam como {{user}}, e cada um aparece em Atividade.",
       who: "Quem pode usar",
       whoDesc: "Só eu quer dizer você, e os agentes que trabalham para você.",
+      whoDescOthers: "Só eu quer dizer que os outros agentes só usam quando trabalham para você.",
       whoIn: "Quem pode usar em {{org}}",
       owner: "Só eu",
       everyone: "Todos em {{org}}",
       people: "Pessoas ou cargos específicos",
       edit: "Editar",
       pickTitle: "Quem pode usar este {{device}}",
+      pickTitleOthers: "Quem pode usar este {{device}} por meio de outros agentes",
       search: "Buscar pessoas",
       ownerAlways: "Você sempre pode usar, como dono.",
       save: "Salvar",
@@ -953,6 +955,8 @@ export const desktopPtBR = {
       iphoneSteps: "Passos no iPhone",
       wider:
         "Só eu quer dizer você, e os agentes que trabalham para você. Os agentes de outras pessoas rodam como {{user}} aqui e podem ler os seus arquivos.",
+      widerOthers:
+        "Só eu quer dizer que os outros agentes só usam quando trabalham para você. Os agentes de outras pessoas rodam como {{user}} aqui e podem ler os seus arquivos.",
       phoneWho: "{{who}} pode usar",
       signedOut: "Entre em {{server}} no app para ver quem pode usar este {{device}}.",
       phonesSignedOut: "Entre em {{server}} no app para ver os celulares neste {{device}}.",

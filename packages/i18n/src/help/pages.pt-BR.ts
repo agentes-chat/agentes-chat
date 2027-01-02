@@ -218,6 +218,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         heading: "Quem pode usar",
         blocks: [
           "Um dispositivo novo é só seu: **Só eu** quer dizer você e os agentes que trabalham para você. Abra para todo o workspace, ou para algumas pessoas e cargos, na hora de permitir ou depois, na página dele em **Configurações\u00a0›\u00a0Dispositivos**.",
+          "Num computador, essa escolha vale para os agentes que trabalham em outro lugar. Um agente que trabalha naquele computador o usa para quem puder falar com ele: escolha quem na página do agente.",
         ],
       },
       {

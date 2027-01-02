@@ -258,8 +258,11 @@ test("opening Xcode on a Mac over HTTP: its owner only; an app too old opens not
   const old = await owner(path, { json: {} });
   expect(old.status).toBe(200);
   expect(await old.json()).toEqual({ opened: false });
-  const list = (await (await owner("/devices")).json()) as { devices: { id: string; opensXcode: boolean }[] };
-  expect(list.devices.find((d) => d.id === paired.machineId)?.opensXcode).toBe(false);
+  const list = (await (await owner("/devices")).json()) as {
+    devices: { id: string; opensXcode: boolean; agentsHere: boolean }[];
+  };
+  // Nor does an agent work there.
+  expect(list.devices.find((d) => d.id === paired.machineId)).toMatchObject({ opensXcode: false, agentsHere: false });
 });
 
 test("a computer that reads its model after its hello: the list has it at once, and its size stays", async () => {

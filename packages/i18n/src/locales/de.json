@@ -20494,6 +20494,8 @@
     },
     "who": {
       "title": "Wer es nutzen darf",
+      "othersTitle": "Wer es über andere Agenten nutzen darf",
+      "agentsHere": "Agenten, die auf diesem Computer arbeiten, nutzen ihn für alle, die mit ihnen sprechen dürfen.",
       "everyone": "Alle",
       "only": "Nur {{name}}",
       "onlyOwner": "Nur der Inhaber",
@@ -20502,6 +20504,7 @@
       "roles_one": "{{count}} Rolle",
       "roles_other": "{{count}} Rollen",
       "phoneOnly": "{{who}}, nur das Handy",
+      "plusAgents": "{{who}}, dazu die Agenten darauf",
       "sameAs": "Wie {{host}}",
       "sameAsMac": "Wie sein Mac",
       "rolesHint": "Alle mit der Rolle können es nutzen, auch wer sie später bekommt.",

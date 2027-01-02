@@ -219,6 +219,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Kto może z niego korzystać",
         blocks: [
           "Nowe urządzenie jest tylko dla ciebie: **Tylko ja** oznacza ciebie i agentów, którzy dla ciebie pracują. Otwórz je dla wszystkich w przestrzeni roboczej albo dla wybranych osób i ról, gdy na nie zezwalasz, albo później na jego stronie w **Ustawienia › Urządzenia**.",
+          "W przypadku komputera ten wybór dotyczy agentów, którzy pracują gdzie indziej. Agent, który pracuje na tym komputerze, używa go dla każdego, kto może z nim rozmawiać: wybierz te osoby na stronie agenta.",
         ],
       },
       {

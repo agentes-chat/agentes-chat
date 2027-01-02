@@ -218,6 +218,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         heading: "Who can use it",
         blocks: [
           "A new device is for you alone: **Only me** means you and the agents working for you. Open it to everyone in the workspace, or to some people and roles, when you allow it or later on its page in **Settings\u00a0›\u00a0Devices**.",
+          "On a computer, this choice is about agents that work somewhere else. An agent that works on that computer uses it for whoever can talk to it: choose who on the agent's page.",
         ],
       },
       {

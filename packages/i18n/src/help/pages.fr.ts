@@ -221,6 +221,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Qui peut l’utiliser",
         blocks: [
           "Un nouvel appareil est pour vous seul\u00a0: **Moi seulement** veut dire vous et les agents qui travaillent pour vous. Ouvrez-le à tout l’espace de travail, ou à certaines personnes et certains rôles, au moment de l’autoriser ou plus tard sur sa page dans **Paramètres\u00a0›\u00a0Appareils**.",
+          "Sur un ordinateur, ce choix concerne les agents qui travaillent ailleurs. Un agent qui travaille sur cet ordinateur l’utilise pour toute personne qui peut lui parler\u00a0: choisissez qui sur la page de l’agent.",
         ],
       },
       {

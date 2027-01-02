@@ -21191,6 +21191,8 @@
     },
     "who": {
       "title": "Chi può usarlo",
+      "othersTitle": "Chi può usarlo tramite altri agenti",
+      "agentsHere": "Gli agenti che lavorano su questo computer lo usano per chiunque possa parlare con loro.",
       "everyone": "Tutti",
       "only": "Solo {{name}}",
       "onlyOwner": "Solo il proprietario",
@@ -21201,6 +21203,7 @@
       "roles_many": "{{count}} ruoli",
       "roles_other": "{{count}} ruoli",
       "phoneOnly": "{{who}}, solo il telefono",
+      "plusAgents": "{{who}}, più gli agenti che ci lavorano",
       "sameAs": "Come {{host}}",
       "sameAsMac": "Come il suo Mac",
       "rolesHint": "Chiunque abbia il ruolo può usarlo, anche chi lo riceverà in futuro.",

@@ -221,6 +221,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Wer es nutzen darf",
         blocks: [
           "Ein neues Gerät ist nur für dich: **Nur ich** heißt du und die Agenten, die für dich arbeiten. Öffne es für alle im Workspace oder für bestimmte Personen und Rollen, gleich beim Erlauben oder später auf seiner Seite unter **Einstellungen › Geräte**.",
+          "Bei einem Computer gilt diese Auswahl für Agenten, die anderswo arbeiten. Ein Agent, der auf dem Computer selbst arbeitet, nutzt ihn für alle, die mit ihm sprechen dürfen: Wer das ist, legst du auf der Seite des Agenten fest.",
         ],
       },
       {

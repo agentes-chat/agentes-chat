@@ -1037,12 +1037,16 @@ export const desktopEn = {
       commandsDesc: "Tests, builds and other Terminal commands. They run as {{user}}, and each one shows in Activity.",
       who: "Who can use it",
       whoDesc: "Only me means you, and agents working for you.",
+      /** In place of `whoDesc` where agents work on this computer: they use it for whoever can talk to them. */
+      whoDescOthers: "Only me means other agents use it only when they work for you.",
       whoIn: "Who can use it in {{org}}",
       owner: "Only me",
       everyone: "Everyone in {{org}}",
       people: "Specific people or roles",
       edit: "Edit",
       pickTitle: "Who can use this {{device}}",
+      /** In place of `pickTitle` where agents work on this computer: they use it for whoever can talk to them. */
+      pickTitleOthers: "Who can use this {{device}} through other agents",
       search: "Search people",
       ownerAlways: "You can always use it, as its owner.",
       save: "Save",
@@ -1054,6 +1058,9 @@ export const desktopEn = {
       iphoneSteps: "iPhone steps",
       wider:
         "Only me means you, and agents working for you. Other people's agents run as {{user}} here and can read your files.",
+      /** `whoDescOthers`, then the second sentence of `wider`. */
+      widerOthers:
+        "Only me means other agents use it only when they work for you. Other people's agents run as {{user}} here and can read your files.",
       phoneWho: "{{who}} can use it",
       signedOut: "Sign in to {{server}} in the app to see who can use this {{device}}.",
       phonesSignedOut: "Sign in to {{server}} in the app to see the phones on this {{device}}.",

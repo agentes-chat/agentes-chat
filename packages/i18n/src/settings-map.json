@@ -271,6 +271,7 @@
   {"screen":"devices","path":["settings.section.devices"],"page":"computers"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"devices.screen.title","hint":"devices.screen.yoursHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.description.title","hint":"devices.description.hint"},
+  {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.who.othersTitle","hint":"devices.who.phoneHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","title":"devices.who.title","hint":"devices.who.phoneHint"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"devices.renameTitle"},
   {"screen":"devices","path":["settings.section.devices"],"page":"computers","card":"devices.renameTitle","title":"devices.name"},

@@ -221,6 +221,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Wie hem mag gebruiken",
         blocks: [
           "Een nieuw apparaat is alleen voor jou: **Alleen ik** betekent jij en de agents die voor jou werken. Open het voor iedereen in de werkruimte, of voor bepaalde mensen en rollen, als je het toestaat of later op de pagina ervan in **Instellingen › Apparaten**.",
+          "Bij een computer geldt deze keuze voor agents die ergens anders werken. Een agent die op die computer zelf werkt, gebruikt hem voor iedereen die met de agent mag praten: kies wie op de pagina van de agent.",
         ],
       },
       {

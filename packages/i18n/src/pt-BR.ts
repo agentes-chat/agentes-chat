@@ -21467,6 +21467,8 @@ export const ptBR = {
     },
     who: {
       title: "Quem pode usar",
+      othersTitle: "Quem pode usar por meio de outros agentes",
+      agentsHere: "Os agentes que trabalham neste computador o usam para quem puder falar com eles.",
       everyone: "Todos",
       only: "Só {{name}}",
       onlyOwner: "Só o dono",
@@ -21475,6 +21477,7 @@ export const ptBR = {
       roles_one: "{{count}} cargo",
       roles_other: "{{count}} cargos",
       phoneOnly: "{{who}}, só o celular",
+      plusAgents: "{{who}}, mais os agentes que trabalham nele",
       sameAs: "Igual a {{host}}",
       sameAsMac: "Igual ao Mac dele",
       rolesHint: "Qualquer pessoa com o cargo pode usar, inclusive quem receber o cargo depois.",

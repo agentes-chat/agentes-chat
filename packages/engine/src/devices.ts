@@ -19,9 +19,23 @@ import {
   TASK_ROOM_PROTOCOL,
   type TaskRoomReport,
 } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, gt, inArray, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  or,
+  rowsOf,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { codingAppIds, codingApps, isDirectCodingApp } from "@agenteschat/providers/coding";
-import { AUDIENCE_MODES, type AudienceMode } from "./audience";
+import { workspaceHomeId } from "./agents";
+import { AUDIENCE_MODES, type AudienceMode, listsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
 import { announceCodeSessionById } from "./code-session-events";
 import { tellBorrowersOnly } from "./egress-share";
@@ -52,6 +66,7 @@ import {
 } from "./machines";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
+import { RIGHT_HAND } from "./right-hand";
 import { resumeRunsWaitingForMachine } from "./run-resume";
 import { closedRefusal, OrgDeletingError, orgStanding } from "./standing";
 import type { Stream, StreamInput, StreamTarget } from "./streams";
@@ -172,6 +187,12 @@ export interface ComputerDevice {
   /** Each agent works as its own OS user there (a server install). */
   systemMode: boolean;
   audience: DeviceAudience;
+  /**
+   * Agents work on it (this one is their own computer), so they use it for whoever may talk to them and `audience` is
+   * about every other agent. Only the ones the viewer may see count, all of them for its owner. The right hand counts
+   * on the workspace's computer, where it works for everyone, never on a person's own, where it works for them alone.
+   */
+  agentsHere: boolean;
   status: DeviceStatus;
   /** Background tasks it runs at once, as its runner says (`TASK_LIMIT_PROTOCOL`); null: an older one, which runs 3. */
   maxTasks: number | null;
@@ -636,6 +657,21 @@ export async function listDevices(
         : [],
     ),
   };
+  const working = await db
+    .select({
+      machineId: agents.machineId,
+      builtin: agents.builtin,
+      listed: listsAgentSql("agents", sql`${viewerUserId}::text`, membership),
+    })
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        isNull(agents.archivedAt),
+        or(inArray(agents.machineId, ids), eq(agents.builtin, RIGHT_HAND)),
+      ),
+    );
+  const home = working.some((a) => a.builtin === RIGHT_HAND) ? await workspaceHomeId(db, orgId) : null;
   const busy = new Map(running.map((r) => [r.machineId, Number(r.n)]));
   const workspaceComputer = rows.find((m) => m.kind === "managed");
   const lentNow = workspaceComputer ? egressViaNow(workspaceComputer.egressVia, now) : null;
@@ -686,6 +722,8 @@ export async function listDevices(
           : null,
       systemMode: m.executors?.mode === "system",
       audience: rule.audience,
+      agentsHere:
+        m.id === home || working.some((a) => a.machineId === m.id && (a.listed || m.pairedByUserId === viewerUserId)),
       status: computerStatus(m, busy.get(m.id) ?? 0, now),
       maintenance: shownMaintenance(m, now),
       maxTasks: m.size?.maxTasks ?? null,

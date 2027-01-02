@@ -50210,6 +50210,12 @@
   "devices.who.title": {
     "value": "Who can use it"
   },
+  "devices.who.othersTitle": {
+    "value": "Who can use it through other agents"
+  },
+  "devices.who.agentsHere": {
+    "value": "Agents that work on this computer use it for whoever can talk to them."
+  },
   "devices.who.everyone": {
     "value": "Everyone"
   },
@@ -50233,6 +50239,9 @@
   },
   "devices.who.phoneOnly": {
     "value": "{{who}}, phone only"
+  },
+  "devices.who.plusAgents": {
+    "value": "{{who}}, plus its agents"
   },
   "devices.who.sameAs": {
     "value": "Same as {{host}}"

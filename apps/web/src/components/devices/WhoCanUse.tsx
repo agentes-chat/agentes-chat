@@ -19,6 +19,7 @@ export function WhoSelect({
   narrowOnly = false,
   disabled = false,
   id,
+  label,
   size = "md",
 }: {
   value: DeviceAudience;
@@ -26,6 +27,8 @@ export function WhoSelect({
   narrowOnly?: boolean;
   disabled?: boolean;
   id?: string;
+  /** What it is called where no label names it ("Who can use it"). */
+  label?: string;
   /** A form's field (`md`, as tall as the fields beside it) or a settings row's control (`sm`). */
   size?: "md" | "sm";
 }) {
@@ -35,7 +38,7 @@ export function WhoSelect({
       id={id}
       size={size}
       align="end"
-      aria-label={id ? undefined : t("devices.who.title")}
+      aria-label={id ? undefined : (label ?? t("devices.who.title"))}
       value={value.mode}
       disabled={disabled}
       onValueChange={(mode) => onChange({ ...value, mode })}
@@ -83,6 +86,8 @@ export function WhoPicker({
 /**
  * A device page's "Who can use it" line: the select at its end and the picker under it. Read-only (the value alone)
  * for someone who may not change it; `hint` behind the ⓘ ("Sharing a phone never shares Sam's MacBook Pro.").
+ * `agentsHere`: a computer agents work on. They use it for whoever may talk to them, whatever is picked here, so the
+ * line is about every other agent and says so under its name.
  *
  * "Only some people or roles" with nobody picked is not a rule the server keeps (it stores the owner alone), so that
  * choice lives here until someone is picked: the select shows it and the picker opens. Coming from "Everyone", the
@@ -96,6 +101,7 @@ export function WhoCanUseRow({
   narrowOnly,
   editable,
   hint,
+  agentsHere = false,
   saving,
   idPrefix,
 }: {
@@ -105,6 +111,7 @@ export function WhoCanUseRow({
   narrowOnly: boolean;
   editable: boolean;
   hint?: string;
+  agentsHere?: boolean;
   saving?: boolean;
   idPrefix: string;
 }) {
@@ -118,10 +125,23 @@ export function WhoCanUseRow({
     if (nobodyYet && (value.mode === "owner" || narrowOnly)) return;
     onChange(next);
   };
+  const title = t(agentsHere ? "devices.who.othersTitle" : "devices.who.title");
   return (
     <>
-      <SettingRow id={`${idPrefix}-who`} title={t("devices.who.title")} hint={hint}>
-        <WhoSelect size="sm" value={shown} onChange={change} narrowOnly={narrowOnly} disabled={!editable || saving} />
+      <SettingRow
+        id={`${idPrefix}-who`}
+        title={title}
+        hint={hint}
+        status={agentsHere ? t("devices.who.agentsHere") : undefined}
+      >
+        <WhoSelect
+          size="sm"
+          label={title}
+          value={shown}
+          onChange={change}
+          narrowOnly={narrowOnly}
+          disabled={!editable || saving}
+        />
       </SettingRow>
       {editable && (
         <WhoPicker

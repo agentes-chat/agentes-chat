@@ -287,6 +287,14 @@ describe("who can use it", () => {
     expect(audienceWords(t, { audience: owner, ownerName: null, belongsToWorkspace: true }).text).toBe("Everyone");
   });
 
+  test("in words, a computer agents work on counts them in, unless it is everyone's already", () => {
+    const words = (audience: DeviceAudience) =>
+      audienceWords(t, { audience, ownerName: "Sam Rivera", agentsHere: true }).text;
+    expect(words(owner)).toBe("Only Sam, plus its agents");
+    expect(words(people(["a", "b"], ["r"]))).toBe("2 people, 1 role, plus its agents");
+    expect(words(everyone)).toBe("Everyone");
+  });
+
   test("an admin only narrows", () => {
     expect(narrowsAudience(everyone, people(["a"]))).toBe(true);
     expect(narrowsAudience(people(["a", "b"]), people(["a"]))).toBe(true);
@@ -402,7 +410,10 @@ describe("the list", () => {
   test("who can use it, as a row's words", () => {
     const owner = { mode: "owner" as const, userIds: [], roleIds: [] };
     expect(accessText(t, computer({ id: "m", audience: owner }), "Sam Rivera")).toBe("Only Sam");
-    const mac = computer({ id: "m", audience: owner });
+    const mac = computer({ id: "m", audience: owner, agentsHere: true });
+    expect(accessText(t, mac, "Sam Rivera")).toBe("Only Sam, plus its agents");
+    // Its phones have a rule of their own that every agent keeps to.
+    expect(accessText(t, phone({ id: "p", audience: owner }), "Sam Rivera", mac)).toBe("Only Sam");
     expect(accessText(t, phone({ id: "p", audience: null }), "Sam Rivera", mac)).toBeNull();
   });
 

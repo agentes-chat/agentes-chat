@@ -65,6 +65,7 @@ export function createFakeSite(
       spill: { own: true },
       systemMode: false,
       audience: ONLY_ME,
+      agentsHere: true,
       status: { kind: "ready" },
       maxTasks: 3,
       toolchains: { xcode: "27.0", java: "21", adb: "36.0.2" },

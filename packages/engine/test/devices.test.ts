@@ -38,6 +38,7 @@ import {
   requestTimeoutMs,
   setAgentComputerTarget,
   setDevicesHelp,
+  setSeatPlace,
   setWorkspaceComputers,
   startWifiPairing,
   stopPhone,
@@ -126,6 +127,43 @@ test("the list reports command access only for a computer shared beyond a single
   const access = { folders: [], tools: { claude: false, codex: false, commands: false } };
   await f.db.update(schema.machines).set({ access }).where(machine);
   expect(await device(rui.id)).toMatchObject({ mayUse: true, commandsAllowed: false });
+});
+
+test("the list says where agents work: theirs count for whoever may see them, one's own assistant for nobody", async () => {
+  f = await setup({ rightHand: true });
+  const rui = await addMember(f.db, f.org.id, "member", "rui");
+  const mac = await pair(f.owner.id, "MacBook");
+  const worked = async (userId: string) =>
+    Object.fromEntries((await listDevices(f.db, f.org.id, userId)).devices.map((d) => [d.name, d.agentsHere]));
+  expect(await worked(f.owner.id)).toEqual({ MacBook: false });
+
+  // The owner's own assistant works there for them alone: "Only me" stays true.
+  await setSeatPlace(f.db, f.org.id, f.owner.id, mac);
+  const agents = (await listMachines(f.db, f.owner.id, f.org.id)).find((m) => m.id === mac)?.agents;
+  expect(agents).toHaveLength(1);
+  expect(await worked(f.owner.id)).toEqual({ MacBook: false });
+
+  // An agent whose computer it is uses it for whoever may talk to it.
+  const agent = eq(schema.agents.id, f.agent.id);
+  await f.db.update(schema.agents).set({ machineId: mac }).where(agent);
+  expect(await worked(f.owner.id)).toEqual({ MacBook: true });
+  expect(await worked(rui.id)).toEqual({ MacBook: true });
+  // One a member may not see isn't given away; whoever connected the computer always knows.
+  await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(agent);
+  expect(await worked(rui.id)).toEqual({ MacBook: false });
+  await f.db.update(schema.agents).set({ ownerUserId: rui.id }).where(agent);
+  expect(await worked(rui.id)).toEqual({ MacBook: true });
+  expect(await worked(f.owner.id)).toEqual({ MacBook: true });
+  await f.db.update(schema.agents).set({ archivedAt: new Date() }).where(agent);
+  expect(await worked(f.owner.id)).toEqual({ MacBook: false });
+
+  // On the workspace's computer the assistant works for everyone.
+  const managed = await issueManagedMachine({ db: f.db }, f.org.id, { name: "Acme computer" });
+  await f.db
+    .update(schema.machines)
+    .set({ tokenHash: "fake-token-hash-home" })
+    .where(eq(schema.machines.id, managed?.machineId ?? ""));
+  expect(await worked(rui.id)).toEqual({ "Acme computer": true, MacBook: false });
 });
 
 test("the list: the workspace's computer first, each computer's status, its phones, and who may use or change them", async () => {

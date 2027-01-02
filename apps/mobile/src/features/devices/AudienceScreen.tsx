@@ -67,6 +67,7 @@ export function DeviceAudienceScreen({ deviceId }: { deviceId: string }) {
       saved={device.audience ?? computer.audience}
       singleUser={!phone && computer.machineKind === "connected" && !computer.systemMode}
       hostName={computer.name}
+      agentsHere={!phone && Boolean(computer.agentsHere)}
     />
   );
 }
@@ -79,6 +80,7 @@ function AudienceForm({
   saved,
   singleUser,
   hostName,
+  agentsHere,
 }: {
   deviceId: string;
   phone: boolean;
@@ -87,6 +89,8 @@ function AudienceForm({
   saved: DeviceAudience;
   singleUser: boolean;
   hostName: string;
+  /** A computer agents work on: they use it for whoever may talk to them, so this is about every other agent. */
+  agentsHere: boolean;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -141,7 +145,7 @@ function AudienceForm({
       : null;
   return (
     <SettingsPage
-      title={t("mobile.devices.audience.label")}
+      title={t(agentsHere ? "devices.who.othersTitle" : "mobile.devices.audience.label")}
       subtitle={name}
       locked={save.isPending}
       action={{ label: t("common.save"), onPress: submit, disabled: !valid || !changed || save.isPending }}
@@ -160,6 +164,7 @@ function AudienceForm({
         ))}
       </GroupedList>
       {mine ? null : <GroupedFooter>{t("mobile.devices.audience.narrowOnly", { name: ownerName })}</GroupedFooter>}
+      {agentsHere ? <GroupedFooter>{t("devices.who.agentsHere")}</GroupedFooter> : null}
       {warning ? <GroupedFooter>{warning}</GroupedFooter> : null}
       {audience.mode === "people" ? (
         <>

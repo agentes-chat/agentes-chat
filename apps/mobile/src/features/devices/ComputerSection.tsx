@@ -129,8 +129,10 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
               />
             ) : null}
             <GroupedRow
-              label={t("mobile.devices.audience.label")}
+              label={t(d.agentsHere ? "devices.who.othersTitle" : "mobile.devices.audience.label")}
               value={audienceText(d.audience, d.ownerUserId)}
+              // The agents that work here use it for whoever may talk to them: the choice is about every other agent.
+              {...(d.agentsHere ? { labelLines: 0, status: t("devices.who.agentsHere") } : {})}
               {...(d.mayManage
                 ? {
                     chevron: true,

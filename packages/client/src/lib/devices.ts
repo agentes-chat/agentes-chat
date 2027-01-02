@@ -511,7 +511,8 @@ const RANK = { owner: 0, people: 1, everyone: 2 } as const;
 /**
  * Who may point their agents at it, short: "Everyone", "Only Sam", "2 people, 1 role", "Same as Sam's MacBook Pro"
  * (an iPhone follows its Mac, the only phone that does), and ", phone only" on a phone shared wider than its computer. A workspace device
- * nobody owns under "only the owner" reads as everyone, as the server applies it.
+ * nobody owns under "only the owner" reads as everyone, as the server applies it. The rule is about agents that work
+ * elsewhere: the ones that work on a computer use it for whoever may talk to them (`agentsHere`: ", plus its agents").
  */
 export function audienceWords(
   t: TFunction,
@@ -520,6 +521,8 @@ export function audienceWords(
     ownerName: string | null;
     belongsToWorkspace?: boolean;
     host?: { name: string; audience: DeviceAudience } | null;
+    /** A computer agents work on: a rule narrower than everyone says they use it too. */
+    agentsHere?: boolean;
     /** A list row's narrow column: "Same as its Mac" in place of the Mac's name. */
     short?: boolean;
   },
@@ -545,13 +548,17 @@ export function audienceWords(
             .filter(Boolean)
             .join(", ") || t("devices.who.onlyOwner");
   if (d.host && RANK[mode] > RANK[d.host.audience.mode]) text = t("devices.who.phoneOnly", { who: text });
+  if (d.agentsHere && mode !== "everyone") text = t("devices.who.plusAgents", { who: text });
   return {
     icon: mode === "everyone" ? "audienceEveryone" : mode === "owner" ? "audienceOwner" : "audiencePeople",
     text,
   };
 }
 
-/** A list row's access words ("Everyone", "Only Sam"); null for a phone that follows its Mac, as its place says. */
+/**
+ * A list row's access words ("Everyone", "Only Sam", "Only Sam, plus its agents" on a computer agents work on); null
+ * for a phone that follows its Mac, as its place says.
+ */
 export const accessText = (
   t: TFunction,
   d: ComputerDevice | PhoneDevice,
@@ -564,6 +571,7 @@ export const accessText = (
         ownerName,
         belongsToWorkspace: "belongsToWorkspace" in d ? d.belongsToWorkspace : host?.belongsToWorkspace,
         host: host ? { name: host.name, audience: host.audience } : null,
+        agentsHere: "agentsHere" in d && d.agentsHere,
         short: true,
       }).text
     : null;

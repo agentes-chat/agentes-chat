@@ -20556,6 +20556,8 @@
     },
     "who": {
       "title": "Wie het mag gebruiken",
+      "othersTitle": "Wie het via andere agents mag gebruiken",
+      "agentsHere": "Agents die op deze computer werken, gebruiken hem voor iedereen die met ze mag praten.",
       "everyone": "Iedereen",
       "only": "Alleen {{name}}",
       "onlyOwner": "Alleen de eigenaar",
@@ -20564,6 +20566,7 @@
       "roles_one": "{{count}} rol",
       "roles_other": "{{count}} rollen",
       "phoneOnly": "{{who}}, alleen de telefoon",
+      "plusAgents": "{{who}}, plus de agents erop",
       "sameAs": "Zelfde als {{host}}",
       "sameAsMac": "Zelfde als zijn Mac",
       "rolesHint": "Iedereen met de rol kan het gebruiken, ook wie die later krijgt.",

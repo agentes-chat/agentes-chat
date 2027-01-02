@@ -2076,6 +2076,42 @@ describe("A device's page", () => {
     ]);
   });
 
+  /** The fixture's list, with agents working on Sam's Mac. */
+  const workedOn = () => {
+    const list = acmeDevices();
+    for (const d of list.devices) d.agentsHere = d.id === MAC;
+    return list;
+  };
+
+  test("a computer agents work on: who can use it is about other agents, and the line under it says so", async () => {
+    const line = "Agents that work on this computer use it for whoever can talk to them.";
+    const app = await open(`/org/${ORG_ID}/settings/devices/${MAC}`);
+    // No agent works there: the plain question, true as it reads.
+    expect(screen().getByRole("combobox", { name: "Who can use it" }).textContent).toBe("Only the owner");
+    expect(document.body.textContent).not.toContain(line);
+
+    app.devices.set(workedOn());
+    await refetch(app.services);
+    const select = screen().getByRole("combobox", { name: "Who can use it through other agents" });
+    expect(select.textContent).toBe("Only the owner");
+    expect(select.closest(".ac-setrow")?.textContent).toContain(line);
+    expect(screen().queryByRole("combobox", { name: "Who can use it" })).toBeNull();
+  });
+
+  test("the list counts in the agents that work on a computer, never on its phones", async () => {
+    const app = await open(`/org/${ORG_ID}/settings/devices`);
+    const kind = (name: string) =>
+      [...document.querySelectorAll(".dv-row")]
+        .find((r) => r.querySelector(".dv-row__name")?.textContent === name)
+        ?.querySelector(".dv-row__kind")?.textContent;
+    const before = ["Pixel 8", "Sam's iPhone 16", "Ana's iMac"].map(kind);
+    expect(kind("Sam's MacBook Pro")).toBe("macOS · Only Sam");
+    app.devices.set(workedOn());
+    await refetch(app.services);
+    expect(kind("Sam's MacBook Pro")).toBe("macOS · Only Sam, plus its agents");
+    expect(["Pixel 8", "Sam's iPhone 16", "Ana's iMac"].map(kind)).toEqual(before);
+  });
+
   test("an admin on someone's computer may only narrow who can use it", async () => {
     await open(`/org/${ORG_ID}/settings/devices/${IMAC}`);
     const select = screen().getByRole("combobox", { name: "Who can use it" });
