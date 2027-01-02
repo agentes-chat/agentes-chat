@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { meWithRole } from "../../test/fake-api";
 import { FAKE_BRAIN_OPTIONS } from "../../test/fakes/missions";
 import { routineRun } from "../../test/fakes/planning";
-import { ORG_ID, screen, storyI18n } from "../app";
+import { GENERAL_ID, ORG_ID, screen, storyI18n } from "../app";
 import { allowHabits, SCRIPT_RUNS, SCRIPTED, scripted } from "./routine-script";
 
 const meta = {
@@ -473,3 +473,50 @@ export const RoutineScriptRuns: StoryObj = {
   }),
   parameters: { layout: "fullscreen", ...scriptCovers },
 };
+
+/** An agent in no channel the viewer can deliver to: the destination says so and offers DM and Drive. */
+export const DestinationEmpty: StoryObj = screen(path, {
+  prepare: (api) => {
+    api.agents.channels = async () => [];
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openNew(context);
+    await expect(await page().findByText(t("routines.form.noChannels"))).toBeVisible();
+  },
+});
+
+/** A saved channel the routine's agent can no longer deliver to: Unavailable, asking for another. */
+export const DestinationUnavailable: StoryObj = screen(path, {
+  prepare: (api) => {
+    const list = api.routines.list;
+    api.routines.list = async (orgId) =>
+      (await list(orgId)).map((r) =>
+        r.name === "Weekly summary" ? { ...r, target: { type: "channel" as const, channelId: GENERAL_ID } } : r,
+      );
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openWeekly();
+    await expect(await page().findByText(t("routines.panel.whereUnavailable"))).toBeVisible();
+    await expect(await page().findByRole("combobox", { name: t("routines.panel.where") })).toHaveTextContent(
+      t("routines.target.unavailable"),
+    );
+  },
+});
+
+/** While the agent's channels load, the destination says so and stays off. */
+export const DestinationLoading: StoryObj = screen(path, {
+  prepare: (api) => {
+    api.agents.channels = () => new Promise(() => {});
+  },
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    await openNew(context);
+    // The read behind the field never answers here: hold the picture on its loading state.
+    (
+      context.loaded.app as unknown as { services: { queryClient: { isFetching: () => number } } }
+    ).services.queryClient.isFetching = () => 0;
+    await expect(await page().findByText(t("common.loading"))).toBeVisible();
+  },
+});

@@ -25255,6 +25255,9 @@
   "routines.target.widgetNamed": {
     "value": "The widget “{{title}}”"
   },
+  "routines.target.unavailable": {
+    "value": "Unavailable"
+  },
   "routines.toldThere.and": {
     "value": "And on {{surface}}"
   },
@@ -25422,6 +25425,9 @@
   },
   "routines.panel.where": {
     "value": "Where it delivers"
+  },
+  "routines.panel.whereUnavailable": {
+    "value": "This destination is no longer available. Choose another."
   },
   "routines.panel.runs": {
     "value": "Runs"
@@ -26073,6 +26079,12 @@
   },
   "routines.form.noAgents": {
     "value": "Create an agent before creating a routine."
+  },
+  "routines.form.noChannels": {
+    "value": "This agent isn't in a channel you can deliver to. Choose a DM or a Drive document."
+  },
+  "routines.form.wherePlaceholder": {
+    "value": "Choose where it delivers"
   },
   "routines.form.noTelegram": {
     "value": "Connect a Telegram bot first."

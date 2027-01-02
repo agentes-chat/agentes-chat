@@ -10042,7 +10042,8 @@
       "dmShort": "DM",
       "artifactShort": "Drive",
       "widget": "Widget dasbor",
-      "widgetNamed": "Widget “{{title}}”"
+      "widgetNamed": "Widget “{{title}}”",
+      "unavailable": "Tidak tersedia"
     },
     "toldThere": {
       "and": "Dan di {{surface}}",
@@ -10111,6 +10112,7 @@
       "what_female": "Yang dilakukan {{name}}",
       "when": "Kapan",
       "where": "Dikirim ke mana",
+      "whereUnavailable": "Tujuan ini tidak lagi tersedia. Pilih yang lain.",
       "runs": "Riwayat proses",
       "firstRun": "Yang pertama {{when}}.",
       "eventEvery": "Berjalan setiap kali peristiwanya datang.",
@@ -10426,6 +10428,8 @@
       "created": "Rutinitas dibuat.",
       "required": "Sebutkan apa yang harus dikerjakan agen.",
       "noAgents": "Buat agen dulu sebelum membuat rutinitas.",
+      "noChannels": "Agen ini tidak berada di kanal yang bisa kamu kirimi. Pilih DM atau dokumen di Drive.",
+      "wherePlaceholder": "Pilih tempat pengiriman",
       "noTelegram": "Hubungkan bot Telegram dulu.",
       "parseError": {
         "schedule_unreadable": "Periodenya tidak terbaca. Coba “setiap 2 minggu hari Senin pukul 9 pagi”.",
