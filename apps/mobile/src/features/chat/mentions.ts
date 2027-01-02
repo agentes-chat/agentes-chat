@@ -7,6 +7,7 @@
 import type { Agent } from "@agenteschat/client";
 import { channelQuery, insertChannelRef } from "@agenteschat/client/lib/channel-refs";
 import { mentionReaches } from "@agenteschat/client/lib/right-hand";
+import { skillAsk } from "@agenteschat/client/lib/skills";
 
 /** Lowercase, accent-free: "João" → "joao" (same length for composed text). */
 export const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -146,7 +147,7 @@ export function splitMatch(value: string, range: { start: number; end: number } 
  */
 const REF_WINDOW = 128;
 
-/** What a pick replaces: where it starts, what follows its sign, and the sign when it isn't "@". */
+/** What a pick replaces: where it starts, what follows its sign (all of a "/" ask), and the sign when it isn't "@". */
 interface RefToken {
   start: number;
   query: string;
@@ -154,17 +155,17 @@ interface RefToken {
 }
 
 /**
- * The "#channel" or "@who" being typed right before the caret, or the "/word" that is the whole message so far (as the
- * web's commands); null when none.
+ * The "#channel" or "@who" being typed right before the caret, else the "/word" or "@who /word" that is the whole
+ * message so far (`skillAsk`); null when none.
  */
 export function refQuery(text: string, caret: number): RefToken | null {
-  if (/^\/\S*$/.test(text)) return { start: 0, query: text.slice(1), sigil: "/" };
   const from = Math.max(0, caret - REF_WINDOW);
   // A window that starts inside the text never reads as its start: no token is long enough to fill it.
   const head = text.slice(from, caret);
   const channel = channelQuery(head, head.length);
   const token = channel ? { ...channel, sigil: "#" as const } : mentionQuery(head, head.length);
-  return token && from > 0 ? { ...token, start: token.start + from } : token;
+  if (!token) return skillAsk(text) && { start: 0, query: text, sigil: "/" };
+  return from > 0 ? { ...token, start: token.start + from } : token;
 }
 
 /** The text after a pick: "#name " for a channel, "@handle " for someone, for a skill the words that ask for it. */

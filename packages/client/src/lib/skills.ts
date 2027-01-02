@@ -377,6 +377,23 @@ export function skillsInRun<T extends Pick<Skill, "name" | "ownerUserId"> & { en
   return usable.filter((s) => s.ownerUserId || !own.has(s.name));
 }
 
+/** The whole message while it is only "/word", or "@handle /word" to ask that agent alone (`handle` "" without one). */
+export function skillAsk(text: string): { handle: string; query: string } | null {
+  const m = /^(?:@(\S+) +)?\/(\S*)$/.exec(text);
+  return m && { handle: m[1] ?? "", query: m[2] ?? "" };
+}
+
+/** Whose skills it lists: the agent whose conversation it is, else all `here`, or the one of them named. No ask, nobody's. */
+export function skillAgents<A extends { handle: string }>(
+  handle: string | undefined,
+  here: readonly A[],
+  dmAgent?: A,
+): readonly A[] {
+  if (handle === undefined) return [];
+  const all = dmAgent ? [dmAgent] : here;
+  return handle ? all.filter((a) => a.handle.toLowerCase() === handle.toLowerCase()) : all;
+}
+
 /** Whether Skills shows "Equipe | Pessoal": a workspace of one person keeps one library, unless personal ones exist. */
 export const skillsSplit = ownerTabsShown;
 

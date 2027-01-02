@@ -88,6 +88,9 @@ export interface ComposerMentions {
   listLabel: string;
 }
 
+/** "/" commands open only while the box is just "/word" or "@handle /word" (no space yet). */
+const SLASH = /^(?:@\S+ +)?\/(\S*)$/;
+
 /** A "/" command: picking it runs `onPick` (or puts `insert` in the box). */
 export interface ComposerCommand {
   key: string;
@@ -98,6 +101,8 @@ export interface ComposerCommand {
   leading?: ReactNode;
   /** Text that replaces the box (e.g. "/relatório "). Defaults to `${label} `. */
   insert?: string;
+  /** Consecutive commands with the same group get a heading. */
+  group?: string;
   onPick?: () => void;
 }
 
@@ -195,7 +200,7 @@ export interface ComposerProps {
   onFocus?: () => void;
   /** "@" autocomplete (combobox pattern on the text box). */
   mentions?: ComposerMentions;
-  /** "/" at the start of the box opens these commands (same combobox). */
+  /** "/" at the start of the box, or right after an "@handle ", opens these commands (same combobox). */
   commands?: ComposerCommands;
   /** `[[` autocompletes (e.g. wiki pages): `insert` is the title put inside `[[…]]`. */
   links?: ComposerMentions;
@@ -773,8 +778,7 @@ export function Composer({
   const files = (list: FileList | null | undefined) => Array.from(list ?? []);
   const hasFiles = (e: DragEvent) => dragsFiles(e.dataTransfer);
 
-  // "/" commands: only while the box is just "/word" (no space yet).
-  const slash = commands ? /^\/(\S*)$/.exec(value) : null;
+  const slash = commands ? SLASH.exec(value) : null;
   const slashItems: ComposerSuggestion[] =
     slash && dismissed !== -1
       ? (commands?.list
@@ -785,6 +789,7 @@ export function Composer({
             label: c.label,
             description: c.description,
             leading: c.leading,
+            group: c.group,
           })) ?? [])
       : [];
   const mentionItems = mentions && token && token.start !== dismissed ? mentions.search(token.query) : [];
@@ -818,6 +823,10 @@ export function Composer({
   const isEmoji = !isSlash && !isLink && !isChannel && emojiItems.length > 0;
   const open = items.length > 0;
   const current = Math.min(active, Math.max(0, items.length - 1));
+  // The arrows take a long list along.
+  useEffect(() => {
+    if (open) document.getElementById(`${listId}-${current}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, listId, current]);
 
   const track = (text: string, caret: number) => {
     if (lastTracked.current?.text === text && lastTracked.current.caret === caret) return;
@@ -856,6 +865,8 @@ export function Composer({
   };
 
   const pick = (item: ComposerSuggestion) => {
+    // The next list ("@ada " then "/") starts at its first.
+    setActive(0);
     if (isSlash) {
       const command = commands?.list.find((c) => c.key === item.key);
       caretAfter.current = item.insert.length;
@@ -1141,7 +1152,7 @@ export function Composer({
       value={value}
       disabled={disabled}
       onChange={(e) => {
-        if (dismissed === -1 && !e.target.value.startsWith("/")) setDismissed(null);
+        if (dismissed === -1 && !SLASH.test(e.target.value)) setDismissed(null);
         onChange(e.target.value);
         track(e.target.value, e.target.selectionStart ?? e.target.value.length);
         notePicked(e.target.selectionStart ?? 0, e.target.selectionEnd ?? 0);

@@ -107,6 +107,7 @@ import {
   withSidebarPlace,
 } from "../lib/sidebar-items";
 import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-view";
+import { skillsInRun } from "../lib/skills";
 import { playSound } from "../lib/sounds";
 import { nobodyAnswers, silenceOf, someKeepOut, type TalkPlace } from "../lib/talk-asks";
 import type { TeamWeekAct } from "../lib/team-week";
@@ -8893,15 +8894,23 @@ export const useSkill = (orgId: string, id: string | null) => {
   });
 };
 
-export const useAgentSkills = (orgId: string, agentId: string, enabled = true) => {
+const agentSkillsQuery = (api: ApiClient, orgId: string, agentId: string) => ({
+  queryKey: keys.agentSkills(orgId, agentId),
+  queryFn: () => api.skills.forAgent(orgId, agentId),
+  retry: false,
+});
+
+export const useAgentSkills = (orgId: string, agentId: string, enabled = true) =>
+  useQuery({ ...agentSkillsQuery(useApi(), orgId, agentId), enabled });
+
+/** What each of these agents can use when `userId` speaks to it (`skillsInRun`), in the agents' order. */
+export function useSkillsInRun(orgId: string, agents: readonly Agent[], userId: string) {
   const api = useApi();
-  return useQuery({
-    queryKey: keys.agentSkills(orgId, agentId),
-    queryFn: () => api.skills.forAgent(orgId, agentId),
-    enabled,
-    retry: false,
-  });
-};
+  const per = useQueries({ queries: agents.map((a) => agentSkillsQuery(api, orgId, a.id)) });
+  // All at once: one agent's coming in late would push another's from under the person's pick.
+  if (per.some((q) => q.isPending)) return [];
+  return agents.flatMap((agent, i) => skillsInRun(per[i]?.data ?? [], userId).map((skill) => ({ agent, skill })));
+}
 
 /** Skills the agent made from its own how-tos ("Aprendizados"); empty on a server without them. */
 export const useLearnedSkills = (orgId: string, agentId: string) => {
@@ -9004,11 +9013,7 @@ export function useSkillUsage(orgId: string, enabled: boolean) {
   const agents = useAgents(orgId);
   const list = enabled ? (agents.data ?? []) : [];
   const per = useQueries({
-    queries: list.map((a) => ({
-      queryKey: keys.agentSkills(orgId, a.id),
-      queryFn: () => api.skills.forAgent(orgId, a.id),
-      retry: false,
-    })),
+    queries: list.map((a) => agentSkillsQuery(api, orgId, a.id)),
   });
   const usage = new Map<string, { id: string; name: string }[]>();
   per.forEach((q, i) => {

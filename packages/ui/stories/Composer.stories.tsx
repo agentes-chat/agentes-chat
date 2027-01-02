@@ -385,6 +385,22 @@ export const CommandsOpen: Story = {
     await expect(await within(document.body).findByRole("listbox", { name: "Commands" })).toBeVisible();
   },
 };
+/** Several agents asked at once: the box's own commands, then each agent's skills under its name. */
+export const CommandsByAgent: Story = {
+  name: "Commands by agent",
+  args: {
+    commands: {
+      listLabel: "Commands",
+      list: [
+        { key: "report", label: "/report", description: "Ada builds a document" },
+        { key: "ada:notes", label: "/notes", description: "Writes what a meeting decided", group: "Ada" },
+        { key: "ada:review", label: "/review", description: "Reads a pull request", group: "Ada" },
+        { key: "atlas:notes", label: "/notes", description: "Writes what a meeting decided", group: "Atlas" },
+      ],
+    },
+  },
+  play: CommandsOpen.play,
+};
 export const ChannelsOpen: Story = {
   name: "Channels open",
   args: {

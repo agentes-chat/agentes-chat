@@ -13,6 +13,8 @@ import {
   hiddenRepoText,
   searchRepos,
   searchSkills,
+  skillAgents,
+  skillAsk,
   skillBodyToRead,
   skillLine,
   skillPendingViews,
@@ -48,6 +50,24 @@ test("an agent's skills for one person: those on, the team's and their own, whos
   ];
   expect(skillsInRun(list, "ana").map((s) => s.id)).toEqual(["mine", "deploy"]);
   expect(skillsInRun(list, "bob").map((s) => s.id)).toEqual(["team", "theirs", "deploy"]);
+});
+
+test('a "/" asks for a skill only while it is the whole message, of one agent once a handle comes before it', () => {
+  expect(skillAsk("/")).toEqual({ handle: "", query: "" });
+  expect(skillAsk("/no")).toEqual({ handle: "", query: "no" });
+  expect(skillAsk("@ada /no")).toEqual({ handle: "ada", query: "no" });
+  for (const text of ["", "@ada", "@ada ", "@ada/no", "see /no", "/no now", "@ada see /no", "@ada @atlas /no"])
+    expect(skillAsk(text)).toBeNull();
+});
+
+test('a "/" speaks to the agent whose conversation it is, else to everyone here, or to the one of them named', () => {
+  const [ada, atlas] = [{ handle: "Ada" }, { handle: "atlas" }];
+  expect(skillAgents("", [ada, atlas])).toEqual([ada, atlas]);
+  expect(skillAgents("aDa", [ada, atlas])).toEqual([ada]);
+  expect(skillAgents("theo", [ada, atlas])).toEqual([]);
+  expect(skillAgents("", [ada, atlas], atlas)).toEqual([atlas]);
+  expect(skillAgents("atlas", [], atlas)).toEqual([atlas]);
+  expect(skillAgents(undefined, [ada, atlas], atlas)).toEqual([]);
 });
 
 test("a skill for people: the name and the line written for them, its own name and its first line until then", () => {

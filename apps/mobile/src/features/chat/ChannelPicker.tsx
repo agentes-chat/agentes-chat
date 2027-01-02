@@ -41,11 +41,7 @@ export function ChannelPicker({ query, pick }: { query: string; pick: (name: str
           const first = s.app.name !== sessions[i - 1]?.app.name;
           return (
             <Fragment key={`${s.connectionId}:${s.id}`}>
-              {first ? (
-                <Text variant="caption" style={[styles.heading, { color: c.faint }]}>
-                  {t("coding.session.mine", { app: s.app.name })}
-                </Text>
-              ) : null}
+              {first ? <PickerHeading>{t("coding.session.mine", { app: s.app.name })}</PickerHeading> : null}
               <RowPressable
                 onPress={() => pick(s.handle)}
                 accessibilityRole="button"
@@ -70,6 +66,15 @@ export function ChannelPicker({ query, pick }: { query: string; pick: (name: str
         })}
       </ScrollView>
     </ComposerPopover>
+  );
+}
+
+/** What the rows under it have in common: their app, their agent. */
+export function PickerHeading({ children }: { children: string }) {
+  return (
+    <Text variant="caption" style={[styles.heading, { color: useTheme().colors.faint }]}>
+      {children}
+    </Text>
   );
 }
 
