@@ -42,6 +42,9 @@ services:
       # Postgres 18 images keep their data in /var/lib/postgresql/18/docker, under this mount.
       - pgdata:/var/lib/postgresql
     restart: unless-stopped
+    # Not PID 1: Postgres would inherit what a killed health check or `docker compose exec` leaves behind, and it takes
+    # such a process's exit code 2 (pg_isready with no answer) for a crash of its own, and drops every connection.
+    init: true
     healthcheck:
       # Over TCP: on first start the init server listens only on the Unix socket, then restarts.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U agentes -d agentes"]

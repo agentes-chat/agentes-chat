@@ -1275,6 +1275,10 @@ jobs:
           curl -fs -b cookies.txt -H "Origin: $URL" -H 'Content-Type: application/json' -d '{"name":"CI"}' \
             "$URL/api/app/organizations" | jq -e '.generalChannelId'
           test "$(signup second@ci.invalid)" = 403
+          # What a killed health check leaves behind: a process whose parent is gone, ending with 2, as pg_isready does
+          # with no answer. A session open meanwhile goes on: Postgres didn't take it for a crash of its own.
+          docker compose exec -T postgres sh -c '(sleep 3; exit 2) >/dev/null 2>&1 &'
+          docker compose exec -T postgres psql -U agentes -d agentes -c 'select pg_sleep(5)'
           # Separate commands: bash -e ignores a failure on the left of &&.
           curl -fs "$URL/" -o index.html
           grep -q 'id="root"' index.html
