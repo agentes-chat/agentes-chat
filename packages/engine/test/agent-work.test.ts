@@ -192,6 +192,8 @@ describe("work one agent handed another (ADR 0084 addendum)", () => {
     expect(await workOf(f.owner.id, infra.id)).toMatchObject({ state: "approval", ask: null });
     const theirs = await workOf(caio.id, infra.id);
     expect(theirs).toMatchObject({ state: "approval", ask: null });
+    expect(theirs?.action).toBeUndefined();
+    expect((await workOf(bia.id, infra.id))?.action?.approvalId).toBeTruthy();
     // Waiting counts from when the wait began, not from the hand-off.
     expect(Date.now() - Date.parse(theirs?.since ?? "")).toBeGreaterThanOrEqual(170_000);
 
@@ -213,6 +215,27 @@ describe("work one agent handed another (ADR 0084 addendum)", () => {
     expect(await workOf(caio.id, infra.id)).toMatchObject({ state: "you", ask: "approval" });
     expect(await workOf(bia.id, infra.id)).toMatchObject({ state: "approval" });
     expect(await workOf(f.owner.id, infra.id)).toMatchObject({ state: "approval" });
+  });
+
+  test("the pending card belongs to the run and the viewer, even on a hand-off", async () => {
+    f = await setup();
+    const { infra, helper } = await delegated();
+    await f.db.update(schema.agentRuns).set({ status: "waiting_input" }).where(eq(schema.agentRuns.id, helper.id));
+    const messageId = Bun.randomUUIDv7();
+    await f.db.insert(schema.agentQuestions).values({
+      orgId: f.org.id,
+      runId: helper.id,
+      agentId: infra.id,
+      channelId: f.general.id,
+      requestedForUserId: f.owner.id,
+      messageId,
+      toolUseId: "question",
+      text: "Ready?",
+      expiresAt: new Date(Date.now() + 3600_000),
+    });
+    expect((await workOf(f.owner.id, infra.id))?.action).toMatchObject({ messageId, channelId: f.general.id });
+    const other = await addMember(f.db, f.org.id, "member", "other");
+    expect((await workOf(other.id, infra.id))?.action).toBeUndefined();
   });
 
   test("a wait's clock holds while people write: from its question, and a run in line from when it was made", async () => {
@@ -432,6 +455,48 @@ test("work in someone else's DM says it is private to who can't read it, and whe
   const hers = await workOf(bia.id, f.agent.id);
   expect(hers).toMatchObject({ state: "working", channelId: dm.id, channelKind: "dm" });
   expect(hers?.private).toBeUndefined();
+
+  // The owner can open the approval in their inbox without learning where the private conversation is.
+  const [run] = await f.db
+    .update(schema.agentRuns)
+    .set({ status: "waiting_approval" })
+    .where(eq(schema.agentRuns.triggerMessageId, asked.id))
+    .returning();
+  if (!run) throw new Error("missing DM run");
+  const [approval] = await f.db
+    .insert(schema.approvals)
+    .values({
+      orgId: f.org.id,
+      runId: run.id,
+      agentId: f.agent.id,
+      channelId: dm.id,
+      threadRootId: asked.id,
+      messageId: asked.id,
+      toolUseId: "toolu_dm",
+      tool: "github_merge_pull_request",
+      scope: "",
+      params: {},
+      actionHash: "dm",
+      title: "Merge PR #12",
+      ownerUserId: f.owner.id,
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+    .returning();
+  if (!approval) throw new Error("missing approval");
+  expect((await workOf(f.owner.id, f.agent.id))?.action).toEqual({ approvalId: approval.id });
+
+  // The approval's run has a root even when the card is top-level. Only a reply needs a thread link.
+  await f.db.update(schema.approvals).set({ ownerUserId: bia.id }).where(eq(schema.approvals.id, approval.id));
+  expect((await workOf(bia.id, f.agent.id))?.action).toMatchObject({ messageId: asked.id, threadId: null });
+  const reply = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    threadId: asked.id,
+    author: { type: "agent", agentId: f.agent.id, runId: run.id, hop: 1 },
+    body: "Posso continuar?",
+  });
+  await f.db.update(schema.approvals).set({ messageId: reply.id }).where(eq(schema.approvals.id, approval.id));
+  expect((await workOf(bia.id, f.agent.id))?.action).toMatchObject({ messageId: reply.id, threadId: asked.id });
 });
 
 test("how one run stands: in line, at work, waiting on someone, or nothing for a wait on its plan", () => {

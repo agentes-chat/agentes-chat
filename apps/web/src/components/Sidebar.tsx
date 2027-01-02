@@ -1,5 +1,6 @@
 import type {
   Agent,
+  AgentWork,
   ApiClient,
   Availability,
   Channel,
@@ -160,7 +161,7 @@ import { entityMenu } from "@/lib/entity-menu";
 import { keysInTurn, moveStep } from "@/lib/keys";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { navigateAway } from "@/lib/navigate";
-import { useOpenParam } from "@/lib/open-param";
+import { threadInConversationSearch, useOpenParam } from "@/lib/open-param";
 import { markOpen } from "@/lib/perf";
 import { prefetchChannel, prefetchDm } from "@/lib/prefetch";
 import { sealed } from "@/lib/sealed";
@@ -2091,6 +2092,47 @@ function PinnedMark() {
   );
 }
 
+/** Follow the viewer's actual pending card, including when the agent has several runs. */
+function agentTileLink(
+  orgId: string,
+  agentId: string,
+  work: AgentWork | null,
+  dmId: string | undefined,
+  dmOpen: boolean,
+) {
+  const dm = {
+    to: "/org/$orgId/dm/agent/$agentId",
+    params: { orgId, agentId },
+    activeOptions: { includeSearch: false },
+  } as const;
+  if (work?.state !== "you") return dm;
+  const card = work.action;
+  if (dmId && card?.channelId === dmId) {
+    if (!card.messageId) return dm;
+    const search = card.threadId
+      ? threadInConversationSearch(card.threadId, null, { focus: card.messageId })
+      : { m: card.messageId };
+    return { ...dm, search };
+  }
+  if (dmOpen) return dm;
+  if (card?.approvalId)
+    return { to: "/org/$orgId/approvals", params: { orgId }, search: { open: card.approvalId } } as const;
+  if (card?.messageId && card.channelId && card.channelId === work.channelId) {
+    const search = { m: card.messageId };
+    if (card.issueNumber != null)
+      return { to: "/org/$orgId/issues/$number", params: { orgId, number: String(card.issueNumber) }, search } as const;
+    if (card.fileId)
+      return { to: "/org/$orgId/drive/$fileId", params: { orgId, fileId: card.fileId }, search } as const;
+    if (card.sessionId)
+      return { to: "/org/$orgId/code/$sessionId", params: { orgId, sessionId: card.sessionId } } as const;
+    if (card.threadId)
+      return { to: "/org/$orgId/threads/$threadId", params: { orgId, threadId: card.threadId }, search } as const;
+    if (work.channelKind === "channel" || work.channelKind === "dm")
+      return { to: "/org/$orgId/c/$channelId", params: { orgId, channelId: card.channelId }, search } as const;
+  }
+  return { to: "/org/$orgId/waiting", params: { orgId } } as const;
+}
+
 /**
  * An agent's row (its row is its DM). While it works its face moves and wears its aura, and nothing else on the row
  * changes (ADR 0260 §7): what it is on, for whom and how long is in the row's title, workspace-wide (its work for me,
@@ -2141,6 +2183,9 @@ function AgentRow({
   // the list: the line shows where the agent is opened).
   const shown = useAgentPresence(a.id);
   const work = workForConversation(shown?.work, dm?.channelId);
+  const dmOpen = useRouterState({
+    select: (s) => s.location.pathname === `/org/${org.id}/dm/agent/${a.id}`,
+  });
   // At work: a run this tab hears, or its work for me anywhere (work handed off in two agents' DM too).
   const busy = (state !== "idle" && !waitingFor && !noInternet) || work?.state === "working";
   // Background work's minutes move with the anchor's line, every half minute; its work's every minute.
@@ -2240,14 +2285,13 @@ function AgentRow({
     >
       <Link
         onContextMenu={rowMenu.onContextMenu}
-        to="/org/$orgId/dm/agent/$agentId"
-        params={{ orgId: org.id, agentId: a.id }}
+        {...agentTileLink(org.id, a.id, work, dm?.channelId, dmOpen)}
         className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle && upperFirst(rowTitle, i18n.language)}
-        onMouseEnter={onPrefetch}
-        onPointerDown={onPrefetch}
-        onFocus={onPrefetch}
-        onClick={onOpen}
+        onMouseEnter={work?.state === "you" ? undefined : onPrefetch}
+        onPointerDown={work?.state === "you" ? undefined : onPrefetch}
+        onFocus={work?.state === "you" ? undefined : onPrefetch}
+        onClick={work?.state === "you" ? undefined : onOpen}
         data-unread={unread > 0}
         data-busy={busy}
         data-presence={shown?.presence}

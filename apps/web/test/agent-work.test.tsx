@@ -85,6 +85,130 @@ const personal = () => {
 const agentRow = (id: string) => nav().querySelector(`[data-agent-row="${id}"]`) as HTMLElement;
 
 describe("the sidebar's agents", () => {
+  test.each(["approval", "answer"] as const)("the agent's DM stays current while its %s waits there", async (ask) => {
+    const state = personal();
+    const channelId = seedDm(state, { type: "agent", id: ADA_ID });
+    const messageId = `m-${channelId}`;
+    const action = {
+      channelId,
+      messageId,
+      threadId: null,
+      approvalId: ask === "approval" ? "decision" : null,
+      issueNumber: null,
+      fileId: null,
+      sessionId: null,
+    };
+    state.agentStatuses = [status(ADA_ID, { work: work({ state: "you", ask, channelKind: "dm", channelId, action }) })];
+    const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
+    const app = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const fromChannel = within(agentRow(ADA_ID)).getByRole("link");
+    expect(fromChannel.getAttribute("href")).toBe(`${dm}?m=${messageId}`);
+    await act(async () =>
+      app.router.navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: ORG_ID, agentId: ADA_ID } }),
+    );
+    await settle(8);
+    const link = within(agentRow(ADA_ID)).getByRole("link");
+    expect(link.getAttribute("href")).toBe(`${dm}?m=${messageId}`);
+    expect(link.getAttribute("data-status")).toBe("active");
+  });
+
+  test.each(["approval", "answer"] as const)("the agent's row opens its threaded %s card in the DM", async (ask) => {
+    const state = personal();
+    const channelId = seedDm(state, { type: "agent", id: ADA_ID });
+    const threadId = `m-${channelId}`;
+    const messageId = "msg-card";
+    const approvalId = ask === "approval" ? "ap-merge" : null;
+    const question = {
+      id: "q1",
+      agentId: ADA_ID,
+      channelId,
+      threadId,
+      messageId,
+      text: "Quando publicar?",
+      choices: ["Agora", "Amanhã"],
+      status: "open",
+      answer: null,
+      answeredByUserId: null,
+    };
+    const card = state.messages.find((m) => m.id === messageId);
+    const approval = state.approvals.find((a) => a.id === "ap-merge");
+    if (!card || !approval) throw new Error("Missing seeded approval card");
+    Object.assign(card, { channelId, threadId, createdAt: ago(1) });
+    if (approvalId) {
+      approval.channelId = channelId;
+    } else {
+      card.body = "";
+      card.meta = { question };
+    }
+    const action = { channelId, messageId, threadId, approvalId, issueNumber: null, fileId: null, sessionId: null };
+    state.agentStatuses = [status(ADA_ID, { work: work({ state: "you", ask, channelKind: "dm", channelId, action }) })];
+    const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
+    await renderApp(dm, { api: createFakeApi(state) });
+    await settle(8);
+    const link = within(agentRow(ADA_ID)).getByRole("link");
+    expect(link.getAttribute("data-status")).toBe("active");
+    await act(async () => fireEvent.click(link));
+    await settle(10);
+    const panel = screen().getByRole("complementary", { name: "Thread" });
+    expect(within(panel).getByRole("button", { name: approvalId ? "Aprovar merge" : "Agora" })).toBeTruthy();
+    expect(link.getAttribute("href")).toBe(`${dm}?thread=${threadId}&tm=${messageId}`);
+  });
+
+  test("an unplaced approval opens the inbox unless the agent's DM is already open", async () => {
+    const state = personal();
+    seedDm(state, { type: "agent", id: ADA_ID });
+    const action = { approvalId: "decision" };
+    state.agentStatuses = [
+      status(ADA_ID, { work: work({ state: "you", ask: "approval", channelId: null, channelKind: null, action }) }),
+    ];
+    const dm = `/org/${ORG_ID}/dm/agent/${ADA_ID}`;
+    const app = await renderApp(dm, { api: createFakeApi(state) });
+    await settle(8);
+    const link = within(agentRow(ADA_ID)).getByRole("link");
+    expect(link.getAttribute("href")).toBe(dm);
+    expect(link.getAttribute("data-status")).toBe("active");
+    await act(async () =>
+      app.router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: ENG_ID } }),
+    );
+    await settle(8);
+    expect(within(agentRow(ADA_ID)).getByRole("link").getAttribute("href")).toBe(
+      `/org/${ORG_ID}/approvals?open=decision`,
+    );
+  });
+
+  test.each([
+    ["task", { issueNumber: 38, threadId: "root" }, "issues/38?m=card"],
+    ["channel", {}, `c/${GENERAL_ID}?m=card`],
+    ["channel", { threadId: "root" }, "threads/root?m=card"],
+    ["dm", {}, `c/${GENERAL_ID}?m=card`],
+    ["file", { fileId: "doc" }, "drive/doc?m=card"],
+    ["code", { sessionId: "session" }, "code/session"],
+    ["channel", { approvalId: "decision" }, "approvals?open=decision"],
+    ["channel", { messageId: null }, "waiting"],
+  ] as const)("the whole waiting tile opens its %s request", async (channelKind, fields, href) => {
+    const state = personal();
+    const action = {
+      channelId: GENERAL_ID,
+      messageId: "card",
+      threadId: null,
+      approvalId: null,
+      issueNumber: null,
+      fileId: null,
+      sessionId: null,
+      ...fields,
+    };
+    state.agentStatuses = [
+      status(ADA_ID, { work: work({ state: "you", channelKind, action, count: 2 }) }),
+      status(ATLAS_ID, { work: work({ state: "answer" }) }),
+    ];
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const link = (id: string) => agentRow(id).querySelector("a.sidebar__item")?.getAttribute("href");
+    expect(link(ADA_ID)).toBe(`/org/${ORG_ID}/${href}`);
+    expect(link(ATLAS_ID)).toBe(`/org/${ORG_ID}/dm/agent/${ATLAS_ID}`);
+  });
+
   test("its status and how long, whom it helps in its title, and its orbit; amber for what waits on you", async () => {
     const state = personal();
     state.agentStatuses = [
