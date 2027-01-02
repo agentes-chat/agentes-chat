@@ -86,6 +86,30 @@ describe("Computador desconectado (phone)", () => {
     expect(card?.title).toBe("Acme's computer: Restarting… back in a few minutes");
   });
 
+  test("a restart under way: the card's minutes go down with the time it is given, and past it the card says so", async () => {
+    const en = await translator("en");
+    const eta = Date.now() + 5 * 60_000;
+    const title = (minutesOn: number) =>
+      waitCardText(
+        en,
+        {
+          kind: "waiting",
+          machineId: "air",
+          computer: "Acme's computer",
+          waiting: null,
+          maintenance: { kind: "restarting", since: "", eta: new Date(eta).toISOString(), detail: null, away: true },
+        },
+        "claude_code",
+        null,
+        new Date(eta - 5 * 60_000 + minutesOn * 60_000),
+      )?.title;
+    expect([0, 3, 6].map(title)).toEqual([
+      "Acme's computer: Restarting… back in about 5 min",
+      "Acme's computer: Restarting… back in about 2 min",
+      "Acme's computer: Restarting… taking a little longer than expected",
+    ]);
+  });
+
   test("the sheet: who waits for what, the targets' lines", async () => {
     const t = await translator("pt-BR");
     expect(waitingText(t, air.agents[0] as MachineOutage["agents"][number])).toBe("2 rotinas esperando");

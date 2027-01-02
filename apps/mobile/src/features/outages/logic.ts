@@ -181,6 +181,7 @@ export function waitCardText(
   state: WaitCardState,
   brain: ComputerBrain,
   computerName: string | null,
+  now = new Date(),
 ): { title: string; body: string; done: boolean } | null {
   if (state.kind === "unknown") return null;
   if (state.kind === "back")
@@ -199,7 +200,7 @@ export function waitCardText(
   const p = state.waiting ? agentWaitingPhrase(state.waiting) : null;
   return {
     title: state.maintenance
-      ? maintenanceNamed(t, state.maintenance, state.computer)
+      ? maintenanceNamed(t, state.maintenance, state.computer, now)
       : t("mobile.outage.card.waiting", { computer: state.computer }),
     body: p ? `${line} · ${t(`mobile.outage.waiting.${p.kind}`, { count: p.count })}` : `${line}.`,
     done: false,
