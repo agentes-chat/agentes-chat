@@ -192,6 +192,7 @@ import { openPalette } from "./palette";
 import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowLabel, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
+import { SidebarPlans } from "./SidebarPlans";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { SidebarUnreadHint } from "./SidebarUnreadHint";
 import { MenuSky, SidebarHorizon, WorkspaceSky } from "./Sky";
@@ -1160,6 +1161,7 @@ export const Sidebar = memo(function Sidebar() {
             <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
             {railList}
             <span className="sidebar__col-gap" />
+            <SidebarPlans />
             <AgoraButton className="sidebar__agora" align="end" />
             <Button {...collapseProps} className="sidebar__collapse" />
             {/* Under a line, the two about you and us: Help, then your face. */}

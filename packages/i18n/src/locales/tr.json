@@ -2554,6 +2554,7 @@
     "settingsWorkspaceDesc": "Kişiler, ajanlar, uygulamalar ve plan.",
     "settingsPersonalDesc": "Hesabın, ajanlar, uygulamalar ve plan.",
     "find": "Ara",
+    "plans": "Yapay zeka sınırları ve kısayollar",
     "settingsServer": "Bu sunucu",
     "settingsDevice": "Bu {{device}}",
     "settingsDeviceDesc": "Klasörler, araçlar ve uygulama.",

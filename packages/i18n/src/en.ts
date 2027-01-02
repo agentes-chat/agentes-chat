@@ -2869,6 +2869,8 @@ export const en = {
     settingsWorkspaceDesc: "People, agents, apps and the plan.",
     settingsPersonalDesc: "Your account, agents, apps and the plan.",
     find: "Search",
+    /** The column's button above Agora: its name for screen readers, its tip and the name of the panel it opens. */
+    plans: "AI limits and shortcuts",
     /** Only where the page is the server the app runs on this computer; elsewhere "This {{device}}". */
     settingsServer: "This server",
     settingsDevice: "This {{device}}",

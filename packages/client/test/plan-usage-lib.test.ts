@@ -15,6 +15,7 @@ import {
   accountShares,
   apiBudgetShare,
   budgetLevel,
+  fullestPlan,
   groupUsageAccounts,
   loginsText,
   notSharedText,
@@ -683,5 +684,47 @@ describe("an agent's row in the workspace's API card", () => {
 
   test("its tone: none below the gateway's warning at 80%, almost from there, over from 100%", () => {
     expect([0, 79.9, 80, 99.9, 100, 140].map(budgetLevel)).toEqual([null, null, "almost", "almost", "over", "over"]);
+  });
+});
+
+describe("the plan the sidebar's button speaks for (ADR 0063 §5)", () => {
+  const NOW = Date.parse("2026-10-30T12:00:00.000Z");
+  const week = (usedPercent: number, resetsAt = "2026-11-02T12:00:00.000Z") => ({
+    kind: "seven_day" as const,
+    usedPercent,
+    resetsAt,
+  });
+  const plan = (name: string, usage: PlanUsage | null) => ({ name, usage });
+  const old = (u: PlanUsage): PlanUsage => ({ ...u, at: "2026-10-30T04:00:00.000Z" });
+  const speaks = (...plans: ReturnType<typeof plan>[]) => fullestPlan(plans, NOW)?.plan.name;
+
+  test("the one at its limit, even under a fuller one, and however old its reading", () => {
+    const refused = old({ ...usage([week(60)]), limited: true });
+    expect(speaks(plan("full", usage([week(97)])), plan("refused", refused))).toBe("refused");
+    expect(fullestPlan([plan("refused", refused)], NOW)).toMatchObject({ level: "limited", used: 100 });
+  });
+
+  test("else the fullest window of a whole plan read in the last 6 hours", () => {
+    const extra = { kind: "other" as const, label: "Extra usage", usedPercent: 99 };
+    expect(
+      speaks(
+        plan("low", usage([week(12), extra])),
+        plan("old", old(usage([week(95)]))),
+        plan("high", usage([week(84)])),
+        plan("unread", null),
+      ),
+    ).toBe("high");
+  });
+
+  test("a tie goes to the one that renews last", () => {
+    const soon = plan("soon", usage([week(84, "2026-10-31T12:00:00.000Z")]));
+    const later = plan("later", usage([week(84, "2026-11-05T12:00:00.000Z")]));
+    expect(speaks(soon, later)).toBe("later");
+    expect(speaks(later, soon)).toBe("later");
+  });
+
+  test("no plan has a number to trust: none, a window renewed since an old reading included", () => {
+    const renewed = old(usage([week(80, "2026-10-30T10:00:00.000Z")]));
+    expect(speaks(plan("renewed", renewed), plan("unread", null), plan("empty", usage([])))).toBeUndefined();
   });
 });

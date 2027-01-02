@@ -2712,6 +2712,7 @@ export const ptBR = {
     settingsWorkspaceDesc: "Pessoas, agentes, aplicativos e o plano.",
     settingsPersonalDesc: "Sua conta, agentes, aplicativos e o plano.",
     find: "Buscar",
+    plans: "Limites de IA e atalhos",
     /** Só onde a página é o servidor que o app roda neste computador; nos outros, "Este {{device}}". */
     settingsServer: "Este servidor",
     settingsDevice: "Este {{device}}",

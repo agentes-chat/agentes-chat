@@ -2637,6 +2637,7 @@
     "settingsWorkspaceDesc": "Personnes, agents, applications et l'abonnement.",
     "settingsPersonalDesc": "Votre compte, les agents, les applications et l’offre.",
     "find": "Rechercher",
+    "plans": "Limites d'IA et raccourcis",
     "settingsServer": "Ce serveur",
     "settingsDevice": "Ce {{device}}",
     "settingsDeviceDesc": "Dossiers, outils et l'app.",

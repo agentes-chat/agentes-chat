@@ -6251,6 +6251,9 @@
   "sidebarColumn.find": {
     "value": "Search"
   },
+  "sidebarColumn.plans": {
+    "value": "AI limits and shortcuts"
+  },
   "sidebarColumn.settingsServer": {
     "value": "This server"
   },

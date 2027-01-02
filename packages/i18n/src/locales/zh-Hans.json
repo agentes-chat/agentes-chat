@@ -2473,6 +2473,7 @@
     "settingsWorkspaceDesc": "成员、智能体、应用和套餐。",
     "settingsPersonalDesc": "你的账户、智能体、应用和套餐。",
     "find": "搜索",
+    "plans": "AI 用量上限和快捷入口",
     "settingsServer": "这台服务器",
     "settingsDevice": "这台{{device}}",
     "settingsDeviceDesc": "文件夹、工具和应用。",

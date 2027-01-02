@@ -2558,6 +2558,7 @@
     "settingsWorkspaceDesc": "Personen, Agenten, Apps und der Tarif.",
     "settingsPersonalDesc": "Dein Konto, Agenten, Apps und der Tarif.",
     "find": "Suchen",
+    "plans": "KI-Limits und Verknüpfungen",
     "settingsServer": "Dieser Server",
     "settingsDevice": "Dieser {{device}}",
     "settingsDeviceDesc": "Ordner, Werkzeuge und die App.",

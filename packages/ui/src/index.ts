@@ -341,6 +341,7 @@ export {
   PLAN_ALMOST,
   PLAN_CRITICAL,
   PLAN_TONE,
+  PlanBar,
   type PlanLevel,
   PlanMeter,
   type PlanMeterText,

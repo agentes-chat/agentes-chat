@@ -2473,6 +2473,7 @@
     "settingsWorkspaceDesc": "メンバー、エージェント、アプリ、プラン。",
     "settingsPersonalDesc": "アカウント、エージェント、アプリ、プラン。",
     "find": "検索",
+    "plans": "AIの上限とショートカット",
     "settingsServer": "このサーバー",
     "settingsDevice": "この{{device}}",
     "settingsDeviceDesc": "フォルダ、ツール、アプリ。",

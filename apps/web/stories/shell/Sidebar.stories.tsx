@@ -15,6 +15,7 @@ const meta = {
       files: [
         "components/GroupFace.tsx",
         "components/Sidebar.tsx",
+        "components/SidebarPlans.tsx",
         "components/SidebarSetup.tsx",
         "components/StatusDialog.tsx",
       ],
@@ -265,6 +266,52 @@ export const SharedPersonalAccountMenu: StoryObj = screen(path, {
   play: openAccountMenu,
 });
 SharedPersonalAccountMenu.name = "Account in a shared personal workspace";
+
+const planWindow = (usedPercent: number, at = "2026-10-14T13:40:00.000Z") => ({
+  windows: [
+    { kind: "five_hour" as const, usedPercent, resetsAt: "2026-10-14T15:40:00.000Z" },
+    { kind: "seven_day" as const, usedPercent: 31, resetsAt: "2026-10-18T09:00:00.000Z" },
+  ],
+  source: "probe" as const,
+  at,
+});
+
+const openPlans = async (context: { loaded: Record<string, unknown> }) => {
+  await showMenuButtons();
+  const name = storyI18n(context).t("sidebarColumn.plans");
+  const [button] = await page().findAllByRole("button", { name: (n) => n.startsWith(name) }, { timeout: 5000 });
+  await userEvent.click(button as HTMLElement);
+  await waitFor(() => expect(page().getByRole("dialog", { name })).toBeVisible(), { timeout: 5000 });
+};
+
+/**
+ * The tool column's plans button, open: the plan at its limit speaks for it, the panel has each plan's meter, one with a
+ * long name, one whose maker shares no usage, and the ways to the settings around them.
+ */
+export const PlansOpen: StoryObj = {
+  ...screen(path, {
+    prepare: (api) =>
+      fakeMachinesOf.get(api)?.setAiAccounts({
+        accounts: [
+          account("work", { label: "Work", plan: "team", usedBy: ["Ada"], usage: planWindow(84) }),
+          account("support", {
+            label: "Customer Success and Support shared subscription for every region",
+            usedBy: ["Atlas"],
+            usage: planWindow(100),
+          }),
+          account("minimax", { label: "MiniMax", plan: null, provider: "minimax", usedBy: ["Ada"] }),
+        ],
+        computers: [MAC],
+      }),
+    play: openPlans,
+  }),
+  tags: ["long-text", "narrow"],
+};
+PlansOpen.name = "Plans panel open";
+
+/** With no plan to speak for it: the wallet, and only the ways to the settings. */
+export const PlansOpenEmpty: StoryObj = screen(path, { play: openPlans });
+PlansOpenEmpty.name = "Plans panel with no plan";
 
 const openStatusChoices = async (context: { loaded: Record<string, unknown> }) => {
   await openAccountMenu(context);

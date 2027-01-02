@@ -1,4 +1,4 @@
-import { planLine } from "@agenteschat/ui/plan-state";
+import { planLevel, planLine, planOwn, planState, planWindows, windowStale } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 import type {
   AccountOrderGroup,
@@ -396,6 +396,26 @@ export function ownPlanLines(
   agents: readonly Pick<Agent, "name" | "ownerUserId" | "brain">[],
   me: string,
 ): OwnPlanLine[] {
+  return ownPlans(t, view, agents, me).flatMap(({ unread: _, usage, ...p }) =>
+    knownLimits(usage) ? [{ ...p, usage }] : [],
+  );
+}
+
+/** `OwnPlanLine` for every plan, one with no limits known too: `unread` says why it has none. */
+export interface OwnPlan extends Omit<OwnPlanLine, "usage"> {
+  usage: PlanUsage | null;
+  unread: string | null;
+}
+
+/** `ownPlanLines` with the plans that have no limits known kept (the sidebar's panel lists every one). */
+export function ownPlans(
+  t: TFunction,
+  view: AiAccounts | undefined,
+  agents: readonly Pick<Agent, "name" | "ownerUserId" | "brain">[],
+  me: string,
+): OwnPlan[] {
+  const why = (kind: string, provider: string | null) =>
+    notSharedText(t, { kind, provider }) ?? t("usageViews.noWindows");
   const groups = groupPlans(view?.accounts ?? []);
   const onAccounts = new Set(groups.flatMap((g) => g.usedBy));
   const own = ownSignIns(view)
@@ -416,6 +436,7 @@ export function ownPlanLines(
       usage: o.usage,
       computer: o.computer,
       detail: null,
+      why: why(o.kind, null),
     }));
   const accounts = groups.flatMap(({ key, logins, usedBy, usage, signedOut }) => {
     const a = logins[0];
@@ -428,13 +449,18 @@ export function ownPlanLines(
             usage,
             computer: a.computer,
             detail: accountSub(a) ?? (a.keyHint ? t("aiAccounts.page.keyEnds", { hint: a.keyHint }) : null),
+            why: why(a.kind, a.provider),
           },
         ]
       : [];
   });
-  const lines = [...own, ...accounts].flatMap((p) => (knownLimits(p.usage) ? [{ ...p, usage: p.usage }] : []));
-  return lines.map(({ computer, detail, ...p }) => {
-    const twins = lines.filter((l) => l.key !== p.key && l.name === p.name);
+  const plans = [...own, ...accounts].map(({ why, ...p }) => ({
+    ...p,
+    unread: knownLimits(p.usage) ? null : why,
+  }));
+  return plans.map(({ computer, detail, ...p }) => {
+    // Among its own side only: a plan with no limits known, which Sua conta doesn't list, renames none it does.
+    const twins = plans.filter((l) => l.key !== p.key && l.name === p.name && !l.unread === !p.unread);
     if (twins.length === 0) return p;
     const here = twins.some((l) => l.computer === computer);
     return {
@@ -442,6 +468,35 @@ export function ownPlanLines(
       name: here && detail ? `${p.name} · ${detail}` : `${p.name} ${t("aiAccounts.page.on", { computer })}`,
     };
   });
+}
+
+/**
+ * The plan the sidebar's button speaks for (ADR 0063 §5): one at its limit first, then the fullest window of a whole
+ * plan read in the last 6 hours; a tie goes to the one that renews last. Undefined while no plan has such a number.
+ */
+export function fullestPlan<P extends { usage: PlanUsage | null }>(plans: readonly P[], now = Date.now()) {
+  return plans
+    .flatMap((plan) => {
+      const { usage } = plan;
+      if (!usage) return [];
+      const { state, until, paid } = planState(usage, now);
+      if (state === "limited")
+        return [{ plan, level: "limited" as const, used: 100, renews: until ? Date.parse(until) : Infinity }];
+      return (
+        planWindows(usage, now)
+          // Its reading's age alone: a window that renewed since an old reading says 0, which nobody read.
+          .filter((w) => planOwn(w) && !windowStale(usage, { at: w.at }, now))
+          .map((w) => ({
+            plan,
+            level: paid ? ("almost" as const) : planLevel(w.used),
+            used: w.used,
+            renews: w.resetsAt ? Date.parse(w.resetsAt) : 0,
+          }))
+      );
+    })
+    .sort(
+      (a, b) => Number(b.level === "limited") - Number(a.level === "limited") || b.used - a.used || b.renews - a.renews,
+    )[0];
 }
 
 /**

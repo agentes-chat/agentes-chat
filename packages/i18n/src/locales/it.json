@@ -2636,6 +2636,7 @@
     "settingsWorkspaceDesc": "Persone, agenti, app e il piano.",
     "settingsPersonalDesc": "Il tuo account, agenti, app e il piano.",
     "find": "Cerca",
+    "plans": "Limiti dell'IA e scorciatoie",
     "settingsServer": "Questo server",
     "settingsDevice": "Questo {{device}}",
     "settingsDeviceDesc": "Cartelle, strumenti e l'app.",

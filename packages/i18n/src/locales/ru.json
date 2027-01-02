@@ -2717,6 +2717,7 @@
     "settingsWorkspaceDesc": "Люди, агенты, приложения и тариф.",
     "settingsPersonalDesc": "Ваш аккаунт, агенты, приложения и тариф.",
     "find": "Поиск",
+    "plans": "Лимиты ИИ и быстрые ссылки",
     "settingsServer": "Этот сервер",
     "settingsDevice": "Это устройство: {{device}}",
     "settingsDeviceDesc": "Папки, инструменты и приложение.",
