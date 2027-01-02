@@ -4,7 +4,7 @@
 - Date: 2026-11-26
 - Amends: ADR 0241 §4 (a move is one kind of maintenance), ADR 0161 (unchanged: standby is never maintenance)
 - Code: schema `machines.maintenance` (migration 0362, `moving_at` its latest word), engine `machines.ts`
-  (`shownMaintenance`, `shownMoving`, `setMachineMaintenance`, `maintenancePhrase`, `maintenanceWords`,
+  (`shownMaintenance`, `shownMoving`, `setMachineMaintenance`, `maintenancePhrase`, `maintenanceWords`, `brainAwayWords`,
   `MachineOfflineError`), `devices.ts`, `device-resolve.ts`, `machine-outages.ts`, `computer-queue.ts`,
   `task-manager.ts`, `machine-hub.ts` (status, hello), `brains/select.ts`, `brains/claude-code.ts`, `sandbox-tools.ts`;
   server `operator/machines.ts` (`PUT …/maintenance`), `routes/app/schemas.ts` (`MaintenanceView`); client
