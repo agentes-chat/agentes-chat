@@ -4,9 +4,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { Memory } from "@agenteschat/client";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import type { TFunction } from "i18next";
 import { createI18n } from "@/i18n";
-import { memorySource } from "@/pages/MemoryPage";
 
 /*
  * Where a memory came from, under it (ADR 0215 §19): one from a code session names the session by its title, never

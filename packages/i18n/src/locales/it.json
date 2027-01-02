@@ -3968,7 +3968,12 @@
       "applyAll_one": "Fanne una skill",
       "applyAll_many": "Fanne {{count}} skill",
       "applyAll_other": "Fanne {{count}} skill",
-      "done": "Confermato"
+      "done": "Confermato",
+      "details": "Vedi dettagli",
+      "hideDetails": "Nascondi dettagli",
+      "lastUsed": "Ultimo uso {{when}}",
+      "gone": "Questo apprendimento è stato modificato o rimosso dopo questa scheda.",
+      "effect": "Applicando confermi l'apprendimento. Poi l'app può trasformarlo in una skill."
     },
     "stalled": {
       "title": "Passi fermi in #{{number}} {{title}}",
@@ -3978,7 +3983,9 @@
       "action": "Avvia in parallelo",
       "message": "@{{handle}} i passi {{steps}} non devono aspettare #{{on}}. Vai avanti con loro in parallelo.",
       "messageNoAgent": "I passi {{steps}} non devono aspettare #{{on}}. Possono andare avanti in parallelo.",
-      "done": "Messaggio inviato"
+      "done": "Messaggio inviato",
+      "effect": "Applicando pubblichi un tuo commento sull'attività, menzionando {{agent}}.",
+      "effectNoAgent": "Applicando pubblichi un tuo commento sull'attività."
     },
     "waiting": {
       "title_one": "{{count}} cosa ti aspetta",
@@ -4029,9 +4036,9 @@
       "cost": "{{now}} per ogni attività finita questa settimana",
       "usual": "Di solito {{usual}}.",
       "usualWeek": "Di solito {{usual}} a settimana.",
-      "fix": {
-        "instructions": "Applicare chiede una modifica alle sue istruzioni.",
-        "settings": "Applicare chiede una modifica alle sue impostazioni."
+      "effect": {
+        "instructions": "Applicando invii a {{name}} un tuo messaggio che chiede di modificare le istruzioni di {{agent}}. Per ora non cambia nulla.",
+        "settings": "Applicando invii a {{name}} un tuo messaggio che chiede di modificare le impostazioni di {{agent}}. Per ora non cambia nulla."
       },
       "action": "Proponi una modifica",
       "message": {

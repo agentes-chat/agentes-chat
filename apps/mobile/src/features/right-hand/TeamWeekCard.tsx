@@ -5,13 +5,17 @@ import {
   useApprovals,
   useCardProposals,
   useChannels,
+  useMemory,
   useModelLabel,
   useTeamWeekPrefs,
   useWaitingOnMe,
 } from "@agenteschat/client";
-import { clockAt, formatUsd, joinNames } from "@agenteschat/client/lib/format";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { clockAt, formatUsd, joinNames, relativeTime } from "@agenteschat/client/lib/format";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { can } from "@agenteschat/client/lib/permissions";
+import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
@@ -25,6 +29,7 @@ import {
   teamWeekApplyLabel,
   teamWeekCardOf,
   teamWeekDoneText,
+  teamWeekEffect,
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
@@ -318,6 +323,8 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
                       marked={isMarked(row)}
                       title={text.title}
                       line={text.line}
+                      effect={teamWeekEffect(t, row, names, lodiName)}
+                      learned={row.kind === "howto" ? row : undefined}
                       doneText={teamWeekDoneText(t, row, lodiName)}
                       endedText={ended(row)}
                       putAway={putAway(row)}
@@ -586,6 +593,8 @@ function MarkRow({
   marked,
   title,
   line,
+  effect,
+  learned,
   doneText,
   endedText,
   putAway,
@@ -602,6 +611,10 @@ function MarkRow({
   marked: boolean;
   title: string;
   line: string;
+  /** What applying it does (`teamWeekEffect`). */
+  effect: string | null;
+  /** A how-to row: the lesson "See details" shows. */
+  learned: Extract<TeamWeekRow, { kind: "howto" }> | undefined;
   doneText: string;
   /** What it says once it ended another way than done. */
   endedText: string;
@@ -620,21 +633,22 @@ function MarkRow({
   const c = useColors();
   const reduced = useReducedMotion();
   const [skipping, setSkipping] = useState(false);
+  const [details, setDetails] = useState(false);
   // The face's column, empty under a group's face: every mark starts where the group's words do.
   const indent = (
     <View style={styles.indent}>
       {lead ? <LineIcon name={kindIcon(row)} size={18} color={c.muted} variant="subhead" /> : null}
     </View>
   );
-  if (state === "open")
-    return (
+  if (state === "open") {
+    const item = (
       <View style={styles.markRow}>
         <PressScale
           to={0.98}
           fill={false}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: marked, disabled: applying }}
-          accessibilityLabel={`${title}, ${line}`}
+          accessibilityLabel={[title, line, effect].filter(Boolean).join(", ")}
           disabled={applying}
           onPress={onToggle}
           style={styles.fill}
@@ -649,6 +663,11 @@ function MarkRow({
             <Text variant="footnote" tone="muted">
               {line}
             </Text>
+            {effect ? (
+              <Text variant="footnote" tone="muted">
+                {effect}
+              </Text>
+            ) : null}
           </View>
         </PressScale>
         {/* Beside the line, not in it: its own target, and its own button for a screen reader. */}
@@ -667,6 +686,20 @@ function MarkRow({
         </View>
       </View>
     );
+    if (!learned) return item;
+    return (
+      <View>
+        {item}
+        <View style={styles.details}>
+          <RowAction
+            label={t(details ? "teamWeek.howto.hideDetails" : "teamWeek.howto.details")}
+            onPress={() => setDetails((v) => !v)}
+          />
+          {details ? <HowtoDetails agentId={learned.agentId} itemId={learned.itemId} /> : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.markRow}>
       <View style={[styles.fill, styles.mark]}>
@@ -696,6 +729,43 @@ function MarkRow({
       ) : null}
     </View>
   );
+}
+
+/**
+ * Under a lesson that may become a skill: the whole of what the agent kept, where it came from and how often it was
+ * used, as on the web.
+ */
+function HowtoDetails({ agentId, itemId }: { agentId: string; itemId: string }) {
+  const { t, i18n } = useTranslation();
+  const { orgId } = useOrg();
+  const memory = useMemory(orgId, agentId);
+  const item = memory.data?.find((m) => m.id === itemId);
+  const note = (words: string) => (
+    <Text variant="footnote" tone="muted">
+      {words}
+    </Text>
+  );
+  if (item)
+    return (
+      <View style={styles.lesson}>
+        <Text variant="footnote" tone="ink" selectable>
+          {memoryLine(t, item)}
+        </Text>
+        {note(memorySource(t, i18n.language, item))}
+        {item.lastUsedAt
+          ? note(t("teamWeek.howto.lastUsed", { when: relativeTime(t, i18n.language, item.lastUsedAt) }))
+          : null}
+      </View>
+    );
+  if (memory.isPending) return note(t("common.loading"));
+  if (memory.isError)
+    return (
+      <View style={styles.lesson}>
+        {note(errorText(t, memory.error))}
+        <RowAction label={t("common.retry")} disabled={memory.isFetching} onPress={() => void memory.refetch()} />
+      </View>
+    );
+  return note(t("teamWeek.howto.gone"));
 }
 
 /**
@@ -857,6 +927,9 @@ const styles = StyleSheet.create({
   side: { marginLeft: 8, marginRight: -4, alignItems: "flex-end" },
   // A place's "Less of this", under its words on their edge (RowAction pads its word 4).
   placeLess: { flexDirection: "row", marginLeft: INDENT - 4, marginTop: REACH },
+  // Under the words, on their edge: the mark's column and the gap after it (RowAction pads its word 4).
+  details: { marginLeft: INDENT + TICK + 8, marginTop: REACH, alignItems: "flex-start", gap: 4 },
+  lesson: { gap: 4, paddingHorizontal: 4, alignItems: "flex-start" },
   putAway: { height: 32, justifyContent: "center", paddingHorizontal: 4 },
   toEnd: { textAlign: "right" },
   putAwayRoom: { height: 0, overflow: "hidden" },

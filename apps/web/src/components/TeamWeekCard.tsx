@@ -6,16 +6,18 @@ import {
   useApprovals,
   useCardProposals,
   useChannels,
+  useMemory,
   useModelLabel,
   useSetTeamWeekPrefs,
   useTeamWeekPrefs,
   useWaitingOnMe,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockAt, formatUsd, joinNames } from "@agenteschat/client/lib/format";
+import { clockAt, formatUsd, joinNames, relativeTime } from "@agenteschat/client/lib/format";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { can } from "@agenteschat/client/lib/permissions";
-import { reviewWords } from "@agenteschat/client/lib/proposals";
+import { memoryLine, reviewWords } from "@agenteschat/client/lib/proposals";
 import { isRightHand, RIGHT_HAND_DEFAULT } from "@agenteschat/client/lib/right-hand";
 import { type TeamWeekPeriod, teamWeekOn, teamWeekWhen } from "@agenteschat/client/lib/right-hand-prefs";
 import {
@@ -29,6 +31,7 @@ import {
   type TeamWeekRowState,
   teamWeekApplyLabel,
   teamWeekDoneText,
+  teamWeekEffect,
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
@@ -42,7 +45,7 @@ import {
   teamWeekSectionKey,
   teamWeekTitleKey,
 } from "@agenteschat/client/lib/team-week";
-import { Button, Checkbox, cx, Icon, type IconName, MessageLookContext, Popover } from "@agenteschat/ui";
+import { Button, Checkbox, cx, Disclosure, Icon, type IconName, MessageLookContext, Popover } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useContext, useId, useState } from "react";
@@ -219,6 +222,8 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
                       state={stateOf(row)}
                       title={text.title}
                       line={text.line}
+                      effect={teamWeekEffect(t, row, names, lodi?.name ?? RIGHT_HAND_DEFAULT.name)}
+                      learned={row.kind === "howto" ? row : undefined}
                       marked={isMarked(row)}
                       onMark={(on) => setMarks((m) => ({ ...m, [row.id]: on }))}
                       change={isChange(row)}
@@ -438,6 +443,8 @@ function MarkRow({
   state,
   title,
   line,
+  effect,
+  learned,
   marked,
   onMark,
   change,
@@ -454,6 +461,10 @@ function MarkRow({
   state: TeamWeekRowState;
   title: string;
   line: string;
+  /** What applying it does (`teamWeekEffect`). */
+  effect: string | null;
+  /** A how-to row: the lesson "See details" shows. */
+  learned: Extract<TeamWeekRow, { kind: "howto" }> | undefined;
   marked: boolean;
   onMark: (on: boolean) => void;
   /** A proposal the agents weigh and apply, never marked. */
@@ -480,6 +491,7 @@ function MarkRow({
   const toast = useToast();
   const [skipping, setSkipping] = useState(false);
   const id = useId();
+  const [details, setDetails] = useState(false);
   // Weighed by the agents, or put back since (a row a person applied keeps its receipt's Undo, below). Its why is at
   // most three lines and its action goes under the words (`data-stack`): beside them, a long why squeezed the words.
   if (change && (!proposal || isReviewing(proposal) || proposal.reviewed || proposal.status === "undone")) {
@@ -519,13 +531,18 @@ function MarkRow({
             onCheckedChange={onMark}
             disabled={applying}
             aria-label={title}
-            aria-describedby={`${id}-line`}
+            aria-describedby={effect ? `${id}-line ${id}-effect` : `${id}-line`}
           />
           <span className="tw__text">
             <span className="tw__title">{title}</span>
             <span id={`${id}-line`} className="tw__line">
               {line}
             </span>
+            {effect && (
+              <span id={`${id}-effect`} className="tw__line">
+                {effect}
+              </span>
+            )}
           </span>
         </label>
         <span className="tw__ends">
@@ -544,6 +561,22 @@ function MarkRow({
           )}
           <LessButton onLess={onLess} busy={busy} />
         </span>
+        {learned && (
+          // Inside the row, on a line of its own: the group's spacing and indent stay those of a row.
+          <div className="tw__details">
+            <Disclosure
+              controls={`${id}-details`}
+              open={details}
+              onOpenChange={setDetails}
+              summary={t("teamWeek.howto.details")}
+            />
+            {details && (
+              <div id={`${id}-details`}>
+                <HowtoDetails agentId={learned.agentId} itemId={learned.itemId} />
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   const receipt = proposal?.undoActionId ? message.actions?.find((a) => a.id === proposal.undoActionId) : undefined;
@@ -590,6 +623,42 @@ function MarkRow({
       )}
     </div>
   );
+}
+
+/**
+ * Under a lesson that may become a skill: the whole of what the agent kept, where it came from and how often it was
+ * used, read before applying (the row's title is cut short).
+ */
+function HowtoDetails({ agentId, itemId }: { agentId: string; itemId: string }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const memory = useMemory(org.id, agentId);
+  const item = memory.data?.find((m) => m.id === itemId);
+  if (item)
+    return (
+      <div className="tw__lesson">
+        <p className="tw__line tw__lesson-text">{memoryLine(t, item)}</p>
+        <span className="tw__line">{memorySource(t, i18n.language, item)}</span>
+        {item.lastUsedAt && (
+          <span className="tw__line">
+            {t("teamWeek.howto.lastUsed", { when: relativeTime(t, i18n.language, item.lastUsedAt) })}
+          </span>
+        )}
+      </div>
+    );
+  if (memory.isPending) return <span className="tw__line">{t("common.loading")}</span>;
+  if (memory.isError)
+    return (
+      <div className="tw__lesson">
+        <span className="tw__line" role="status">
+          {errorText(t, memory.error)}
+        </span>
+        <Button size="sm" loading={memory.isFetching} onClick={() => void memory.refetch()}>
+          {t("common.retry")}
+        </Button>
+      </div>
+    );
+  return <span className="tw__line">{t("teamWeek.howto.gone")}</span>;
 }
 
 /** "Less of this" at a row's end: one tap, and rows of that kind stop coming to the reader. */

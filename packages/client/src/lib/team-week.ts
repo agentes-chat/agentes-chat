@@ -495,7 +495,7 @@ export function teamWeekRowText(
       const words = qualityWords(t, locale, row);
       return {
         title: words.what,
-        line: `${words.usual} ${say(`teamWeek.quality.fix.${row.fix}`)}`,
+        line: words.usual,
         action: say("teamWeek.quality.action"),
       };
     }
@@ -590,6 +590,21 @@ export function teamWeekRowMessage(
   return handle
     ? say("teamWeek.stalled.message", { handle, steps, on: row.onNumber })
     : say("teamWeek.stalled.messageNoAgent", { steps, on: row.onNumber });
+}
+
+/**
+ * What applying a row does, said on the row before the reader taps: confirming a lesson, or words posted in their name
+ * that change nothing by themselves. Null for a row whose own words already say it.
+ */
+export function teamWeekEffect(t: TFunction, row: TeamWeekRow, n: TeamWeekNames, rightHandName: string): string | null {
+  const say = t as unknown as Say;
+  if (row.kind === "howto") return say("teamWeek.howto.effect");
+  if (row.kind === "quality")
+    return say(`teamWeek.quality.effect.${row.fix}`, { ...agentGrammar(rightHandName), agent: n.agent(row.agentId) });
+  if (row.kind !== "stalled") return null;
+  return n.handle(row.agentId)
+    ? say("teamWeek.stalled.effect", { agent: n.agent(row.agentId) })
+    : say("teamWeek.stalled.effectNoAgent");
 }
 
 /** The line a row applied here shows (a settings row shows its receipt instead). */

@@ -21,6 +21,7 @@ import {
   type MemoryTab as Kind,
   memoryTabOf,
 } from "@agenteschat/client/lib/memories";
+import { memorySource } from "@agenteschat/client/lib/memory-source";
 import { notebookPages } from "@agenteschat/client/lib/notebook";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine, pendingOnAgent, proposalTitle, proposalWhy } from "@agenteschat/client/lib/proposals";
@@ -62,7 +63,7 @@ import { useLandOn } from "@/lib/land-on";
 import { lookOf } from "@/lib/look";
 import { inlineWords, Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
-import { memorySource, NoMemories, MemoryState as State, MemoryTrust as Trust, usageLabel } from "@/pages/MemoryPage";
+import { NoMemories, MemoryState as State, MemoryTrust as Trust, usageLabel } from "@/pages/MemoryPage";
 import { CardHead, useAgentEdit } from "./context";
 
 /**

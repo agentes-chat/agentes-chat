@@ -4122,6 +4122,11 @@ export const ptBR = {
       applyAll_one: "Virar skill",
       applyAll_other: "Virar {{count}} skills",
       done: "Confirmado",
+      details: "Ver detalhes",
+      hideDetails: "Fechar detalhes",
+      lastUsed: "Último uso {{when}}",
+      gone: "Esse aprendizado foi alterado ou removido depois deste cartão.",
+      effect: "Aplicar confirma o aprendizado. Depois o app pode transformá-lo em skill.",
     },
     stalled: {
       title: "Passos parados em #{{number}} {{title}}",
@@ -4131,6 +4136,8 @@ export const ptBR = {
       message: "@{{handle}} os passos {{steps}} não precisam esperar o #{{on}}. Pode seguir com eles em paralelo.",
       messageNoAgent: "Os passos {{steps}} não precisam esperar o #{{on}}. Podem seguir em paralelo.",
       done: "Mensagem enviada",
+      effect: "Aplicar publica um comentário seu na tarefa, mencionando {{agent}}.",
+      effectNoAgent: "Aplicar publica um comentário seu na tarefa.",
     },
     waiting: {
       title_one: "{{count}} pendência",
@@ -4177,9 +4184,11 @@ export const ptBR = {
       cost: "{{now}} por tarefa concluída esta semana",
       usual: "O normal é {{usual}}.",
       usualWeek: "O normal é {{usual}} por semana.",
-      fix: {
-        instructions: "Aplicar pede uma mudança nas instruções.",
-        settings: "Aplicar pede uma mudança nas configurações.",
+      effect: {
+        instructions:
+          "Aplicar envia uma mensagem sua para {{name}} pedindo mudança nas instruções de {{agent}}. Nada muda ainda.",
+        settings:
+          "Aplicar envia uma mensagem sua para {{name}} pedindo mudança nas configurações de {{agent}}. Nada muda ainda.",
       },
       action: "Propor mudança",
       message: {
