@@ -239,7 +239,7 @@ export function createMissionToolSource(
           if (mission.status === "proposed" && !whileProposed) {
             return { content: "The plan isn't approved yet: wait for the people to start the mission.", isError: true };
           }
-          if (!(await runActsForMission(ctx, run))) {
+          if (!(await runActsForMission(ctx, mission))) {
             return { content: NOT_FOR_MISSION, isError: true, data: { code: "mission.not_allowed" } };
           }
           await checkMissionToolRate(ctx.db, mission, tool.name, `agent:${ctx.agentId}`);
