@@ -1,4 +1,4 @@
-import type { AppNotification, Approval, useNotificationAction } from "@agenteschat/client";
+import { type AppNotification, type Approval, type useNotificationAction, useRoutineAction } from "@agenteschat/client";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { computerOutageLine, isComputerOutage } from "@agenteschat/client/lib/computer-outage";
@@ -98,6 +98,7 @@ export const ActivityRow = memo(function ActivityRow({
         say,
         (kind) => mediaWord(t, kind),
         (l) => latestText(t, l),
+        i18n.language,
       );
   const sub = restriction
     ? restrictionLine(t, restriction.code, restriction.facts)
@@ -231,6 +232,12 @@ export const ActivityRow = memo(function ActivityRow({
           <ChangeRequestCard n={n} />
         </View>
       ) : null}
+      {/* A routine's run failed for good: done now, from here. */}
+      {n.kind === "routine_failed" && n.source.routineId && n.source.routineRunId && !n.doneAt ? (
+        <View style={change}>
+          <RunRoutineAgain routineId={n.source.routineId} runId={n.source.routineRunId} />
+        </View>
+      ) : null}
       {/* The agent's model left its plan's list: another one chosen from here. */}
       {n.kind === "plan_model_dropped" && href && !n.doneAt ? (
         <View style={change}>
@@ -271,6 +278,28 @@ export const ActivityRow = memo(function ActivityRow({
  * call, whose own callbacks run for its latest action alone, and for none once the screen is gone.
  */
 export type NotificationAct = ReturnType<typeof useNotificationAction>["mutateAsync"];
+
+/** Under a routine's failure: does that failed run's work now, once however many times it is pressed. */
+function RunRoutineAgain({ routineId, runId }: { routineId: string; runId: string }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const refused = useErrorToast();
+  const action = useRoutineAction(useOrgId());
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      label={t("routines.runNow")}
+      loading={action.isPending}
+      onPress={() =>
+        // By its promise: the notice leaves, and this button with it, before the answer comes.
+        action
+          .mutateAsync({ type: "runAgain", id: routineId, runId })
+          .then(() => toast({ title: t("routines.runningNow"), icon: "check" }), refused)
+      }
+    />
+  );
+}
 
 /** Whether a device notice still has its button under the row (`DeviceNoticeActions` draws it only then). */
 function deviceActionable(n: AppNotification): boolean {
