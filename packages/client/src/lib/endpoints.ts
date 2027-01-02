@@ -8,7 +8,7 @@ import { amountText, parseAmount } from "./amounts";
  */
 export const CUSTOM_PROVIDER = "custom";
 
-export const ENDPOINT_STYLES: readonly EndpointStyle[] = ["openai", "anthropic"];
+export const ENDPOINT_STYLES: readonly EndpointStyle[] = ["openai", "openai-responses", "anthropic"];
 
 /** One model of the form: on or off, with its prices as typed (US dollars per million tokens) and "Reads images". */
 export interface EndpointModelDraft {
