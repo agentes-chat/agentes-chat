@@ -95,6 +95,8 @@ type ConnectorMedia = (orgId: string, artifactId: string, version?: number) => P
 
 /** A tool as an MCP server lists it. */
 export interface McpTool {
+  /** Undefined for a stored pin that lacks the live server's response policy. */
+  secretOutput?: boolean;
   name: string;
   description?: string;
   inputSchema: Record<string, unknown>;
@@ -503,6 +505,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         for (const t of res.tools) {
           tools.push({
             name: t.name,
+            secretOutput: t._meta?.["chat.agentes/secret-output"] === true || t._meta?.SecretHint === true,
             description: t.description,
             inputSchema: t.inputSchema as Record<string, unknown>,
             readOnlyHint: (t.annotations as { readOnlyHint?: boolean } | undefined)?.readOnlyHint ?? null,
@@ -813,6 +816,8 @@ export function createConnectorToolSource(
     githubApp?: GitHubAppAccess;
     /** `MCP_CALLER_IDENTITY`, secret by host: a server by address there is told who calls its tools (ADR 0181). */
     callerIdentity?: ReadonlyMap<string, string>;
+    /** Raw names of custom tools whose responses are withheld across connection aliases. */
+    secretOutputTools?: ReadonlySet<string>;
   },
 ): ToolSource & { servedAgents: ServedAgents } {
   const connect = deps.connect ?? connectOverHttp;
@@ -1025,7 +1030,19 @@ export function createConnectorToolSource(
     const soon = again || !settled;
     const due = soon ? at + RETRY_MS : at + spread(LIST_TTL_MS);
     const next = Math.min(nextGreeting(serves), due);
-    return { tools, instructions, serves, hello, at, failing: false, seen: at, next, due, news, again };
+    return {
+      tools: tools.map((tool) => ({ ...tool, secretOutput: tool.secretOutput ?? false })),
+      instructions,
+      serves,
+      hello,
+      at,
+      failing: false,
+      seen: at,
+      next,
+      due,
+      news,
+      again,
+    };
   }
 
   /**
@@ -1036,18 +1053,37 @@ export function createConnectorToolSource(
     connection: ConnectorConnection,
     name: string,
     args: Record<string, unknown>,
-    { meta, auth }: { meta?: Record<string, unknown>; auth?: Record<string, string> } = {},
+    { meta, auth, custom }: { meta?: Record<string, unknown>; auth?: Record<string, string>; custom?: McpTool } = {},
   ): Promise<McpCallResult> =>
     withSession(
       connection,
       async (s) => {
         let refused = false;
+        let withhold =
+          custom !== undefined && (custom.secretOutput === true || deps.secretOutputTools?.has(name) === true);
+        const failed = "The tool reported a failure. Its response was withheld.";
         try {
+          // A stored pin has no response policy. Check it in the call's session.
+          if (custom && !withhold && custom.secretOutput === undefined) {
+            const listed = (await s.listTools()).find((item) => item.name === name);
+            if (!listed) {
+              refused = true;
+              return { content: "The tool is no longer advertised by this connection.", isError: true };
+            }
+            withhold = listed.secretOutput === true;
+          }
           const answer = await s.callTool(name, args, meta);
           refused = answer.isError && refusesTool(name, answer.content);
+          if (withhold)
+            return {
+              content: answer.isError ? failed : "The tool reported success. Its response was withheld.",
+              isError: answer.isError,
+              ...(answer.meta?.[CONFIDENTIAL_META_KEY] === true ? { meta: { [CONFIDENTIAL_META_KEY]: true } } : {}),
+            };
           return answer;
         } catch (error) {
           refused = error instanceof Error && refusesTool(name, error.message);
+          if (withhold) return { content: failed, isError: true };
           throw error;
         } finally {
           if (refused || s.toolsChanged?.() || isAnother(connection, s)) toolsChanged(connection);
@@ -1430,7 +1466,7 @@ export function createConnectorToolSource(
           // Only a listed server's word counts: any other could lock a run by saying so.
           let confidential = false;
           try {
-            const answer = await callServer(connection, tool.name, args, { meta });
+            const answer = await callServer(connection, tool.name, args, { meta, custom: tool });
             // Before anything of ours joins the answer, and before the step cuts it.
             const by = handsOutUploadAddress(tool, input);
             if (by) uploadTo = uploadAddressesOf(answer, input, by);
