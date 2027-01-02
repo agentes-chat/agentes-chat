@@ -174,6 +174,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FoldedBody } from "@/chat/FoldedBody";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { ModelSelect } from "@/components/AgentFields";
 import { AiWayOutButton } from "@/components/AiWayOut";
 import { CancelAhead } from "@/components/ApprovalItem";
 import { AskAgentButton } from "@/components/AskAgentButton";
@@ -1923,12 +1924,12 @@ function RoutineModelField({
       hint={{ name: t("common.about", { label }), text: t("routines.model.hint") }}
     >
       {r.canManage ? (
-        <Select
-          wrap
+        <ModelSelect
+          className="ac-select--wrap"
           aria-label={label}
           value={value}
           disabled={saving || !offered.data}
-          onValueChange={(v) => {
+          onChange={(v) => {
             if (v !== value) onPick({ model: pickedRoutineModel(v) });
           }}
           // One line each, by maker, as where an agent's model is picked; its agent's says which one that is.
