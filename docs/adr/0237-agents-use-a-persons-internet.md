@@ -4,7 +4,8 @@
   routing is the Cloud's, later)
 - Date: 2026-11-24 (amended 2026-11-26: no daily cap; 2026-11-27: self-hosted servers, then servers borrow;
   2026-11-27 b: every TCP port; 2026-11-27 c: AI direct, "use only this computer's internet";
-  2026-12-25: this server by its public address; 2026-12-26: removing the computer lent "only" ends it)
+  2026-12-25: this server by its public address; 2026-12-26: removing the computer lent "only" ends it;
+  2026-12-28: public downloads go direct)
 - Extends: ADR 0025 (connected computers), ADR 0058 §11 (data sockets), ADR 0101 (observed egress)
 - Code: protocol `packages/adapters/src/machine-protocol.ts` (`EGRESS_SHARE_PROTOCOL`, `EGRESS_SHARE`,
   `egress.dial`, `StreamHello.egress`, `welcome.egressRelay`); db `machines.egress_share`, `egress_share_at`,
@@ -339,3 +340,27 @@ model providers and name lookups went on asking the lent path, and where that pa
    (`machine.revoke`, published there too).
 4. **Said.** For 7 days the borrowing computer's page says "<name> was removed, so agents no longer use only its
    internet" (`egressOnlyEnded` in the machine view), on the web and the phone, in 14 languages.
+
+## Amendment 2026-12-28: public downloads go direct
+
+Every lent byte enters and leaves the server and crosses a person's connection both ways. A large
+part of what agents download is public (packages, container images, release files, toolchains, test browsers, models):
+any visitor gets the same bytes from any address, so lending gains it nothing and adds a home connection's upload to
+its way.
+
+1. **A second list.** `EGRESS_DOWNLOAD_HOSTS` (`machine-protocol.ts`), beside `EGRESS_DIRECT_HOSTS`. A host belongs
+   there only when anyone may download from it without an account, it never judges a visitor by the address, and
+   people don't sign in there. Where the page or the registry in front is a place people sign in (`github.com`,
+   `huggingface.co`, `pypi.org`, `ghcr.io`) or limits by address (Docker Hub's registry), only the host its files come
+   from is listed. The one exception is npm's registry, under both its names: it serves its packages from the host
+   that `npm login` and private packages' tokens use, so those go direct too. It is listed for its weight, and is no precedent.
+2. **Where.** In the managed computer's `egress-relay.json`, whose guard matches a TLS connection's server name, so no
+   guard changes; and in a self-hosted borrower's `NO_PROXY` and Chrome's bypass list. A mirror asked over plain http
+   (port 80) carries no TLS name and stays lent on a managed computer.
+3. **Not where the address was chosen.** Lent "only" keeps nothing direct, as before; with a proxy the workspace chose
+   (ADR 0262) the downloads go on through it, and only the AI services and this server stay direct (`keptDirect`).
+4. **This server too.** The amendment of 2026-12-25 kept it direct by name, but a managed computer's guard asks for a
+   connection by address, which the relay can't match: the server's own hosts are now in that computer's file.
+
+Consequences: a download no longer depends on the lending computer staying awake; an account token its owner limited to
+their own address (npm allows it) works from the workspace's computer only with "Use only this computer's internet".

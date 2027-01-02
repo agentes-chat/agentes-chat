@@ -1324,6 +1324,69 @@ export const EGRESS_DIRECT_HOSTS = [
   ".githubcopilot.com",
 ] as const;
 /**
+ * Public downloads a borrowing computer's agents fetch their own way too: package registries, container images' files,
+ * toolchains, test browsers, models. They are large, any visitor gets the same bytes, and every
+ * lent byte crosses this server twice and a person's connection both ways. A host belongs here only when anyone may
+ * download from it without an account, it never judges a visitor by the address, and people don't sign in there: so not
+ * `github.com`, `huggingface.co`, `pypi.org`, `ghcr.io` or `quay.io`, nor Docker Hub's own registry (it limits pulls by
+ * address), only the hosts their files come from. The one exception is npm's registry, under both its names: it serves
+ * its packages itself, and `npm login` and private packages' tokens go there too. It is listed for its weight, and is no
+ * precedent for another host. Left lent where the workspace uses only lent internet, or a proxy it chose (ADR 0262).
+ */
+export const EGRESS_DOWNLOAD_HOSTS = [
+  // Packages
+  "registry.npmjs.org",
+  "registry.yarnpkg.com",
+  "npm.jsr.io",
+  "files.pythonhosted.org",
+  "download.pytorch.org",
+  "repo.anaconda.com",
+  "conda.anaconda.org",
+  "index.crates.io",
+  "static.crates.io",
+  "proxy.golang.org",
+  "sum.golang.org",
+  "repo.maven.apache.org",
+  "repo1.maven.org",
+  "api.nuget.org",
+  // Linux distributions
+  "deb.debian.org",
+  "security.debian.org",
+  "archive.ubuntu.com",
+  "security.ubuntu.com",
+  "ports.ubuntu.com",
+  "cdn.alpinelinux.org",
+  "dl-cdn.alpinelinux.org",
+  "deb.nodesource.com",
+  "download.docker.com",
+  // Container images' files
+  "production.cloudfront.docker.com",
+  "production.cloudflare.docker.com",
+  "pkg-containers.githubusercontent.com",
+  "mcr.microsoft.com",
+  ".data.mcr.microsoft.com",
+  "registry.k8s.io",
+  "cdn.registry.k8s.io",
+  // Releases and toolchains
+  "release-assets.githubusercontent.com",
+  "objects.githubusercontent.com",
+  "codeload.github.com",
+  "releases.astral.sh",
+  "nodejs.org",
+  "static.rust-lang.org",
+  "dl.google.com",
+  "services.gradle.org",
+  "binaries.prisma.sh",
+  // Test browsers
+  "cdn.playwright.dev",
+  "playwright.download.prss.microsoft.com",
+  "cdn.cypress.io",
+  // Models
+  ".cdn.hf.co",
+  ".xethub.hf.co",
+  "registry.ollama.ai",
+] as const;
+/**
  * From this protocol on (ADR 0237, amendment 2026-11-27 c): a borrowing computer learns whether its workspace uses
  * only a lending computer's internet (`welcome.egressOnly`, `egress.only` when that changes). Then nothing it sends
  * goes its usual way: `EGRESS_DIRECT_HOSTS` go through the lending computer too, and a lent connection that fails

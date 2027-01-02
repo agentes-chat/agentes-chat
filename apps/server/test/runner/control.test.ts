@@ -523,9 +523,37 @@ test("a borrowing computer's agents reach the server directly at its public addr
     expect(egressProxyChromeArgs().find((a) => a.startsWith("--proxy-bypass-list="))).toContain("chat.tailnet.example");
     // That host alone: its neighbours still go through the proxy, which refuses private addresses.
     expect(env.NO_PROXY?.split(",")).not.toContain(".tailnet.example");
+    // Public downloads too, until the workspace uses only the lent internet.
+    expect(env.NO_PROXY?.split(",")).toContain("registry.npmjs.org");
+    s.frame({ type: "request", id: "r1", op: "egress.only", on: true });
+    await waitFor(
+      () =>
+        !egressProxyEnv()
+          .NO_PROXY?.split(",")
+          .some((h) => h === "registry.npmjs.org"),
+    );
+    expect(egressProxyEnv().NO_PROXY?.split(",")).toContain("chat.tailnet.example");
   } finally {
     setEgressProxy(null);
   }
+});
+
+test("the workspace's cloud computer tells its guard to keep this server and public downloads off a lent connection", async () => {
+  const { home } = pairedHome({ server: "https://pair.example.com" });
+  const c = control(home);
+  await waitFor(() => c.sockets.length === 1);
+  const s = c.sockets[0] as FakeSocket;
+  s.handlers.onOpen();
+  await waitFor(() => s.of("hello").length === 1);
+  const file = path.join(home, "egress-relay.json");
+  const direct = () => (existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")).direct as string[]) : null);
+  const welcome = { type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000, egressRelay: true } as const;
+  s.frame({ ...welcome, publicHost: "chat.example.com" });
+  await waitFor(() => direct() !== null);
+  for (const h of ["pair.example.com", "chat.example.com", "registry.npmjs.org", ".anthropic.com"])
+    expect(direct()).toContain(h);
+  s.frame({ type: "request", id: "r1", op: "egress.only", on: true });
+  await waitFor(() => direct()?.length === 0);
 });
 
 test("a model read after the hello reaches the server on the same socket, once; the next hello carries it", async () => {

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { EGRESS_DIRECT_HOSTS, STREAM_CLOSE } from "@agenteschat/adapters/machine-protocol";
+import { EGRESS_DIRECT_HOSTS, EGRESS_DOWNLOAD_HOSTS, STREAM_CLOSE } from "@agenteschat/adapters/machine-protocol";
 import { accountSettingsEnv } from "../../runner/accounts";
 import { chromeLaunchArgs } from "../../runner/browser";
 import {
@@ -308,15 +308,45 @@ test("lent only: nothing goes the computer's own way but after the server's \"no
   expect(egressProxyChromeArgs().find((a) => a.startsWith("--proxy-bypass-list="))).not.toContain("anthropic");
 });
 
-test("the Cloud's guard reads what keeps its usual way next to the socket: the AI hosts, none when lent only, and whether a proxy was chosen", async () => {
+test("public downloads keep the computer's own way: hosts that serve files, and but for npm's registry never where people sign in or are limited by address", () => {
+  // As the Cloud's guard reads a name, and as `NO_PROXY` does.
+  const direct = (name: string) =>
+    EGRESS_DOWNLOAD_HOSTS.some((h) => name === h || (h.startsWith(".") ? name.endsWith(h) : name.endsWith(`.${h}`)));
+  for (const name of ["registry.npmjs.org", "release-assets.githubusercontent.com", "eastus.data.mcr.microsoft.com"])
+    expect(direct(name)).toBe(true);
+  for (const name of [
+    "github.com",
+    "api.github.com",
+    "raw.githubusercontent.com",
+    "ghcr.io",
+    "quay.io",
+    "registry-1.docker.io",
+    "auth.docker.io",
+    "www.npmjs.com",
+    "pypi.org",
+    "crates.io",
+    "huggingface.co",
+    "accounts.google.com",
+    "login.microsoftonline.com",
+  ])
+    expect(direct(name)).toBe(false);
+  for (const h of EGRESS_DOWNLOAD_HOSTS) expect(h).toMatch(/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+});
+
+test("the Cloud's guard reads what keeps its usual way next to the socket: the AI hosts, this server and public downloads, none when lent only, no downloads where a proxy was chosen", async () => {
   const dir = home();
   const read = () => JSON.parse(readFileSync(path.join(dir, EGRESS_RELAY_POLICY), "utf8"));
-  writeEgressPolicy(dir, false);
-  expect(read()).toEqual({ only: false, direct: [...EGRESS_DIRECT_HOSTS], proxy: false });
-  writeEgressPolicy(dir, true);
+  const own = ["agentes.example.com"];
+  writeEgressPolicy(dir, false, false, own);
+  expect(read()).toEqual({
+    only: false,
+    direct: [...EGRESS_DIRECT_HOSTS, ...own, ...EGRESS_DOWNLOAD_HOSTS],
+    proxy: false,
+  });
+  writeEgressPolicy(dir, true, false, own);
   expect(read()).toEqual({ only: true, direct: [], proxy: false });
-  writeEgressPolicy(dir, false, true);
-  expect(read()).toEqual({ only: false, direct: [...EGRESS_DIRECT_HOSTS], proxy: true });
+  writeEgressPolicy(dir, false, true, own);
+  expect(read()).toEqual({ only: false, direct: [...EGRESS_DIRECT_HOSTS, ...own], proxy: true });
 });
 
 test("the server says whether the workspace uses only lent internet: egress.only", async () => {

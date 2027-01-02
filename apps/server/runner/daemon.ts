@@ -159,6 +159,7 @@ import {
   EGRESS_RELAY_SOCKET,
   egressProxyState,
   hasOwnProxy,
+  keptDirect,
   setEgressProxy,
   startEgressProxy,
   startEgressRelay,
@@ -2728,7 +2729,7 @@ export class RunnerDaemon implements RequestObserver {
         proxy
           ? {
               port: proxy.port,
-              direct: [...new Set([new URL(server).hostname, ...(this.publicHost ? [this.publicHost] : [])])],
+              direct: keptDirect(this.ownHosts(server), this.egressOnly, this.customProxy !== null),
               ...(this.egressOnly && this.borrowsLent ? { only: true } : {}),
             }
           : null,
@@ -2748,10 +2749,16 @@ export class RunnerDaemon implements RequestObserver {
     return this.borrowEgress(this.borrowsLent);
   }
 
+  /** What names this server: the address it is paired at, and its public one. */
+  private ownHosts(server: string) {
+    return [new URL(server).hostname, ...(this.publicHost ? [this.publicHost] : [])];
+  }
+
   /** The guard's file next to the relay socket (`EGRESS_RELAY_POLICY`): a failed write keeps the last one. */
   private writeEgressPolicy() {
     try {
-      writeEgressPolicy(this.opts.home, this.egressOnly, this.customProxy !== null);
+      const own = this.config ? this.ownHosts(this.config.server) : [];
+      writeEgressPolicy(this.opts.home, this.egressOnly, this.customProxy !== null, own);
     } catch (error) {
       this.opts.log(`Could not write the network guard's lent-internet policy: ${String(error)}`);
     }
