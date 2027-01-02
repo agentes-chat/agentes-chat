@@ -32,6 +32,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
 const THREAD = "01a1463b-6712-7b53-9f12-2499fb614d2d";
+const CHILD = "01a1463b-6712-7b53-9f12-2499fb614d2e";
 const args = process.argv.slice(2);
 if (args[0] === "login") {
   console.log("Logged in using ChatGPT");
@@ -251,6 +252,40 @@ function appServer() {
         ok({ thread: { id: THREAD }, model: params.model ?? "gpt-5.5", cwd: params.cwd });
         return note("thread/started", { thread: { id: THREAD } });
       case "thread/resume": {
+        if (params.threadId === CHILD && active?.child) {
+          ok({ thread: { id: CHILD }, model: "child-model" });
+          const measured = {
+            totalTokens: 29,
+            inputTokens: 24,
+            cachedInputTokens: 10,
+            cacheWriteInputTokens: 0,
+            outputTokens: 5,
+            reasoningOutputTokens: 0,
+          };
+          const child = { threadId: CHILD, turnId: "child-turn" };
+          note("item/completed", {
+            ...child,
+            item: { type: "agentMessage", id: "child-message", text: "private child text" },
+          });
+          note("thread/tokenUsage/updated", { ...child, tokenUsage: { total: measured, last: measured } });
+          note("thread/tokenUsage/updated", { ...child, tokenUsage: { total: measured, last: measured } });
+          return askRunner(
+            "item/commandExecution/requestApproval",
+            {
+              ...child,
+              itemId: "child-command",
+              command: "/bin/sh -lc 'echo private child command'",
+            },
+            (answer) => {
+              if (!active || active.mode === "wait") return;
+              if (active.mode === "crash") return setTimeout(() => process.exit(1), 20);
+              note("turn/completed", { threadId: CHILD, turn: { id: child.turnId, status: "completed" } });
+              usage(10, 2, 3);
+              message("parent-decision", `child decision: ${answer.result?.decision ?? "none"}`, true);
+              complete("completed");
+            },
+          );
+        }
         if (params.threadId !== THREAD) return fail(`no rollout found for thread id ${params.threadId}`);
         const held = takeThread();
         if (held) return fail(held);
@@ -276,6 +311,19 @@ function appServer() {
         };
         item("item/started", user);
         item("item/completed", user);
+        if (/\bDELEGATE\b/.test(prompt) && args.some((a) => a.startsWith("features.multi_agent_v2={enabled=true,"))) {
+          active.child = true;
+          if (/\bCRASH\b/.test(prompt)) active.mode = "crash";
+          item("item/completed", {
+            type: "subAgentActivity",
+            id: "child-spawn",
+            kind: "started",
+            agentThreadId: CHILD,
+            agentPath: "private child task",
+            model: "child-model",
+          });
+          return;
+        }
         if (params.model && params.model === process.env.FAKE_SILENT_MODEL) return;
         if (prompt === "SLOW_COMPACTION" || prompt === "SLOW_REASONING") {
           const work = { type: prompt === "SLOW_COMPACTION" ? "contextCompaction" : "reasoning", id: "progress" };
