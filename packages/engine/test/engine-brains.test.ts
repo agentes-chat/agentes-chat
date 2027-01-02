@@ -38,6 +38,8 @@ import {
   ForbiddenError,
   grantScopes,
   listApprovals,
+  MachineOfflineError,
+  type MachineStatus,
   mcpSessionOver,
   notePlanLimit,
   postPersonMessage,
@@ -82,6 +84,34 @@ test("brainFor: the mission's brain first, then the agent's; unknown values are 
   expect(brainFor({ brain: "claude_code" }, run)).toBe("claude_code");
   expect(brainFor({ brain: "something" }, run)).toBe("model");
 });
+
+test.each([
+  ["claude_code", "Claude Code"],
+  ["codex", "Codex"],
+] as const)(
+  "%s on a computer away: its sentence is kept, so it names no time; only a person's computer is offline",
+  (kind, brain) => {
+    const said = (over: Partial<MachineStatus>) =>
+      computerBrainUnavailable(kind, "m1", statusOf("m1", { online: false, ...over }))?.message;
+    const maintenance = (detail: "unresponsive" | null, eta: number | null): MachineStatus["maintenance"] => ({
+      kind: "restarting",
+      since: new Date().toISOString(),
+      eta: eta === null ? null : new Date(Date.now() + eta * 60_000).toISOString(),
+      detail,
+      away: true,
+    });
+    expect(said({ kind: "managed" })).toBe(new MachineOfflineError("MacBook", "managed").message);
+    for (const eta of [2, -5, null])
+      expect(said({ kind: "managed", maintenance: maintenance(null, eta) })).toBe(
+        "The computer MacBook is restarting.",
+      );
+    expect(said({ kind: "managed", maintenance: maintenance("unresponsive", 2) })).toBe(
+      "The computer MacBook is restarting: it stopped answering, so it was restarted automatically.",
+    );
+    expect(said({ kind: "connected" })).toBe(`${brain} on MacBook is offline.`);
+    expect(said({})).toBe(`${brain} on MacBook is offline.`);
+  },
+);
 
 test("availability: no computer, offline, old runner, not logged in, Codex missing, plan limit", () => {
   expect(computerBrainUnavailable("model", null, null)).toBeNull();
